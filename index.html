@@ -175,6 +175,9 @@
      three.min.js beside the games, since a page opened from a file can load a
      script next to it but not a module. -->
 <script src="../three.min.js"></script>
+<!-- Outside Game Vibes (a cloned repo, or a plain browser) fall back to the copy
+     beside this file; the module below falls back to a CDN if that is missing too. -->
+<script>window.THREE || document.write('<script src="three.min.js"><\/script>');</script>
 </head>
 <body>
 <div id="hud"><span id="score">0</span><span class="dim">BEST <span id="best">—</span></span></div>
@@ -238,6 +241,7 @@
 </div></div>
 
 <script type="module">
+if (!window.THREE) window.THREE = await import('https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.min.js');
 
 // =============================================================================
 // SETTINGS — change these.
