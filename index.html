@@ -195,6 +195,18 @@
     background: color-mix(in srgb, var(--el) 9%, transparent); }
   .dl-row:hover { background: color-mix(in srgb, var(--red) 20%, transparent); }
   .dl-row .cost { width: 18px; height: 18px; font-size: 11px; }
+  #slots { overflow: auto; display: none; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 12px; align-content: start; padding: 8px 4px; }
+  #builder.slotview #slots { display: grid; } #builder.slotview #pool { display: none; }
+  .slot { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 10px; min-height: 118px; box-sizing: border-box;
+    border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+  .slot.empty { border-style: dashed; }
+  .slot.cur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+  .slot .sname { font-weight: bold; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .slot .srow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  .slot .btn { padding: 4px 10px; font-size: 12.5px; }
+  .slot input { flex: 1; min-width: 0; font: inherit; font-size: 13px; padding: 5px 8px; border-radius: 7px; color: var(--foreground);
+    background: var(--background); border: 1px solid color-mix(in srgb, var(--foreground) 25%, transparent); outline: none; }
+  .slot input:focus { border-color: var(--accent); }
   .bfoot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; }
   #help h1, #rules h1 { font-size: 30px; text-align: center; margin-bottom: 6px; }
 </style>
@@ -234,9 +246,10 @@
 <div id="builder"><div>
   <h1>BUILD YOUR DECK &middot; <span id="b-els"></span></h1>
   <div id="pool"></div>
+  <div id="slots"></div>
   <div class="bside"><p id="b-count"></p><div id="curve"></div><div id="curve-l"></div><div id="decklist"></div></div>
   <div class="bfoot"><span class="dim small grow">Click a card to add a copy (2 max) &middot; right-click it, or click it in the list, to remove &middot; Keys: arrows, Space adds, X removes</span>
-    <button id="b-default" class="btn">Default deck</button><button id="b-clear" class="btn">Clear</button><button id="b-done" class="btn primary">Done &middot; Esc</button></div>
+    <button id="b-slots" class="btn">Saved decks &middot; S</button><button id="b-default" class="btn">Default deck</button><button id="b-clear" class="btn">Clear</button><button id="b-done" class="btn primary">Done &middot; Esc</button></div>
 </div></div>
 
 <div id="title" class="screen show"><div>
@@ -414,6 +427,7 @@ let _inStep = false;
 const isHeld = action => ACTIONS[action].some(code => _held.has(code));
 const wasPressed = action => ACTIONS[action].some(code => (_inStep ? _stepPressed : _pressed).has(code));
 addEventListener('keydown', event => {
+  if (event.target instanceof HTMLInputElement) return;   // typing a deck name, not playing
   if (Object.values(ACTIONS).flat().includes(event.code)) event.preventDefault();
   const moving = ['left', 'right', 'up', 'down'].some(action => ACTIONS[action].includes(event.code));
   if (!event.repeat || (KEY_REPEAT && moving)) { _pressed.add(event.code); _stepPressed.add(event.code); }
@@ -837,7 +851,15 @@ let progress = saved.get('progress', { beaten: [] });
 if (!progress || !Array.isArray(progress.beaten)) progress = { beaten: [] };
 let decks = saved.get('decks', {});
 if (!decks || typeof decks !== 'object') decks = {};
-let builderOpen = false, bCursor = 0, bKb = false;
+let builderOpen = false, bCursor = 0, bKb = false, slotView = false;
+// Up to 8 named decks, each remembering its element pair and card counts.
+const SLOTS = 8;
+let slots = saved.get('slots', []);
+if (!Array.isArray(slots)) slots = [];
+slots = Array.from({ length: SLOTS }, (_, i) => {
+  const d = slots[i];
+  return d && typeof d.name === 'string' && Array.isArray(d.els) && d.els.length === 2 && d.els.every(e => ELS.includes(e)) && d.cards && typeof d.cards === 'object' ? d : null;
+});
 let sel = saved.get('sel', { opp: 0, els: ['tide', 'ember'] });
 if (!sel || !Array.isArray(sel.els) || !NPCS[sel.opp]) sel = { opp: 0, els: ['tide', 'ember'] };
 sel.els = sel.els.filter(e => ELS.includes(e)).slice(0, 2);
@@ -1213,6 +1235,7 @@ const canDuel = () => sel.els.length === 2 && deckSize(deckCounts(sel.els)) >= D
 // ---------- the deck builder ----------
 function toggleBuilder(open) {
   builderOpen = open && sel.els.length === 2; bKb = false;
+  if (!builderOpen) setSlotView(false);
   $('builder').classList.toggle('show', builderOpen);
   if (builderOpen) renderBuilder(); else renderLadder();
 }
@@ -1232,6 +1255,54 @@ function renderBuilder() {
     <span class="cost">${CARDS[id].cost}</span><span class="grow">${CARDS[id].name}</span><b>&times;${c[id]}</b></div>`).join('') || '<p class="dim small">Empty. Click cards to add them.</p>';
   if (bKb) $('pool').children[bCursor]?.scrollIntoView({ block: 'nearest' });
 }
+// ---------- saved deck slots ----------
+const escHTML = t => t.replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[ch]);
+const sameDeck = (a, b) => { const ka = Object.keys(a).filter(k => a[k]), kb2 = Object.keys(b).filter(k => b[k]); return ka.length === kb2.length && ka.every(k => a[k] === b[k]); };
+function setSlotView(on) {
+  slotView = on;
+  $('builder').classList.toggle('slotview', on);
+  $('b-slots').textContent = on ? 'Back to cards · S' : 'Saved decks · S';
+  if (on) renderSlots();
+  if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
+}
+function renderSlots() {
+  const cur = deckCounts(sel.els), curKey = pairKey(sel.els);
+  $('slots').innerHTML = slots.map((d, i) => {
+    if (!d) return `<div class="slot empty" data-slot-i="${i}"><span class="dim small">Slot ${i + 1} · empty</span>
+      <div class="srow"><input type="text" maxlength="24" placeholder="Name this deck" data-name="${i}"><button class="btn primary" data-save="${i}">Save</button></div>
+      <span class="dim small">Saves your current ${sel.els.map(e => EL_NAME[e]).join(' + ')} deck (${deckSize(cur)} cards)</span></div>`;
+    const n = deckSize(d.cards), isCur = pairKey(d.els) === curKey && sameDeck(d.cards, cur);
+    return `<div class="slot ${isCur ? 'cur' : ''}" data-slot-i="${i}">
+      <div class="srow"><span class="dim small">${i + 1}</span><span class="sname grow" title="${escHTML(d.name)}">${escHTML(d.name)}</span>${isCur ? '<span class="small good">in use</span>' : ''}</div>
+      <div class="srow">${d.els.map(e => `<span class="chip el-${e}">${ICON[e]}${EL_NAME[e]}</span>`).join('')}<span class="dim small">${n} cards</span></div>
+      <div class="srow"><button class="btn primary" data-load="${i}">Load &middot; ${i + 1}</button><button class="btn" data-save="${i}" title="Overwrite with your current deck">Save here</button><button class="btn" data-del="${i}" title="Delete">&times;</button></div></div>`;
+  }).join('');
+}
+function saveSlot(i) {
+  const c = deckCounts(sel.els);
+  if (!deckSize(c)) { sound(160, 0.07, 'square', 120, 0.04); return; }
+  const input = $('slots').querySelector(`[data-name="${i}"]`);
+  const name = (input ? input.value.trim() : slots[i]?.name) || `${sel.els.map(e => EL_NAME[e]).join(' + ')} ${i + 1}`;
+  slots[i] = { name: name.slice(0, 24), els: [...sel.els], cards: { ...c } };
+  saved.set('slots', slots);
+  sound(760, 0.05, 'triangle', 980, 0.07);
+  renderSlots();
+}
+function loadSlot(i) {
+  const d = slots[i];
+  if (!d) { sound(160, 0.07, 'square', 120, 0.04); return; }
+  sel.els = [...d.els]; saved.set('sel', sel);
+  decks[pairKey(d.els)] = { ...d.cards }; saved.set('decks', decks);
+  sound(620, 0.05, 'triangle', 880, 0.08);
+  setSlotView(false);
+  renderBuilder();
+}
+function deleteSlot(i) {
+  if (!slots[i]) return;
+  slots[i] = null; saved.set('slots', slots);
+  sound(300, 0.05, 'triangle', 220, 0.05);
+  renderSlots();
+}
 function editDeck(fn) {
   const c = deckCounts(sel.els);
   if (fn(c) === false) { sound(160, 0.07, 'square', 120, 0.04); return; }
@@ -1249,6 +1320,13 @@ function removeCard(id) {
   sound(420, 0.04, 'triangle', 340, 0.05);
 }
 function builderInput(code) {
+  if (code === 'KeyS') { setSlotView(!slotView); return; }
+  if (slotView) {
+    const k = /^Digit([1-8])$/.exec(code);
+    if (k) loadSlot(+k[1] - 1);
+    else if (code === 'Escape') setSlotView(false);
+    return;
+  }
   const items = [...$('pool').children], pool = poolFor(sel.els);
   const cols = Math.max(1, items.filter(x => x.offsetTop === items[0]?.offsetTop).length);
   const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[code];
@@ -1311,11 +1389,18 @@ function build() {
   $('over').addEventListener('click', e => { if (e.target.id === 'to-ladder') toLadder(); else if (e.target.id === 'rematch') startRound(); });
   $('rules').addEventListener('click', () => toggleRules(false));
   $('builder').addEventListener('click', e => {
-    const t = e.target.closest('[data-card]');
-    if (t) { bKb = false; if (t.closest('#decklist')) removeCard(t.dataset.card); else addCard(t.dataset.card); }
+    const t = e.target.closest('[data-card]'), b = e.target.closest('[data-save],[data-load],[data-del]');
+    if (b) { const d = b.dataset; if (d.save) saveSlot(+d.save); else if (d.load) loadSlot(+d.load); else deleteSlot(+d.del); }
+    else if (e.target.id === 'b-slots') setSlotView(!slotView);
+    else if (t) { bKb = false; if (t.closest('#decklist')) removeCard(t.dataset.card); else addCard(t.dataset.card); }
     else if (e.target.id === 'b-default') { delete decks[pairKey(sel.els)]; saved.set('decks', decks); renderBuilder(); }
     else if (e.target.id === 'b-clear') { decks[pairKey(sel.els)] = {}; saved.set('decks', decks); renderBuilder(); }
     else if (e.target.id === 'b-done' || e.target.id === 'builder') toggleBuilder(false);
+  });
+  $('slots').addEventListener('keydown', e => {
+    if (!(e.target instanceof HTMLInputElement)) return;
+    if (e.key === 'Enter') { e.preventDefault(); saveSlot(+e.target.dataset.name); }
+    else if (e.key === 'Escape') e.target.blur();
   });
   $('builder').addEventListener('contextmenu', e => { e.preventDefault(); const t = e.target.closest('[data-card]'); if (t) { bKb = false; removeCard(t.dataset.card); } });
   // Clicks on the board are not on the canvas, so wake the sound with a harmless key the frame listens for.
@@ -1442,7 +1527,7 @@ const RULES_HTML = `
   <h3>Winning</h3>
   <p>Beat a rival to unlock the next one and add their rare card to your decks. Pick elements that beat theirs.</p>
   <h3>Your deck</h3>
-  <p><b>Build deck</b> (<span class="key">D</span>) on the rivals screen: pick ${DECK_MIN}–${DECK_MAX} cards from your two elements, up to 2 copies each. Each element pair keeps its own deck.</p>
+  <p><b>Build deck</b> (<span class="key">D</span>) on the rivals screen: pick ${DECK_MIN}–${DECK_MAX} cards from your two elements, up to 2 copies each. Each element pair keeps its own deck. <b>Saved decks</b> (<span class="key">S</span>) keeps up to 8 named decks you can load back any time.</p>
 </div>
 </div>`;
 
