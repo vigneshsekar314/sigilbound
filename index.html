@@ -169,6 +169,33 @@
   .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; font-size: 13.5px; line-height: 1.45; }
   .cols h3 { margin: 12px 0 4px; color: var(--accent); font-size: 14px; letter-spacing: 1px; }
   .cols p { margin: 4px 0 !important; font-size: 13.5px !important; }
+  #builder { position: fixed; inset: 0; z-index: 8; display: none; place-items: center; background: color-mix(in srgb, var(--background) 55%, transparent); }
+  #builder.show { display: grid; }
+  #builder > div { width: min(1120px, 96vw); height: min(780px, 94vh); box-sizing: border-box; padding: 14px 22px; border-radius: 14px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 250px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 10px 18px;
+    background: var(--background); border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+  #builder h1 { grid-column: 1 / -1; font-size: 24px; text-align: center; margin: 0; color: var(--accent); letter-spacing: 2px; }
+  #pool { overflow: auto; display: grid; grid-template-columns: repeat(auto-fill, 118px); gap: 12px 10px; align-content: start; justify-content: center; padding: 8px 4px; }
+  .pc { position: relative; padding-bottom: 22px; }
+  .pc .card { --cw: 118px; --ch: 168px; }
+  .pc .card:hover { transform: translateY(-3px); }
+  .pc.none .card { opacity: .42; }
+  .pc.kbsel .card { box-shadow: 0 0 0 2px var(--accent); }
+  .copies { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px; font-size: 12px; font-weight: bold; pointer-events: none;
+    background: var(--accent); color: var(--background); }
+  .pc.none .copies { background: color-mix(in srgb, var(--foreground) 25%, var(--background)); color: var(--foreground); }
+  .bside { display: flex; flex-direction: column; gap: 8px; min-height: 0; }
+  #b-count { margin: 0; font-size: 15px; }
+  #curve { display: flex; align-items: flex-end; gap: 4px; height: 54px; padding-top: 14px; }
+  #curve div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
+  #curve div span { position: absolute; top: -14px; left: 0; right: 0; text-align: center; font-size: 10px; }
+  #curve-l { display: flex; gap: 4px; font-size: 10px; } #curve-l span { flex: 1; text-align: center; }
+  #decklist { overflow: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+  .dl-row { display: flex; gap: 8px; align-items: center; padding: 2px 8px; border-radius: 7px; cursor: pointer; border-left: 4px solid var(--el);
+    background: color-mix(in srgb, var(--el) 9%, transparent); }
+  .dl-row:hover { background: color-mix(in srgb, var(--red) 20%, transparent); }
+  .dl-row .cost { width: 18px; height: 18px; font-size: 11px; }
+  .bfoot { grid-column: 1 / -1; display: flex; gap: 10px; align-items: center; }
   #help h1, #rules h1 { font-size: 30px; text-align: center; margin-bottom: 6px; }
 </style>
 <!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
@@ -204,6 +231,14 @@
 <div id="preview"></div>
 <div id="rules"><div><h1>HOW TO DUEL</h1><div id="rules-body"></div><p class="dim" style="text-align:center">Click, Space or ? to close</p></div></div>
 
+<div id="builder"><div>
+  <h1>BUILD YOUR DECK &middot; <span id="b-els"></span></h1>
+  <div id="pool"></div>
+  <div class="bside"><p id="b-count"></p><div id="curve"></div><div id="curve-l"></div><div id="decklist"></div></div>
+  <div class="bfoot"><span class="dim small grow">Click a card to add a copy (2 max) &middot; right-click it, or click it in the list, to remove &middot; Keys: arrows, Space adds, X removes</span>
+    <button id="b-default" class="btn">Default deck</button><button id="b-clear" class="btn">Clear</button><button id="b-done" class="btn primary">Done &middot; Esc</button></div>
+</div></div>
+
 <div id="title" class="screen show"><div>
   <h1>SIGILBOUND</h1>
   <p class="tag dim">A duel of four elements. Read your rival, pick two elements, outthink them.</p>
@@ -215,9 +250,10 @@
   <div class="row">
     <button id="duel" class="btn primary">Duel &middot; Space</button>
     <button id="cont" class="btn" hidden>Continue</button>
+    <button id="deck-btn" class="btn">Build deck &middot; D</button>
     <button id="rules-btn" class="btn">How to duel</button>
   </div>
-  <p class="foot dim"><span class="key">&uarr;</span> <span class="key">&darr;</span> rival &middot; <span class="key">1</span>&ndash;<span class="key">4</span> elements &middot; <span class="key">C</span> continue &middot; <span id="record"></span></p>
+  <p class="foot dim"><span class="key">&uarr;</span> <span class="key">&darr;</span> rival &middot; <span class="key">1</span>&ndash;<span class="key">4</span> elements &middot; <span class="key">C</span> continue &middot; <span class="key">D</span> deck &middot; <span id="record"></span></p>
 </div></div>
 
 <div id="paused" class="screen"><div>
@@ -714,15 +750,30 @@ function deckFor(els, sigs, copies) {
   for (const sig of sigs) if (els.includes(CARDS[sig].el)) ids.push(sig, sig);
   return shuffle(ids);
 }
+// ---------- your decks: one per element pair, up to 2 copies of each card ----------
+const DECK_MIN = 20, DECK_MAX = 40, COPIES = 2;
+const pairKey = els => [...els].sort().join('+');
+const ownedSigs = () => NPCS.filter((n, i) => progress.beaten[i]).map(n => n.sig);
+const poolFor = els => [...ELS.filter(e => els.includes(e)).flatMap(e => [...baseCards(e), ...ownedSigs().filter(id => CARDS[id].el === e)])];
+function deckCounts(els) {
+  const pool = poolFor(els), mine = decks[pairKey(els)], c = {};
+  for (const id of pool) { const n = mine ? Math.min(COPIES, mine[id] | 0) : COPIES; if (n > 0) c[id] = n; }
+  return c;
+}
+const deckSize = c => Object.values(c).reduce((a, b) => a + b, 0);
+function playerDeck(els) {
+  const ids = [];
+  for (const [id, n] of Object.entries(deckCounts(els))) for (let k = 0; k < n; k++) ids.push(id);
+  return shuffle(ids);
+}
 function newSide(hp, deck) {
   return { hp, maxHp: hp, mana: 0, maxMana: 0, deck, hand: [], lanes: Array(LANES).fill(null), attune: { ember: 0, tide: 0, gale: 0, stone: 0 }, channeled: false, fatigue: 0 };
 }
 function newDuel(opp, els) {
   const npc = NPCS[opp];
-  const mine = NPCS.filter((n, i) => progress.beaten[i]).map(n => n.sig);
   const g = {
     npc: opp, els: [...els], turn: 'p', round: 1, log: [], greeted: false, saidWinning: false,
-    p: newSide(30, deckFor(els, mine, 2)),
+    p: newSide(30, playerDeck(els)),
     e: newSide(npc.hp, npc.els.length > 2 ? shuffle([...deckFor(npc.els, [], 1), npc.sig, npc.sig]) : deckFor(npc.els, [npc.sig], 2)),
   };
   drawCards(g, 'p', 3);
@@ -784,6 +835,9 @@ let cursor = 'hand0', kb = false, hoverSlot = null, rulesOpen = false;
 let clock = 0, lastSay = -99, bubbleT = 0, msgT = 0, lastNonHelp = 'title', aiSteps = 0, resume = false;
 let progress = saved.get('progress', { beaten: [] });
 if (!progress || !Array.isArray(progress.beaten)) progress = { beaten: [] };
+let decks = saved.get('decks', {});
+if (!decks || typeof decks !== 'object') decks = {};
+let builderOpen = false, bCursor = 0, bKb = false;
 let sel = saved.get('sel', { opp: 0, els: ['tide', 'ember'] });
 if (!sel || !Array.isArray(sel.els) || !NPCS[sel.opp]) sel = { opp: 0, els: ['tide', 'ember'] };
 sel.els = sel.els.filter(e => ELS.includes(e)).slice(0, 2);
@@ -977,7 +1031,7 @@ function moveCursor(dx, dy) {
 
 // ---------- rendering ----------
 const kwLine = kw => kw.map(k => KW[k][0]).join(' · ');
-function cardText(d, s) { return typeof d.text === 'function' ? d.text(g ? pw(g, s, d.el) : 0) : d.text; }
+function cardText(d, s) { return typeof d.text === 'function' ? d.text(g && s ? pw(g, s, d.el) : 0) : d.text; }
 function cardHTML(id, s, cls = '', slot = '') {
   const d = CARDS[id];
   return `<div class="card el-${d.el} ${cls}" ${slot ? `data-slot="${slot}"` : ''}>
@@ -1135,10 +1189,11 @@ function renderLadder() {
     if (BEATS[m] === r) notes.push(`<span class="good">your ${EL_NAME[m]} beats their ${EL_NAME[r]}</span>`);
     if (BEATS[r] === m) notes.push(`<span class="bad">their ${EL_NAME[r]} beats your ${EL_NAME[m]}</span>`);
   }
-  const sigs = NPCS.filter((n, i) => progress.beaten[i]).map(n => CARDS[n.sig]).filter(c => sel.els.includes(c.el));
+  const n = sel.els.length === 2 ? deckSize(deckCounts(sel.els)) : 0, custom = sel.els.length === 2 && !!decks[pairKey(sel.els)];
   $('matchup').innerHTML = sel.els.length !== 2 ? 'Choose two elements for your deck.'
-    : `Deck: ${sel.els.map(e => EL_NAME[e]).join(' + ')}${sigs.length ? ' + ' + sigs.map(c => c.name).join(', ') : ''} · vs ${rival.short}: ${notes.join(', ') || 'no elemental edge either way'}`;
-  $('duel').disabled = sel.els.length !== 2;
+    : `Deck: ${sel.els.map(e => EL_NAME[e]).join(' + ')} · ${custom ? 'custom, ' : ''}<span class="${n < DECK_MIN ? 'bad' : ''}">${n} cards${n < DECK_MIN ? ` (needs ${DECK_MIN})` : ''}</span> · vs ${rival.short}: ${notes.join(', ') || 'no elemental edge either way'}`;
+  $('duel').disabled = !canDuel();
+  $('deck-btn').disabled = sel.els.length !== 2;
   $('cont').hidden = !savedDuel;
   if (savedDuel) $('cont').textContent = `Continue vs ${NPCS[savedDuel.npc].short}`;
   const wins = progress.beaten.filter(Boolean).length;
@@ -1153,6 +1208,55 @@ function toggleEl(e) {
   renderLadder();
 }
 function toLadder() { renderLadder(); show('title'); }
+const canDuel = () => sel.els.length === 2 && deckSize(deckCounts(sel.els)) >= DECK_MIN;
+
+// ---------- the deck builder ----------
+function toggleBuilder(open) {
+  builderOpen = open && sel.els.length === 2; bKb = false;
+  $('builder').classList.toggle('show', builderOpen);
+  if (builderOpen) renderBuilder(); else renderLadder();
+}
+function renderBuilder() {
+  const pool = poolFor(sel.els), c = deckCounts(sel.els), n = deckSize(c);
+  bCursor = Math.max(0, Math.min(bCursor, pool.length - 1));
+  $('b-els').innerHTML = sel.els.map(e => `<span class="chip el-${e}">${ICON[e]}${EL_NAME[e]}</span>`).join('');
+  $('pool').innerHTML = pool.map((id, i) => `<div class="pc ${c[id] ? '' : 'none'} ${bKb && i === bCursor ? 'kbsel' : ''}" data-card="${id}">${cardHTML(id, null)}<span class="copies">${c[id] || 0}/${COPIES}</span></div>`).join('');
+  const units = Object.entries(c).filter(([id]) => CARDS[id].type === 'unit').reduce((a, [, k]) => a + k, 0);
+  $('b-count').innerHTML = `<b class="${n < DECK_MIN ? 'bad' : ''}">${n} cards</b> <span class="dim small">(${DECK_MIN}–${DECK_MAX}) · ${units} units, ${n - units} spells</span>`;
+  const curve = Array(8).fill(0);
+  for (const [id, k] of Object.entries(c)) curve[Math.min(7, CARDS[id].cost)] += k;
+  const top = Math.max(1, ...curve);
+  $('curve').innerHTML = curve.map(k => `<div style="height:${(k / top) * 100}%"><span>${k || ''}</span></div>`).join('');
+  $('curve-l').innerHTML = curve.map((k, i) => `<span class="dim">${i === 7 ? '7+' : i}</span>`).join('');
+  $('decklist').innerHTML = pool.filter(id => c[id]).map(id => `<div class="dl-row el-${CARDS[id].el}" data-card="${id}" title="Click to remove one">
+    <span class="cost">${CARDS[id].cost}</span><span class="grow">${CARDS[id].name}</span><b>&times;${c[id]}</b></div>`).join('') || '<p class="dim small">Empty. Click cards to add them.</p>';
+  if (bKb) $('pool').children[bCursor]?.scrollIntoView({ block: 'nearest' });
+}
+function editDeck(fn) {
+  const c = deckCounts(sel.els);
+  if (fn(c) === false) { sound(160, 0.07, 'square', 120, 0.04); return; }
+  for (const k in c) if (!c[k]) delete c[k];
+  decks[pairKey(sel.els)] = c;
+  saved.set('decks', decks);
+  renderBuilder();
+}
+function addCard(id) {
+  editDeck(c => { if ((c[id] || 0) >= COPIES || deckSize(c) >= DECK_MAX) return false; c[id] = (c[id] || 0) + 1; });
+  sound(700, 0.04, 'triangle', 820, 0.05);
+}
+function removeCard(id) {
+  editDeck(c => { if (!c[id]) return false; c[id]--; });
+  sound(420, 0.04, 'triangle', 340, 0.05);
+}
+function builderInput(code) {
+  const items = [...$('pool').children], pool = poolFor(sel.els);
+  const cols = Math.max(1, items.filter(x => x.offsetTop === items[0]?.offsetTop).length);
+  const mv = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -cols, ArrowDown: cols }[code];
+  if (mv) { bKb = true; bCursor = Math.max(0, Math.min(pool.length - 1, bCursor + mv)); renderBuilder(); }
+  else if (code === 'Space' || code === 'Enter') { bKb = true; addCard(pool[bCursor]); }
+  else if (code === 'KeyX' || code === 'Backspace' || code === 'Delete') { bKb = true; removeCard(pool[bCursor]); }
+  else if (code === 'Escape' || code === 'KeyD' || code === 'KeyP') toggleBuilder(false);
+}
 function toggleRules(open) { rulesOpen = open; $('rules').classList.toggle('show', open); }
 function pressKey(code) { dispatchEvent(new KeyboardEvent('keydown', { code })); dispatchEvent(new KeyboardEvent('keyup', { code })); }
 
@@ -1199,12 +1303,21 @@ function build() {
     const r = e.target.closest('[data-rival]'), el = e.target.closest('[data-el]');
     if (r) selectRival(+r.dataset.rival);
     else if (el) toggleEl(el.dataset.el);
-    else if (e.target.id === 'duel' && sel.els.length === 2) startRound();
+    else if (e.target.id === 'duel' && canDuel()) startRound();
+    else if (e.target.id === 'deck-btn') toggleBuilder(true);
     else if (e.target.id === 'cont' && savedDuel) { resume = true; startRound(); }
     else if (e.target.id === 'rules-btn') toggleRules(true);
   });
   $('over').addEventListener('click', e => { if (e.target.id === 'to-ladder') toLadder(); else if (e.target.id === 'rematch') startRound(); });
   $('rules').addEventListener('click', () => toggleRules(false));
+  $('builder').addEventListener('click', e => {
+    const t = e.target.closest('[data-card]');
+    if (t) { bKb = false; if (t.closest('#decklist')) removeCard(t.dataset.card); else addCard(t.dataset.card); }
+    else if (e.target.id === 'b-default') { delete decks[pairKey(sel.els)]; saved.set('decks', decks); renderBuilder(); }
+    else if (e.target.id === 'b-clear') { decks[pairKey(sel.els)] = {}; saved.set('decks', decks); renderBuilder(); }
+    else if (e.target.id === 'b-done' || e.target.id === 'builder') toggleBuilder(false);
+  });
+  $('builder').addEventListener('contextmenu', e => { e.preventDefault(); const t = e.target.closest('[data-card]'); if (t) { bKb = false; removeCard(t.dataset.card); } });
   // Clicks on the board are not on the canvas, so wake the sound with a harmless key the frame listens for.
   document.addEventListener('pointerdown', () => pressKey('F24'), true);
   for (const id of ['rules-body', 'help-body']) $(id).innerHTML = RULES_HTML;
@@ -1232,6 +1345,7 @@ function burst(color) {
 function reset() {
   queue = []; over = false; striking = false; selected = null; pendingFrom = null; channelMode = false; aiSteps = 0;
   toggleRules(false);
+  builderOpen = false; $('builder').classList.remove('show');
   if (resume && savedDuel) g = clone(savedDuel);
   else {
     if (sel.els.length !== 2) sel.els = ['tide', 'ember'];
@@ -1295,7 +1409,8 @@ function screenInput(code) {
     const n = ['Digit1', 'Digit2', 'Digit3', 'Digit4'].indexOf(code);
     if (n >= 0) { toggleEl(ELS[n]); return true; }
     if (code === 'KeyC' && savedDuel) { resume = true; startRound(); return true; }
-    if ((code === 'Space' || code === 'Enter') && sel.els.length !== 2) return true;
+    if (code === 'KeyD') { toggleBuilder(true); return true; }
+    if ((code === 'Space' || code === 'Enter') && !canDuel()) return true;
     return false;
   }
   if (code === 'Space' || code === 'Enter') { toLadder(); return true; }
@@ -1326,6 +1441,8 @@ const RULES_HTML = `
   <p><b>Keys</b>: arrows move, Space picks; <span class="key">1</span>–<span class="key">8</span> pick a card, <span class="key">C</span> channel, <span class="key">E</span> end turn, <span class="key">X</span> cancel, <span class="key">?</span> rules, <span class="key">Esc</span> pause, <span class="key">M</span> sound.</p>
   <h3>Winning</h3>
   <p>Beat a rival to unlock the next one and add their rare card to your decks. Pick elements that beat theirs.</p>
+  <h3>Your deck</h3>
+  <p><b>Build deck</b> (<span class="key">D</span>) on the rivals screen: pick ${DECK_MIN}–${DECK_MAX} cards from your two elements, up to 2 copies each. Each element pair keeps its own deck.</p>
 </div>
 </div>`;
 
@@ -1370,6 +1487,8 @@ function frame() {
   if (wasPressed('mute')) { _muted = !_muted; saved.set('muted', _muted); }
   if (rulesOpen && state !== 'playing') {
     if (_pressed.size) toggleRules(false);                // any key closes the overlay; nothing leaks to the menu
+  } else if (builderOpen && state !== 'playing') {
+    for (const code of _pressed) builderInput(code);      // the builder owns the keys while it is open
   } else if (state === 'help') {
     if (_pressed.size) show(_helpFrom);
   } else if (wasPressed('help') && state !== 'playing') {

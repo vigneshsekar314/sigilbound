@@ -40,7 +40,10 @@ Beating a rival unlocks the next one and adds their rare card (Kindle, Ancient S
 - Later rivals have stronger traits, better decks and fewer mistakes, so you have to counter-pick elements and plan lanes.
 - The AI looks one move ahead: it simulates each card and target, then both sides' strikes, and scores the position by its personality.
 
+## Your deck
+The Build deck screen (D on the rivals screen) edits one deck per element pair: 20–40 cards from those two elements plus the rares you've earned, up to 2 copies each. With no edits, the deck is 2 of everything (the old default).
+
 ## Ideas for later
-Deck editing between duels, more keywords (Lifesteal, Taunt-like Provoke), a daily seeded "puzzle duel", and a rival who channels.
+more keywords (Lifesteal, Taunt-like Provoke), a daily seeded "puzzle duel", and a rival who channels.
 
 Sources: [Astral Masters (MobyGames)](https://www.mobygames.com/game/145409/astral-masters/), [PS2/Game Vortex review](https://ps2.psillustrated.com/gamevortex/soft_rev.php/2706), [Astral Heroes review](https://mmohuts.com/review/astral-heroes)
