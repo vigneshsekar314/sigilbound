@@ -1,8 +1,10 @@
 // THE DECK SYSTEM'S PUBLIC API (contract). The deck agent implements it; the UI imports only this.
-// The bodies below are minimal placeholders so the app runs before the real implementation lands.
-import { CARD_LIST } from '../data/catalog';
+// Implementation: limits.ts (numbers), points.ts (card points, budget), rules.ts (validation, rival
+// and default decks), store.ts (saving, legacy migration).
 import type { RivalDef } from '../data/rivals';
 import type { CardId, Element } from '../engine/types';
+import { budgetForRivals, collectionFor, elementsOf, expand, rivalCards, validate } from './rules';
+import { loadStore, saveStore } from './store';
 
 /** card id -> copies (1..MAX_COPIES). */
 export type DeckCards = Record<CardId, number>;
@@ -20,53 +22,40 @@ export interface DeckValidation {
   points: { raw: number; multiplier: number; total: number; budget: number };
 }
 
-export const DECK_MIN = 20;
-export const DECK_MAX = 40;
-export const MAX_COPIES = 3;
-export const MAX_ELEMENTS = 3;
-export const DECK_SLOTS = 8;
+export { DECK_MIN, DECK_MAX, MAX_COPIES, MAX_ELEMENTS, DECK_SLOTS } from './limits';
 
 /** Card ids the player may put in decks: all core and extra cards, plus rares of beaten rivals. */
 export function playerCollection(beatenRivalIds: string[]): CardId[] {
-  void beatenRivalIds;
-  return CARD_LIST.filter(c => c.rarity !== 'rare').map(c => c.id);
+  return collectionFor(beatenRivalIds);
 }
 
-/** The deck-point budget, rising with progress. */
-export function deckBudget(beatenRivalIds: string[]): number { void beatenRivalIds; return 999; }
+/** The deck-point budget, rising with progress (see points.ts for the numbers). */
+export function deckBudget(beatenRivalIds: string[]): number { return budgetForRivals(beatenRivalIds); }
 
 export function validateDeck(cards: DeckCards, collection: CardId[], budget: number): DeckValidation {
-  void collection;
-  const size = Object.values(cards).reduce((a, b) => a + b, 0);
-  return { ok: true, errors: [], size, elements: deckElements(cards), points: { raw: 0, multiplier: 1, total: 0, budget } };
+  return validate(cards, collection, budget);
 }
 
 export function deckElements(cards: DeckCards): Element[] {
-  const els = new Set<Element>();
-  for (const c of CARD_LIST) if ((cards[c.id] ?? 0) > 0) els.add(c.el);
-  return [...els];
+  return elementsOf(cards);
 }
 
 /** The deck as a flat list of card ids (unshuffled; the engine shuffles). */
 export function expandDeck(cards: DeckCards): CardId[] {
-  return Object.entries(cards).flatMap(([id, n]) => Array<CardId>(n).fill(id));
+  return expand(cards);
 }
 
 /** The rival's duel deck. */
 export function rivalDeck(rival: RivalDef): CardId[] {
-  const ids = CARD_LIST.filter(c => rival.els.includes(c.el) && c.rarity !== 'rare').flatMap(c => [c.id, c.id]);
-  return [...ids, rival.rare, rival.rare];
+  return expand(rivalCards(rival));
 }
 
 /** Loads saved decks (migrating legacy saves), guaranteeing a valid active deck. */
 export function loadDeckStore(beatenRivalIds: string[]): DeckStore {
-  void beatenRivalIds;
-  const cards: DeckCards = {};
-  for (const c of CARD_LIST) if ((c.el === 'ember' || c.el === 'tide') && c.rarity === 'core') cards[c.id] = 2;
-  return { slots: [{ name: 'Starter', cards }, ...Array<null>(DECK_SLOTS - 1).fill(null)], active: 0 };
+  return loadStore(beatenRivalIds);
 }
 
-export function saveDeckStore(store: DeckStore): void { void store; }
+export function saveDeckStore(store: DeckStore): void { saveStore(store); }
 
 /** The active deck's cards. */
 export function activeDeck(store: DeckStore): NamedDeck {
@@ -74,3 +63,9 @@ export function activeDeck(store: DeckStore): NamedDeck {
   if (!deck) throw new Error('No active deck');
   return deck;
 }
+
+// Extras beyond the contract, for the deck builder and tests.
+export { cardPoints, elementMultiplier, BASE_BUDGET, BUDGET_PER_RIVAL, RARE_BONUS } from './points';
+export { compareCards, deckSize, makeDefaultDeck as defaultDeck } from './rules';
+export { sanitizeCards, sanitizeStore } from './store';
+export { NAME_MAX } from './limits';
