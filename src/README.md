@@ -3,6 +3,7 @@
 `npm run dev` for live development (Vite dev server). `npm run build` type-checks, builds one
 self-contained HTML file into `dist/`, and copies it to the repo root as `index.html`. That file plays
 from disk in any browser, from any static host, and in Game Vibes. `npm test` runs Vitest.
+Use `npm run cli -- --help` for terminal duels and headless engine checks. [CLI guide](cli/README.md)
 
 | Path | What | Who may change it |
 |---|---|---|
@@ -16,6 +17,7 @@ from disk in any browser, from any static host, and in Game Vibes. `npm test` ru
 | `src/ui/deckbuilder/` | Deck builder and saved-deck slots screens (`DeckBuilderProps` is contract) | Deck agent |
 | `src/app/`, `src/modes/`, `src/ui/` (rest), `src/styles/` | App shell, screens, duel UI, tournament, progress saves | UI agent |
 | `src/ui/shared/` | `CardFace`, element icons | UI agent (keep props stable) |
+| `src/cli/` | Terminal play, deterministic replays, scenario checks and batch AI matches using the engine API | CLI tooling |
 
 Rules of the road:
 - `src/engine/` and `src/decks/` import nothing from React or the DOM.

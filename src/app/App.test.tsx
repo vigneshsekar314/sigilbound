@@ -1,0 +1,175 @@
+// @vitest-environment jsdom
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react';
+import { StrictMode, useState } from 'react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { RIVALS } from '../data/rivals';
+import { activeDeck, loadDeckStore, saveDeckStore } from '../decks';
+import { applyAction, chooseAiAction, createDuel, type Action, type DuelResult, type SideId } from '../engine';
+import { ladderSetup, loadLadderProgress } from '../modes/ladder';
+import { random } from '../platform/rng';
+import { saved } from '../platform/storage';
+import { DuelScreen } from '../ui/duel/DuelScreen';
+import { DuelResultScreen } from '../ui/ladder/DuelResultScreen';
+import { App } from './App';
+
+vi.mock(import('../platform/rng'), async importOriginal => ({ ...await importOriginal(), random: vi.fn() }));
+
+const pip = RIVALS[0]!;
+const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
+
+function winningReplay() {
+  const deck = activeDeck(loadDeckStore([]));
+  for (let seed = 1; seed <= 32; seed++) {
+    let state = createDuel(ladderSetup(pip, deck.cards, seed));
+    const actions: Action[] = [];
+    for (let count = 0; state.phase !== 'over' && count < 120; count++) {
+      const action: Action = state.phase === 'mulligan' ? { type: 'mulligan', redraw: true } : chooseAiAction(state);
+      if (state.turn === 'p') actions.push(action);
+      state = applyAction(state, action).state;
+    }
+    if (state.winner === 'p') return { seed, actions, life: state.p.life };
+  }
+  throw new Error('Could not find a winning starter-deck replay');
+}
+
+async function settle() {
+  for (let count = 0; vi.getTimerCount() > 0 && count < 200; count++) {
+    await act(async () => { await vi.runOnlyPendingTimersAsync(); });
+  }
+  expect(vi.getTimerCount()).toBe(0);
+}
+
+function targetName(side: SideId) {
+  return side === 'p' ? 'You' : pip.short;
+}
+
+async function play(action: Action) {
+  switch (action.type) {
+    case 'mulligan':
+      fireEvent.click(button(action.redraw ? 'Redraw once' : 'Keep hand'));
+      break;
+    case 'endTurn':
+      fireEvent.click(button('End turn'));
+      expect(button('End turn').disabled).toBe(true);
+      break;
+    case 'attune':
+    case 'play': {
+      const hand = screen.getByRole('group', { name: 'Your hand' });
+      fireEvent.click(within(hand).getAllByRole('button')[action.handIndex]!);
+      if (action.type === 'attune') fireEvent.click(button('Attune'));
+      else if (!action.target) fireEvent.click(button(/^Play /));
+      else {
+        const { side, kind } = action.target;
+        if (kind === 'mage') fireEvent.click(button(new RegExp(`^${targetName(side)} mage,`)));
+        else {
+          if (kind === 'move') fireEvent.click(button(new RegExp(`^${targetName(side)} lane ${action.target.from + 1},`)));
+          fireEvent.click(button(new RegExp(`^${targetName(side)} lane ${action.target.slot + 1},`)));
+        }
+      }
+      break;
+    }
+  }
+  await settle();
+}
+
+beforeEach(() => {
+  localStorage.clear();
+  vi.useFakeTimers();
+});
+
+afterEach(() => {
+  cleanup();
+  vi.useRealTimers();
+});
+
+describe('rival ladder', () => {
+  it('plays a seeded duel, unlocks the next rival, and persists the rare once', async () => {
+    const replay = winningReplay();
+    vi.mocked(random).mockReturnValue(replay.seed / 2 ** 32);
+    const view = render(<StrictMode><App /></StrictMode>);
+    expect(button(/Old Marrow/).disabled).toBe(true);
+    fireEvent.click(button('Start duel'));
+    expect(within(screen.getByRole('group', { name: 'Pip lanes' })).getAllByRole('button')).toHaveLength(6);
+    expect(within(screen.getByRole('group', { name: 'You lanes' })).getAllByRole('button')).toHaveLength(6);
+    expect(screen.queryByRole('group', { name: /Pip.*hand/i })).toBeNull();
+    for (const action of replay.actions) await play(action);
+    expect(screen.getByRole('heading', { name: 'Victory' })).toBeTruthy();
+    expect(screen.getByText(String(replay.life), { selector: 'dd' })).toBeTruthy();
+    expect(screen.getByText(/Old Marrow unlocked/)).toBeTruthy();
+    expect(loadLadderProgress()).toEqual(['pip']);
+
+    fireEvent.click(button('Rematch'));
+    for (const action of replay.actions) await play(action);
+    expect(screen.getByRole('heading', { name: 'Victory' })).toBeTruthy();
+    expect(screen.queryByText(/added to your collection/)).toBeNull();
+    expect(loadLadderProgress()).toEqual(['pip']);
+    fireEvent.click(button('Back to rivals'));
+    expect(button(/Old Marrow/).disabled).toBe(false);
+
+    view.unmount();
+    render(<App />);
+    expect(button(/Old Marrow/).disabled).toBe(false);
+    fireEvent.click(button('Build deck'));
+    expect(screen.getByText('Kindle')).toBeTruthy();
+  }, 15_000);
+
+  it('rejects an invalid active deck and saves edits across reloads', () => {
+    const store = loadDeckStore([]);
+    store.slots[1] = { name: 'Workshop', cards: { e1: 1 } };
+    saveDeckStore(store);
+    const view = render(<App />);
+    fireEvent.change(screen.getByRole('combobox', { name: 'Active deck' }), { target: { value: '1' } });
+    expect(button('Start duel').disabled).toBe(true);
+    expect(screen.getByText('Too few cards: 1 / 20')).toBeTruthy();
+    fireEvent.click(button('Build deck'));
+    const name = screen.getByLabelText('Deck name');
+    fireEvent.change(name, { target: { value: 'New workshop' } });
+    fireEvent.blur(name);
+    fireEvent.click(button(/^Done/));
+    view.unmount();
+
+    render(<App />);
+    expect(screen.getByRole<HTMLOptionElement>('option', { name: '2. New workshop' }).selected).toBe(true);
+    expect(button('Start duel').disabled).toBe(true);
+  });
+
+  it.each([
+    { version: undefined, cleared: ['pip', 'archon'] },
+    { version: 2, cleared: ['pip', 'nerissa'] },
+  ])('migrates indexed ladder progress from legacy version $version', ({ version, cleared }) => {
+    saved.set('progress', { v: version, beaten: [true, false, false, false, false, true] });
+    const legacyDuel = { npc: 5, p: { hand: ['e1'] }, e: { lanes: [] } };
+    saved.set('state', legacyDuel);
+    render(<App />);
+    expect(saved.get('ladderProgress', null)).toEqual({ v: 1, beaten: cleared });
+    expect(saved.get('state', null)).toEqual(legacyDuel);
+    expect(screen.getByRole('heading', { name: 'Rival ladder' })).toBeTruthy();
+  });
+
+  it.each([
+    { title: 'Defeat', rivalLife: 2, winner: 'rival' },
+    { title: 'Draw', rivalLife: 1, winner: 'draw' },
+  ])('renders the $title result after the final event', async ({ title, rivalLife, winner }) => {
+    const setup = ladderSetup(pip, {}, 23);
+    setup.player.life = 1;
+    setup.rival = { ...setup.rival, deck: [], life: rivalLife, modifiers: {} };
+    setup.rules = { startHandFirst: 0, startHandSecond: 1 };
+    const report = vi.fn();
+
+    function ResultFlow() {
+      const [result, setResult] = useState<DuelResult | null>(null);
+      return result ? (
+        <DuelResultScreen result={result} rival={pip} firstWin={false} onContinue={() => {}} onRematch={() => {}} />
+      ) : (
+        <DuelScreen setup={setup} onComplete={next => { report(next); setResult(next); }}
+          muted onToggleMute={() => {}} onLeave={() => {}} />
+      );
+    }
+
+    render(<ResultFlow />);
+    await play({ type: 'mulligan', redraw: false });
+    expect(screen.getByRole('heading', { name: title })).toBeTruthy();
+    expect(report).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ winner }));
+    expect(screen.queryByText(/added to your collection/)).toBeNull();
+  });
+});

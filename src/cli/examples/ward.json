@@ -1,0 +1,33 @@
+{
+  "setup": {
+    "seed": 7,
+    "rules": {
+      "startingLife": 40,
+      "startHandFirst": 0,
+      "startHandSecond": 0,
+      "drawsPerTurn": 0
+    },
+    "player": {
+      "name": "Player",
+      "deck": [],
+      "modifiers": { "startingUnits": [{ "slot": 1, "card": "e1" }] }
+    },
+    "rival": {
+      "id": "ward-test",
+      "name": "Ward Test",
+      "short": "Ward",
+      "deck": [],
+      "ai": { "skill": 1, "weights": { "face": 1, "life": 1, "board": 1, "hand": 1 } },
+      "modifiers": { "startingUnits": [{ "slot": 2, "card": "s3" }] }
+    }
+  },
+  "actions": [
+    { "type": "mulligan", "redraw": false },
+    { "type": "endTurn" }
+  ],
+  "expect": {
+    "/state/e/life": 40,
+    "/state/e/slots/2/hp": 4,
+    "/trace/1/steps/0/event/target": { "side": "e", "slot": 2 }
+  }
+}
