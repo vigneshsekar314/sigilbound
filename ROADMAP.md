@@ -267,8 +267,38 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 
 ---
 
-## 5. Code structure **[decided]**
-The game moves out of a single `index.html` into small modules, each with one responsibility, so it stays maintainable as content grows. The layout is set in the first build iteration.
+## 5. Code structure **[decided, done]**
+`index.html` holds only the page markup and the list of scripts. All code lives in small files, each with one job:
+
+```
+index.html             markup + script load order
+css/style.css          all styles
+js/frame/setup.js      Game Vibes frame part 1 (theme, saves, seeded random, renderer, input, sound). Keep.
+js/rules/              pure game rules, no DOM
+  elements.js          elements, cycle, keywords, icons
+  engine.js            damage, heal, freeze, draw primitives
+  combat.js            turns, summoning, casting, strikes
+  decks.js             deck rules and new duels
+js/data/               content only
+  cards.js             card definitions
+  rivals.js            rival definitions and dialogue
+js/ai/rival-ai.js      board evaluation and lookahead
+js/app/                app state and flow
+  state.js             saved progress, decks, selection
+  duel-flow.js         action queue, turn end, finishing a duel
+  hooks.js             reset / update / draw / screenInput for the frame loop
+js/modes/tournament.js round-robin tournament
+js/ui/                 DOM: element colours and icons, speech, input, render, title screen, deck builder, deck slots, rules overlay
+js/view/backdrop.js    three.js backdrop
+js/frame/loop.js       Game Vibes frame part 2 (screens and main loop). Keep. Loaded last.
+```
+
+Conventions:
+- **Classic scripts, not ES modules.** A page opened from a file can't `import` its neighbours, but `<script src>` works. The scripts share one global scope, so the **load order in `index.html` matters**.
+- **Load-time rule:** code that runs while a file loads may only use things from files loaded earlier. Functions may call anything, since everything is loaded by the time the loop starts.
+- **Rules stay DOM-free:** `js/rules/` and `js/ai/` work only on the plain duel object, so the AI can simulate them and they can be tested headlessly.
+- **Content lives in `js/data/`.** New elements, species and schools get their own data files as they're added (e.g. `js/data/cards-frost.js`).
+- A new responsibility gets a new file, added to `index.html` in the right place.
 
 ## 6. Open questions
 None right now. New questions get added as backlog items are refined.
