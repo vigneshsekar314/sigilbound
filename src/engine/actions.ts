@@ -1,0 +1,153 @@
+// The duel lifecycle: creating a duel, validating and applying actions, listing legal actions.
+import { getCard } from '../data/catalog';
+import { DEFAULT_RULES } from './config';
+import { cardTargets, attuneCard, makeUnit, playCard, sameTarget } from './play';
+import { cloneState, emptyAttune, liveCtx, logLine, shuffleInPlace, type Ctx } from './state';
+import { checkEnd, endTurn, mulligan, startTurn, wantsRedraw } from './turn';
+import { drawCards } from './primitives';
+import type {
+  Action, ActionResult, CardId, DuelSetup, DuelState, Element, RuleConfig, SideId, SideModifiers, SideState, Target,
+} from './types';
+
+function newSide(rules: RuleConfig, life: number, deck: CardId[]): SideState {
+  return {
+    life, maxLife: life, mana: 0, maxMana: 0, deck, hand: [],
+    slots: Array.from({ length: rules.slots }, () => null),
+    attune: emptyAttune(), attunedThisTurn: false, fatigue: 0, firstUnitPlayed: false,
+  };
+}
+
+function applyModifiers(s: DuelState, side: SideId): void {
+  const m = s.modifiers[side], me = s[side];
+  if (m.startingMaxMana) me.maxMana = Math.min(s.rules.manaCap, me.maxMana + m.startingMaxMana);
+  for (const { slot, card } of m.startingUnits ?? []) {
+    if (slot < 0 || slot >= s.rules.slots) continue;
+    me.slots[slot] = { ...makeUnit(s, side, card), sick: false };
+  }
+  for (const [el, n] of Object.entries(m.startingAttune ?? {})) me.attune[el as Element] += n ?? 0;
+}
+
+/** The opening state, in phase 'mulligan' with the player to decide. */
+export function createDuel(setup: DuelSetup): DuelState {
+  const rules: RuleConfig = { ...DEFAULT_RULES, ...setup.rules };
+  for (const id of [...setup.player.deck, ...setup.rival.deck]) getCard(id);   // fail fast on unknown ids
+  const s: DuelState = {
+    v: 2,
+    rules,
+    rngState: setup.seed >>> 0,
+    phase: 'mulligan',
+    turn: 'p',
+    round: 0,
+    nextUid: 1,
+    p: newSide(rules, setup.player.life ?? rules.startingLife, [...setup.player.deck]),
+    e: newSide(rules, setup.rival.life ?? rules.startingLife, [...setup.rival.deck]),
+    names: { p: 'You', e: setup.rival.short },
+    rivalId: setup.rival.id,
+    ai: { skill: setup.rival.ai.skill, weights: { ...setup.rival.ai.weights } },
+    modifiers: { p: copyMods(setup.player.modifiers), e: copyMods(setup.rival.modifiers) },
+    mulligan: { p: false, e: false },
+    winner: null,
+    log: [],
+  };
+  if (setup.context !== undefined) s.context = setup.context;
+  const ctx: Ctx = { s, steps: null, log: true };
+  logLine(ctx, `The duel with ${setup.rival.name} begins.`);
+  shuffleInPlace(s, s.p.deck);
+  shuffleInPlace(s, s.e.deck);
+  applyModifiers(s, 'p');
+  applyModifiers(s, 'e');
+  drawCards(ctx, 'p', rules.startHandFirst + (s.modifiers.p.extraStartingCards ?? 0));
+  drawCards(ctx, 'e', rules.startHandSecond + (s.modifiers.e.extraStartingCards ?? 0));
+  mulligan(ctx, 'e', wantsRedraw(s.e.hand));
+  return s;
+}
+
+function copyMods(m: SideModifiers | undefined): SideModifiers {
+  if (!m) return {};
+  const out: SideModifiers = { ...m };
+  if (m.startingUnits) out.startingUnits = m.startingUnits.map(u => ({ ...u }));
+  if (m.startingAttune) out.startingAttune = { ...m.startingAttune };
+  return out;
+}
+
+// ---------- legality ----------
+const inMain = (s: DuelState, side: SideId): boolean => s.phase === 'main' && s.turn === side;
+
+export function targetsFor(s: DuelState, side: SideId, handIndex: number): (Target | null)[] {
+  const id = s[side].hand[handIndex];
+  return id === undefined ? [] : cardTargets(s, side, id);
+}
+
+export function canPlay(s: DuelState, side: SideId, handIndex: number): boolean {
+  const id = s[side].hand[handIndex];
+  if (id === undefined || !inMain(s, side)) return false;
+  return getCard(id).cost <= s[side].mana && cardTargets(s, side, id).length > 0;
+}
+
+export function canAttune(s: DuelState, side: SideId): boolean {
+  return inMain(s, side) && s.rules.attunesPerTurn > 0 && !s[side].attunedThisTurn && s[side].hand.length > 0;
+}
+
+export function legalActions(s: DuelState): Action[] {
+  if (s.phase === 'over') return [];
+  if (s.phase === 'mulligan') return [{ type: 'mulligan', redraw: false }, { type: 'mulligan', redraw: true }];
+  const side = s.turn, out: Action[] = [];
+  s[side].hand.forEach((_, i) => {
+    if (canPlay(s, side, i)) for (const target of targetsFor(s, side, i)) out.push({ type: 'play', handIndex: i, target });
+  });
+  if (canAttune(s, side)) s[side].hand.forEach((_, i) => out.push({ type: 'attune', handIndex: i }));
+  out.push({ type: 'endTurn' });
+  return out;
+}
+
+/** Throws if the action is not legal now. */
+function validate(s: DuelState, a: Action): void {
+  const fail = (why: string): never => { throw new Error(`Illegal action ${JSON.stringify(a)}: ${why}`); };
+  if (s.phase === 'over') fail('the duel is over');
+  if (a.type === 'mulligan') {
+    if (s.phase !== 'mulligan' || s.mulligan.p) fail('not in the mulligan phase');
+    return;
+  }
+  if (s.phase !== 'main') fail('the opening hand is not decided yet');
+  const side = s.turn;
+  if (a.type === 'play') {
+    if (!canPlay(s, side, a.handIndex)) fail('card not playable');
+    if (!targetsFor(s, side, a.handIndex).some(t => sameTarget(t, a.target))) fail('invalid target');
+  } else if (a.type === 'attune') {
+    if (!canAttune(s, side) || s[side].hand[a.handIndex] === undefined) fail('cannot attune');
+  }
+}
+
+/** Runs an action on a working state (already cloned). Shared by applyAction and the AI. */
+export function runAction(ctx: Ctx, a: Action): void {
+  const s = ctx.s;
+  switch (a.type) {
+    case 'mulligan':
+      mulligan(ctx, 'p', a.redraw);
+      s.phase = 'main';
+      startTurn(ctx, 'p');
+      checkEnd(ctx);
+      break;
+    case 'play':
+      playCard(ctx, s.turn, a.handIndex, a.target);
+      checkEnd(ctx);
+      break;
+    case 'attune':
+      attuneCard(ctx, s.turn, a.handIndex);
+      break;
+    case 'endTurn':
+      endTurn(ctx, s.turn);
+      break;
+  }
+}
+
+export function applyAction(state: DuelState, action: Action): ActionResult {
+  validate(state, action);
+  const ctx = liveCtx(cloneState(state));
+  runAction(ctx, action);
+  const steps = ctx.steps ?? [];
+  const last = steps[steps.length - 1];
+  if (!last) return { state: ctx.s, steps };
+  last.state = ctx.s;   // the final state is the last step's state
+  return { state: ctx.s, steps };
+}

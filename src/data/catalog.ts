@@ -33,7 +33,7 @@ export const CARD_LIST: CardDef[] = [
   { id: "x_geyser", el: "tide", name: "Geyser", cost: 3, type: "spell", target: "enemyUnit", kw: [], text: "Deal 3 damage to an enemy unit and Freeze the units beside it.", rarity: "rare" },
   // gale
   { id: "g1", el: "gale", name: "Wisp", cost: 1, type: "unit", target: "slot", kw: ["soar"], atk: 1, hp: 1, text: "", rarity: "core" },
-  { id: "g2", el: "gale", name: "Gust", cost: 1, type: "spell", target: "move", kw: [], text: "Move one of your units to an empty lane. It can strike this turn. Draw a card.", rarity: "core" },
+  { id: "g2", el: "gale", name: "Gust", cost: 1, type: "spell", target: "move", kw: [], text: "Move one of your units to an empty slot. It can strike this turn. Draw a card.", rarity: "core" },
   { id: "g3", el: "gale", name: "Hawk Rider", cost: 3, type: "unit", target: "slot", kw: ["swift", "soar"], atk: 2, hp: 2, text: "", rarity: "core" },
   { id: "g4", el: "gale", name: "Thunderclap", cost: 3, type: "spell", target: "enemyUnit", kw: [], text: "Deal 2 damage to an enemy unit and to the units beside it.", rarity: "core" },
   { id: "g5", el: "gale", name: "Tailwind", cost: 4, type: "spell", target: "none", kw: [], text: "All your units strike right now, even ones just summoned.", rarity: "core" },

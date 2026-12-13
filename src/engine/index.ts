@@ -1,44 +1,56 @@
 // THE ENGINE'S PUBLIC API. UI, decks and modes import only from here (and from ./types, ./config).
-// Signatures are the contract; the rules agent implements them (stubs below throw until then).
+// Signatures are the contract; the bodies delegate to the rules modules.
 import { getCard } from '../data/catalog';
+import * as actions from './actions';
+import { chooseAiAction as aiChoose } from './ai';
+import { elementPowerOf } from './power';
 import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target } from './types';
 
 export * from './types';
 export { DEFAULT_RULES } from './config';
 
-const todo = (name: string): never => { throw new Error(`engine.${name} is not implemented yet`); };
-
 /** Builds the opening state: shuffles decks, applies modifiers, deals hands, enters the mulligan phase. */
-export function createDuel(setup: DuelSetup): DuelState { void setup; return todo('createDuel'); }
+export function createDuel(setup: DuelSetup): DuelState { return actions.createDuel(setup); }
 
-/** Applies one action for the side whose turn it is (or the player's mulligan). Never mutates `state`. */
-export function applyAction(state: DuelState, action: Action): ActionResult { void state; void action; return todo('applyAction'); }
+/**
+ * Applies one action for the side whose turn it is (or the player's mulligan). Never mutates `state`.
+ * Throws an Error for an illegal action (check with legalActions / canPlay / canAttune first).
+ */
+export function applyAction(state: DuelState, action: Action): ActionResult { return actions.applyAction(state, action); }
 
 /** Every legal action for the side to act now (used by the AI, tests and UI hints). */
-export function legalActions(state: DuelState): Action[] { void state; return todo('legalActions'); }
+export function legalActions(state: DuelState): Action[] { return actions.legalActions(state); }
 
 /** Valid targets for the card at handIndex. [null] for cards without a target; [] if unplayable. */
 export function targetsFor(state: DuelState, side: SideId, handIndex: number): (Target | null)[] {
-  void state; void side; void handIndex; return todo('targetsFor');
+  return actions.targetsFor(state, side, handIndex);
 }
 
 /** True if the side can afford and legally play the card at handIndex now. */
-export function canPlay(state: DuelState, side: SideId, handIndex: number): boolean { void state; void side; void handIndex; return todo('canPlay'); }
+export function canPlay(state: DuelState, side: SideId, handIndex: number): boolean { return actions.canPlay(state, side, handIndex); }
 
 /** True if the side may attune now (its turn, main phase, attunes left this turn, card in hand). */
-export function canAttune(state: DuelState, side: SideId): boolean { void state; void side; return todo('canAttune'); }
+export function canAttune(state: DuelState, side: SideId): boolean { return actions.canAttune(state, side); }
 
 /** Element power: attuned cards of that element + own units of that element on the board. */
 export function elementPower(state: DuelState, side: SideId, el: Element): number {
-  const s = state[side];
-  return s.attune[el] + s.slots.filter(u => u !== null && u.el === el).length;
+  return elementPowerOf(state, side, el);
 }
 
 /** The AI's chosen action for the side to act (rival profile in state.ai). Deterministic given the state. */
-export function chooseAiAction(state: DuelState): Action { void state; return todo('chooseAiAction'); }
+export function chooseAiAction(state: DuelState): Action { return aiChoose(state); }
 
 /** The result once state.phase is 'over', else null. */
-export function duelResult(state: DuelState): DuelResult | null { void state; return todo('duelResult'); }
+export function duelResult(state: DuelState): DuelResult | null {
+  if (state.phase !== 'over' || state.winner === null) return null;
+  return {
+    winner: state.winner === 'p' ? 'player' : state.winner === 'e' ? 'rival' : 'draw',
+    rounds: state.round,
+    playerLife: state.p.life,
+    rivalLife: state.e.life,
+    rivalId: state.rivalId,
+  };
+}
 
 /** Rules text for a card, with {dmg} filled in from the side's element power (base value without a state). */
 export function cardText(cardId: CardId, state?: DuelState, side?: SideId): string {

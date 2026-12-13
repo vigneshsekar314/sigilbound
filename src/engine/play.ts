@@ -1,0 +1,90 @@
+// Playing cards from hand: targets, summoning units, casting spells, attuning.
+import { getCard } from '../data/catalog';
+import { ELEMENT_NAME } from '../data/elements';
+import { effectOf } from './effects';
+import { emit, foe, logLine, verb, type Ctx } from './state';
+import type { CardId, DuelState, SideId, Target, Unit } from './types';
+
+export function makeUnit(s: DuelState, side: SideId, id: CardId): Unit {
+  const d = getCard(id);
+  const bonus = s.modifiers[side].unitBonusHp ?? 0;
+  const hp = (d.hp ?? 1) + bonus;
+  return { uid: s.nextUid++, id, el: d.el, atk: d.atk ?? 0, hp, maxHp: hp, kw: [...d.kw], sick: true, frozen: 0 };
+}
+
+/** Valid targets for a card, ignoring cost and turn. [null] for no-target cards, [] if none fit. */
+export function cardTargets(s: DuelState, side: SideId, id: CardId): (Target | null)[] {
+  const d = getCard(id), me = s[side].slots, o = foe(side), op = s[o].slots, out: (Target | null)[] = [];
+  switch (d.target) {
+    case 'slot':
+      me.forEach((u, slot) => { if (!u) out.push({ kind: 'slot', side, slot }); });
+      break;
+    case 'enemyUnit':
+      op.forEach((u, slot) => { if (u) out.push({ kind: 'slot', side: o, slot }); });
+      break;
+    case 'ownUnit':
+      me.forEach((u, slot) => { if (u) out.push({ kind: 'slot', side, slot }); });
+      break;
+    case 'any':
+      op.forEach((u, slot) => { if (u) out.push({ kind: 'slot', side: o, slot }); });
+      out.push({ kind: 'mage', side: o });
+      break;
+    case 'move':
+      me.forEach((u, from) => {
+        if (u) me.forEach((v, slot) => { if (!v) out.push({ kind: 'move', side, from, slot }); });
+      });
+      break;
+    case 'none':
+      out.push(null);
+      break;
+  }
+  return out;
+}
+
+export function sameTarget(a: Target | null, b: Target | null): boolean {
+  if (a === null || b === null) return a === b;
+  if (a.kind !== b.kind || a.side !== b.side) return false;
+  if (a.kind === 'mage') return true;
+  if (a.kind === 'slot') return b.kind === 'slot' && a.slot === b.slot;
+  return b.kind === 'move' && a.from === b.from && a.slot === b.slot;
+}
+
+/** Pays for and resolves the card at handIndex. Assumes the play was validated. */
+export function playCard(ctx: Ctx, side: SideId, handIndex: number, t: Target | null): void {
+  const s = ctx.s, me = s[side];
+  const id = me.hand[handIndex];
+  if (id === undefined) throw new Error(`No card at hand index ${handIndex}`);
+  const d = getCard(id), fx = effectOf(id);
+  me.mana -= d.cost;
+  me.hand.splice(handIndex, 1);
+  if (d.type === 'unit') {
+    if (!t || t.kind !== 'slot') throw new Error(`${d.name} needs an empty slot`);
+    logLine(ctx, `${verb(s, side, 'summon')} ${d.name}.`);
+    emit(ctx, { type: 'play', side, cardId: id });
+    const u = makeUnit(s, side, id);
+    if (s.modifiers[side].firstUnitEachTurnSwift && !me.firstUnitPlayed) u.sick = false;
+    me.firstUnitPlayed = true;
+    me.slots[t.slot] = u;
+    emit(ctx, { type: 'summon', side, slot: t.slot, uid: u.uid });
+    fx.summon?.(ctx, side, t.slot);
+  } else {
+    logLine(ctx, `${verb(s, side, 'cast')} ${d.name}.`);
+    emit(ctx, { type: 'play', side, cardId: id });
+    fx.cast?.(ctx, side, t);
+  }
+}
+
+/** Attune: sacrifice a card for +1 max mana, mana now and +1 power in its element. */
+export function attuneCard(ctx: Ctx, side: SideId, handIndex: number): void {
+  const s = ctx.s, me = s[side];
+  const id = me.hand[handIndex];
+  if (id === undefined) throw new Error(`No card at hand index ${handIndex}`);
+  const d = getCard(id);
+  me.hand.splice(handIndex, 1);
+  me.attune[d.el] += 1;
+  me.maxMana = Math.min(s.rules.manaCap, me.maxMana + 1);
+  me.mana += s.rules.attuneImmediateMana;
+  me.attunedThisTurn = true;
+  logLine(ctx, `${verb(s, side, 'attune')} ${d.name}: +1 mana, +1 ${ELEMENT_NAME[d.el]} power.`);
+  emit(ctx, { type: 'attune', side, cardId: id, element: d.el });
+}
