@@ -560,6 +560,8 @@ const foe = s => (s === 'p' ? 'e' : 'p');
 const clone = o => JSON.parse(JSON.stringify(o));
 const allUnits = (g, s) => g[s].lanes.map((u, i) => (u ? i : -1)).filter(i => i >= 0);
 const pw = (g, s, el) => g[s].attune[el] + g[s].lanes.filter(u => u && u.el === el).length;
+// Tournament duels are level: every rival has 30 life and no trait.
+const traitOf = g => (g.tour ? null : NPCS[g.npc].trait);
 const who = (g, s) => (s === 'p' ? 'You' : NPCS[g.npc].short);
 function logLine(g, text) { if (SIM) return; g.log.push(text); if (g.log.length > 40) g.log.shift(); }
 
@@ -732,7 +734,7 @@ const NPCS = [
 
 // ---------- turns, combat ----------
 function makeUnit(g, s, id) {
-  const d = CARDS[id], bonus = s === 'e' && NPCS[g.npc].trait === 'stubborn' ? 1 : 0;
+  const d = CARDS[id], bonus = s === 'e' && traitOf(g) === 'stubborn' ? 1 : 0;
   return { id, el: d.el, atk: d.atk, hp: d.hp + bonus, maxHp: d.hp + bonus, kw: [...d.kw], sick: true, frozen: 0 };
 }
 
@@ -754,7 +756,7 @@ function play(g, s, i, t) {
   emit('play', { s, id });
   if (d.type === 'unit') {
     const u = makeUnit(g, s, id);
-    if (s === 'e' && NPCS[g.npc].trait === 'showboat' && !g.e.showboat) { u.sick = false; g.e.showboat = true; }
+    if (s === 'e' && traitOf(g) === 'showboat' && !g.e.showboat) { u.sick = false; g.e.showboat = true; }
     g[s].lanes[t.lane] = u;
     emit('summon', { s, lane: t.lane });
     logLine(g, `${who(g, s)} summon${s === 'p' ? '' : 's'} ${d.name}.`);
@@ -811,8 +813,8 @@ function startTurn(g, s) {
   for (const [l, u] of side.lanes.entries()) if (u && u.kw.includes('regen') && u.hp < u.maxHp) {
     const n = Math.min(2, u.maxHp - u.hp); u.hp += n; emit('heal', { s, lane: l, n });
   }
-  if (s === 'e' && npc.trait === 'serene') heal(g, 'e', 1);
-  drawCards(g, s, s === 'e' && npc.trait === 'ancient' ? 2 : 1);
+  if (s === 'e' && traitOf(g) === 'serene') heal(g, 'e', 1);
+  drawCards(g, s, s === 'e' && traitOf(g) === 'ancient' ? 2 : 1);
 }
 
 function shuffle(a) {
@@ -853,20 +855,20 @@ function playerDeck(els) {
 function newSide(hp, deck) {
   return { hp, maxHp: hp, mana: 0, maxMana: 0, deck, hand: [], lanes: Array(LANES).fill(null), attune: { ember: 0, tide: 0, gale: 0, stone: 0 }, channeled: false, fatigue: 0 };
 }
-function newDuel(opp, els) {
+function newDuel(opp, els, tourRound = 0) {
   const npc = NPCS[opp];
   const g = {
-    npc: opp, els: [...els], turn: 'p', round: 1, log: [], greeted: false, saidWinning: false,
+    npc: opp, tour: tourRound, els: [...els], turn: 'p', round: 1, log: [], greeted: false, saidWinning: false,
     p: newSide(30, playerDeck(els)),
-    e: newSide(npc.hp, npc.els.length > 2 ? shuffle([...deckFor(npc.els, [], 1), npc.sig, npc.sig]) : deckFor(npc.els, [npc.sig], 2)),
+    e: newSide(tourRound ? 30 : npc.hp, npc.els.length > 2 ? shuffle([...deckFor(npc.els, [], 1), npc.sig, npc.sig]) : deckFor(npc.els, [npc.sig], 2)),
   };
   drawCards(g, 'p', 3);
   drawCards(g, 'e', 4);
-  if (npc.trait === 'eager') g.e.maxMana = 1;
-  if (npc.trait === 'patient') g.e.lanes[2] = { ...makeUnit(g, 'e', 's3'), sick: false };
-  if (npc.trait === 'surefooted') for (const l of [0, LANES - 1]) g.e.lanes[l] = { ...makeUnit(g, 'e', 's1'), sick: false };
-  if (npc.trait === 'foresight') drawCards(g, 'e', 2);
-  if (npc.trait === 'volatile') { g.e.attune.ember = 1; g.e.attune.tide = 1; }
+  if (traitOf(g) === 'eager') g.e.maxMana = 1;
+  if (traitOf(g) === 'patient') g.e.lanes[2] = { ...makeUnit(g, 'e', 's3'), sick: false };
+  if (traitOf(g) === 'surefooted') for (const l of [0, LANES - 1]) g.e.lanes[l] = { ...makeUnit(g, 'e', 's1'), sick: false };
+  if (traitOf(g) === 'foresight') drawCards(g, 'e', 2);
+  if (traitOf(g) === 'volatile') { g.e.attune.ember = 1; g.e.attune.tide = 1; }
   startTurn(g, 'p');
   logLine(g, `The duel with ${npc.name} begins.`);
   return g;
@@ -987,7 +989,7 @@ function record(a, b, res, lifeA, lifeB) {        // res: 1 a wins, 0 draw, -1 b
 function simMatch(a, b) {
   const na = tNpc(a), nb = tNpc(b);
   const edge = (x, y) => x.els.reduce((t, e) => t + y.els.filter(f => BEATS[e] === f).length, 0) / Math.max(1, x.els.length);
-  const str = (x, y) => x.skill * 8 + (x.hp - 30) * 0.12 + edge(x, y) * 0.9;
+  const str = (x, y) => x.skill * 8 + edge(x, y) * 0.9;   // no traits or life bonuses in tournaments
   const pa = 1 / (1 + Math.exp(-(str(na, nb) - str(nb, na)) * 0.9));
   const roll = random();
   const res = roll < 0.07 ? 0 : random() < pa ? 1 : -1;
@@ -1319,7 +1321,7 @@ function showInfo(slot) {
       html = `<h3>${d.name}</h3><p class="dim small">${s === 'p' ? 'Your' : n.short + '\'s'} ${EL_NAME[d.el]} unit · ${u.atk} attack, ${u.hp}/${u.maxHp} life</p>${d.text ? `<p>${cardText(d, s)}</p>` : ''}${kwHelp(u.kw)}`
         + (u.frozen ? '<p class="small"><b>Frozen</b>: skips its next strike.</p>' : '') + (u.sick && !u.kw.includes('swift') ? '<p class="small"><b>Resting</b>: summoned this turn, strikes from next turn.</p>' : '') + elLine(d.el);
     }
-  } else if (slot === 'emage') html = `<h3>${n.name}</h3><p class="dim small">${n.title}</p><p>${n.traitText}</p><p class="small">Elements: ${n.els.map(e => `<span class="chip el-${e}">${ICON[e]}</span>${EL_NAME[e]}`).join(' ')}</p>`;
+  } else if (slot === 'emage') html = `<h3>${n.name}</h3><p class="dim small">${n.title}</p><p>${g.tour ? 'Tournament duel: no trait, 30 life.' : n.traitText}</p><p class="small">Elements: ${n.els.map(e => `<span class="chip el-${e}">${ICON[e]}</span>${EL_NAME[e]}`).join(' ')}</p>`;
   else if (slot === 'pmage') html = `<h3>You</h3><p class="small">Bring ${n.short}'s life to 0. Your elements: ${g.els.map(e => EL_NAME[e]).join(' + ')}.</p><p class="small">The numbers beside your mana are your <b>power</b> in each element: your units of it on the board plus every card of it you have channeled. Fireball and Rockslide grow with it.</p>`;
   else if (slot === 'channel') html = `<h3>Channel</h3><p>Once a turn, sacrifice a card from your hand: +1 mana right now and +1 permanent power in that card's element.</p><p class="small">Turn a card you can't use into tempo, or build a huge Fireball.</p>`;
   else if (slot === 'end') html = `<h3>End turn</h3><p>Your ready units strike, left to right, straight across. Then ${n.short} plays.</p>`;
@@ -1432,8 +1434,8 @@ function renderTour() {
   const o = tourOpp(), n = NPCS[o], last = tour.results.at(-1);
   v.innerHTML = `<div>${standingsHTML(tourOppPlayer())}</div>
     <div class="tcard"><small>ROUND ${tour.round + 1} OF ${T_ROUNDS} · NEXT OPPONENT</small>
-      <div class="thead">${portrait(n)}<div><b>${n.name}</b> <span class="rels">${n.els.map(e => `<span class="chip el-${e}">${ICON[e]}</span>`).join('')}</span><br><small>${n.title} · ${n.hp} life</small></div></div>
-      <div class="small" style="margin:6px 0 0">${n.traitText}</div>
+      <div class="thead">${portrait(n)}<div><b>${n.name}</b> <span class="rels">${n.els.map(e => `<span class="chip el-${e}">${ICON[e]}</span>`).join('')}</span><br><small>${n.title} · 30 life</small></div></div>
+      <div class="small dim" style="margin:6px 0 0">Tournament rules: no traits, every mage starts at 30 life.</div>
       ${last ? `<div class="tres"><small>Last round:</small> ${resultsHTML(last)}</div>` : ''}
       <div class="small dim" style="margin:6px 0 0">Tune your elements and deck below, then fight.</div></div>`;
 }
@@ -1669,7 +1671,7 @@ function reset() {
   else {
     if (sel.els.length !== 2) sel.els = ['tide', 'ember'];
     if (!unlocked(sel.opp)) sel.opp = 0;
-    if (mode === 'tour' && tour && !tour.done) { g = newDuel(tourOpp(), sel.els); g.tour = tour.round + 1; }
+    if (mode === 'tour' && tour && !tour.done) { g = newDuel(tourOpp(), sel.els, tour.round + 1); }
     else g = newDuel(sel.opp, sel.els);
   }
   resume = false;
@@ -1766,7 +1768,7 @@ const RULES_HTML = `
   <h3>Winning</h3>
   <p>Beat a rival to unlock the next one and add their rare card to your decks. Pick elements that beat theirs.</p>
   <h3>Tournament</h3>
-  <p>Press <span class="key">T</span> on the rivals screen for a round robin against ${T_RIVALS} random rivals: ${T_ROUNDS} rounds, win 3 points, draw 1. Retune your elements and deck before each round. Most points wins.</p>
+  <p>Press <span class="key">T</span> on the rivals screen for a round robin against ${T_RIVALS} random rivals: ${T_ROUNDS} rounds, win 3 points, draw 1. Retune your elements and deck before each round. Rivals fight without their traits, all at 30 life. Most points wins.</p>
   <h3>Your deck</h3>
   <p><b>Build deck</b> (<span class="key">D</span>) on the rivals screen: pick ${DECK_MIN}–${DECK_MAX} cards from your two elements, up to 2 copies each. Each element pair keeps its own deck. <b>Saved decks</b> (<span class="key">S</span>) keeps up to 8 named decks you can load back any time.</p>
 </div>
