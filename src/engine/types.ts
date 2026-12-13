@@ -1,0 +1,191 @@
+// THE CONTRACT. Shared types for the rules engine, the UI and the deck system.
+// Owned by the orchestrator: change only by agreement (see ROADMAP.md §5 and src/README.md).
+//
+// Design rules:
+// - DuelState is a plain, JSON-serialisable object (saveable, cloneable, replayable). No functions,
+//   no class instances, no Maps/Sets.
+// - The engine never mutates the state passed in: applyAction returns a new state.
+// - All randomness inside a duel comes from DuelState.rngState, so a duel replays exactly.
+
+export type Element = 'ember' | 'tide' | 'gale' | 'stone';
+export type Keyword = 'swift' | 'soar' | 'ward' | 'regen' | 'pierce';
+export type CardType = 'unit' | 'spell';
+export type Rarity = 'core' | 'extra' | 'rare';
+export type CardId = string;
+
+/** 'p' is the player (bottom), 'e' the rival (top). */
+export type SideId = 'p' | 'e';
+
+/** What a card asks the player to pick when played. */
+export type TargetKind =
+  | 'slot'        // a unit: one of your empty slots
+  | 'enemyUnit'   // an enemy unit
+  | 'ownUnit'     // one of your units
+  | 'any'         // an enemy unit or the enemy mage
+  | 'move'        // one of your units, then an empty slot of yours to move it to
+  | 'none';       // no target
+
+/** Static card data. Behaviour (summon/cast effects) lives in the engine, keyed by id. */
+export interface CardDef {
+  id: CardId;
+  el: Element;
+  name: string;
+  cost: number;
+  type: CardType;
+  target: TargetKind;
+  kw: Keyword[];
+  atk?: number;            // units only
+  hp?: number;             // units only
+  /** Rules text. "{dmg}" is replaced with scale.base + the caster's element power. */
+  text: string;
+  scale?: { base: number };
+  rarity: Rarity;
+}
+
+export interface Unit {
+  uid: number;             // unique within a duel, stable while the unit lives (for animation keys)
+  id: CardId;
+  el: Element;
+  atk: number;
+  hp: number;
+  maxHp: number;
+  kw: Keyword[];
+  sick: boolean;           // summoned this turn: can't strike unless Swift
+  frozen: number;          // > 0: skips its next strike
+}
+
+export type Target =
+  | { kind: 'slot'; side: SideId; slot: number }
+  | { kind: 'mage'; side: SideId }
+  | { kind: 'move'; side: SideId; from: number; slot: number };
+
+export interface SideState {
+  life: number;
+  maxLife: number;
+  mana: number;            // spendable this turn
+  maxMana: number;         // refilled to this each turn; +1 per turn automatically, +1 per Attune; capped
+  deck: CardId[];          // top of deck = last element
+  hand: CardId[];
+  slots: (Unit | null)[];  // length = rules.slots, index 0 = leftmost
+  attune: Record<Element, number>;  // cards attuned per element (permanent; feeds element power)
+  attunedThisTurn: boolean;
+  fatigue: number;         // last fatigue damage taken (grows by 1 per empty draw)
+  firstUnitPlayed: boolean;  // for modifiers like "first unit each turn gains Swift"
+}
+
+/** Tunable rule numbers. Defaults live in engine/config.ts; a DuelSetup may override some. */
+export interface RuleConfig {
+  slots: number;               // 6
+  startingLife: number;        // 40
+  manaCap: number;             // 15
+  manaGrowthPerTurn: number;   // 1
+  handMax: number;             // 8
+  startHandFirst: number;      // cards for the side that moves first
+  startHandSecond: number;
+  drawsPerTurn: number;        // 1
+  attunesPerTurn: number;      // 1
+  attuneImmediateMana: number; // mana gained at once when attuning (on top of +1 max mana)
+  elementBeatBonus: number;    // +damage when striking a unit of the element you beat
+}
+
+/** Rival quirks (the legacy "traits"), as data the engine applies. All optional. */
+export interface SideModifiers {
+  startingMaxMana?: number;                       // eager: starts a mana ahead
+  startingUnits?: { slot: number; card: CardId }[]; // patient, sure-footed (start ready, not sick)
+  extraStartingCards?: number;                    // foresight
+  startingAttune?: Partial<Record<Element, number>>; // volatile
+  lifePerTurn?: number;                           // serene: heal at the start of each own turn
+  extraDrawsPerTurn?: number;                     // ancient
+  firstUnitEachTurnSwift?: boolean;               // showboat
+  unitBonusHp?: number;                           // stubborn
+}
+
+export interface AiProfile {
+  /** 0..1. Below 1 the AI sometimes takes its second-best move. */
+  skill: number;
+  /** Personality weights for the position score. */
+  weights: { face: number; life: number; board: number; hand: number };
+}
+
+export interface DuelistSetup {
+  name: string;
+  deck: CardId[];              // the full deck list (engine shuffles it with the duel rng)
+  life?: number;               // default rules.startingLife
+  modifiers?: SideModifiers;
+}
+
+/** Everything needed to start a duel. Ladder, tournament and (later) the overworld build these. */
+export interface DuelSetup {
+  seed: number;
+  player: DuelistSetup;
+  rival: DuelistSetup & { id: string; short: string; ai: AiProfile };
+  rules?: Partial<RuleConfig>;
+  /** Free-form tag for the caller (e.g. 'ladder', 'tournament'); the engine ignores it. */
+  context?: string;
+}
+
+export type DuelPhase = 'mulligan' | 'main' | 'over';
+
+export interface DuelState {
+  v: 2;
+  rules: RuleConfig;
+  rngState: number;
+  phase: DuelPhase;
+  turn: SideId;
+  round: number;               // increases when the player's turn starts
+  nextUid: number;
+  p: SideState;
+  e: SideState;
+  names: Record<SideId, string>;        // display names ('You', rival short name)
+  rivalId: string;
+  ai: AiProfile;
+  modifiers: Record<SideId, SideModifiers>;
+  mulligan: Record<SideId, boolean>;    // true once that side has kept or redrawn
+  winner: SideId | 'draw' | null;
+  log: string[];                         // last ~40 lines, newest last
+  context?: string;
+}
+
+export type Action =
+  | { type: 'mulligan'; redraw: boolean }                     // phase 'mulligan' only, player side
+  | { type: 'play'; handIndex: number; target: Target | null }
+  | { type: 'attune'; handIndex: number }
+  | { type: 'endTurn' };
+
+/** One visible thing that happened, for animation, sound and log. */
+export type DuelEvent =
+  | { type: 'turnStart'; side: SideId; round: number }
+  | { type: 'draw'; side: SideId; cardId: CardId }
+  | { type: 'burn'; side: SideId; cardId: CardId }          // drawn into a full hand
+  | { type: 'fatigue'; side: SideId; amount: number }
+  | { type: 'mulligan'; side: SideId; redraw: boolean }
+  | { type: 'play'; side: SideId; cardId: CardId }
+  | { type: 'attune'; side: SideId; cardId: CardId; element: Element }
+  | { type: 'summon'; side: SideId; slot: number; uid: number }
+  | { type: 'attack'; side: SideId; slot: number; target: { side: SideId; slot: number } | { side: SideId; mage: true } }
+  | { type: 'damage'; side: SideId; slot: number; amount: number }
+  | { type: 'damageMage'; side: SideId; amount: number }
+  | { type: 'heal'; side: SideId; slot: number; amount: number }
+  | { type: 'healMage'; side: SideId; amount: number }
+  | { type: 'die'; side: SideId; slot: number; cardId: CardId }
+  | { type: 'freeze'; side: SideId; slot: number }
+  | { type: 'thaw'; side: SideId; slot: number }
+  | { type: 'withdraw'; side: SideId; slot: number; cardId: CardId }
+  | { type: 'move'; side: SideId; from: number; slot: number }
+  | { type: 'duelEnd'; winner: SideId | 'draw' };
+
+/** The state right after each event, so the UI can animate step by step. */
+export interface DuelStep { event: DuelEvent; state: DuelState }
+
+export interface ActionResult {
+  state: DuelState;          // final state (same as the last step's state, or the input if no steps)
+  steps: DuelStep[];
+}
+
+export interface DuelResult {
+  winner: 'player' | 'rival' | 'draw';
+  rounds: number;
+  playerLife: number;
+  rivalLife: number;
+  rivalId: string;
+}

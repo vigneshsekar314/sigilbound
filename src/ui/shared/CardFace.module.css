@@ -1,0 +1,13 @@
+.card { width: var(--cw, 118px); height: var(--ch, 168px); flex: none; border-radius: 11px; padding: 6px 8px; box-sizing: border-box;
+  display: flex; flex-direction: column; gap: 2px; font-size: 10.5px; line-height: 1.22; overflow: hidden; user-select: none;
+  background: color-mix(in srgb, var(--el) 8%, var(--background)); border: 1px solid color-mix(in srgb, var(--el) 50%, transparent); border-top: 5px solid var(--el); }
+.top { display: flex; justify-content: space-between; align-items: center; }
+.cost { width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: var(--background); font-weight: bold; font-size: 13px; }
+.top :global(.ico) { width: 16px; height: 16px; }
+.name { font-weight: bold; font-size: 12.5px; }
+.type { font-size: 10px; color: var(--dim); }
+.kw { font-weight: bold; }
+.text { flex: 1; overflow: hidden; }
+.stats { display: flex; justify-content: space-between; font-weight: bold; }
+.stats span { font-size: 17px; }
+.stats small { font-size: 10px; font-weight: normal; color: var(--dim); margin-left: 2px; }

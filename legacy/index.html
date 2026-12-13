@@ -1,0 +1,116 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sigilbound</title>
+<meta name="description" content="Elemental card duels against nine rivals with a mind of their own">
+<link rel="stylesheet" href="css/style.css">
+<!-- three.js 0.180 and its bloom passes, as one global THREE. Game Vibes keeps
+     three.min.js beside the games, since a page opened from a file can load a
+     script next to it but not a module. -->
+<script src="../three.min.js"></script>
+<!-- Outside Game Vibes (a cloned repo, or a plain browser) fall back to the copy
+     beside this file; the module below falls back to a CDN if that is missing too. -->
+<script>window.THREE || document.write('<script src="three.min.js"><\/script>');</script>
+</head>
+<body>
+<div id="hud"><span id="score">0</span><span class="dim">BEST <span id="best">—</span></span></div>
+
+<div id="game" class="hidden">
+  <div id="log"></div>
+  <div id="board">
+    <div class="bar"><div id="mage-e" class="mage" data-slot="emage"></div><div id="stats-e"></div><div id="bubble"></div></div>
+    <div id="lanes-e" class="lanes"></div>
+    <div id="mid"><span id="turn"></span><span id="wheel"></span><span id="msg"></span></div>
+    <div id="lanes-p" class="lanes"></div>
+    <div class="bar">
+      <div id="mage-p" class="mage" data-slot="pmage"></div>
+      <div id="mana"></div>
+      <div id="attune"></div>
+      <div class="grow"></div>
+      <button id="btn-channel" class="btn" data-slot="channel">Channel <span class="dim">C</span></button>
+      <button id="btn-end" class="btn primary" data-slot="end">End turn &middot; E</button>
+    </div>
+    <div id="hand"></div>
+  </div>
+  <div id="info"></div>
+</div>
+<div id="preview"></div>
+<div id="rules"><div><h1>HOW TO DUEL</h1><div id="rules-body"></div><p class="dim" style="text-align:center">Click, Space or ? to close</p></div></div>
+
+<div id="builder"><div>
+  <h1>BUILD YOUR DECK &middot; <span id="b-els"></span></h1>
+  <div id="pool"></div>
+  <div id="slots"></div>
+  <div class="bside"><p id="b-count"></p><div id="curve"></div><div id="curve-l"></div><div id="decklist"></div></div>
+  <div class="bfoot"><span class="dim small grow">Click a card to add a copy (2 max) &middot; right-click it, or click it in the list, to remove &middot; Keys: arrows, Space adds, X removes</span>
+    <button id="b-slots" class="btn">Saved decks &middot; S</button><button id="b-default" class="btn">Default deck</button><button id="b-clear" class="btn">Clear</button><button id="b-done" class="btn primary">Done &middot; Esc</button></div>
+</div></div>
+
+<div id="title" class="screen show"><div>
+  <h1>SIGILBOUND</h1>
+  <p class="tag dim">A duel of four elements. Read your rival, pick two elements, outthink them.</p>
+  <div id="modes" class="row"><button id="mode-duel" class="btn">Duel a rival</button><button id="mode-tour" class="btn">Tournament</button><span class="dim small">T switches</span></div>
+  <div id="duel-view"><h2>RIVALS</h2>
+  <div id="ladder"></div></div>
+  <div id="tour-view"></div>
+  <h2>YOUR TWO ELEMENTS</h2>
+  <div id="els"></div>
+  <p id="matchup"></p>
+  <div class="row">
+    <button id="duel" class="btn primary">Duel &middot; Space</button>
+    <button id="cont" class="btn" hidden>Continue</button>
+    <button id="deck-btn" class="btn">Build deck &middot; D</button>
+    <button id="rules-btn" class="btn">How to duel</button>
+    <button id="tour-new" class="btn">New tournament &middot; N</button>
+  </div>
+  <p class="foot dim"><span class="key">T</span> mode &middot; <span id="foot-rival"><span class="key">&uarr;</span> <span class="key">&darr;</span> rival &middot; </span><span class="key">1</span>&ndash;<span class="key">4</span> elements &middot; <span id="foot-cont"><span class="key">C</span> continue &middot; </span><span class="key">D</span> deck &middot; <span id="record"></span></p>
+</div></div>
+
+<div id="paused" class="screen"><div>
+  <h1>PAUSED</h1>
+  <p>Press <span class="key">Esc</span> to resume</p>
+  <p class="leave">Press <span class="key">Q</span> to go back to Game Vibes</p>
+  <p class="dim">Your duel is saved after every move.</p>
+</div></div>
+
+<div id="over" class="screen"><div>
+  <h1 id="over-title">GAME OVER</h1>
+  <p id="over-detail"></p>
+  <div id="over-table"></div>
+  <p id="over-best" class="key"></p>
+  <div class="row"><button id="to-ladder" class="btn primary">Rivals &middot; Space</button><button id="rematch" class="btn">Rematch &middot; R</button></div>
+</div></div>
+
+<div id="help" class="screen"><div>
+  <h1>HOW TO DUEL</h1>
+  <div id="help-body"></div>
+  <p class="dim" style="text-align:center">Press any key to close &middot; Esc on the rivals screen goes back to Game Vibes</p>
+</div></div>
+
+<!-- Game scripts, in load order: each file has one job (layout in ROADMAP.md §5). -->
+<script src="js/frame/setup.js"></script>
+<script src="js/rules/elements.js"></script>
+<script src="js/ui/element-style.js"></script>
+<script src="js/rules/engine.js"></script>
+<script src="js/data/cards.js"></script>
+<script src="js/data/rivals.js"></script>
+<script src="js/rules/combat.js"></script>
+<script src="js/rules/decks.js"></script>
+<script src="js/ai/rival-ai.js"></script>
+<script src="js/app/state.js"></script>
+<script src="js/modes/tournament.js"></script>
+<script src="js/app/duel-flow.js"></script>
+<script src="js/ui/speech.js"></script>
+<script src="js/ui/input.js"></script>
+<script src="js/ui/render.js"></script>
+<script src="js/ui/title-screen.js"></script>
+<script src="js/ui/deck-builder.js"></script>
+<script src="js/ui/deck-slots.js"></script>
+<script src="js/ui/rules-overlay.js"></script>
+<script src="js/view/backdrop.js"></script>
+<script src="js/app/hooks.js"></script>
+<script src="js/frame/loop.js"></script>
+</body>
+</html>
