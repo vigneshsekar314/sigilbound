@@ -224,10 +224,27 @@ Progression systems:
 - **Mage creation and levels**: a portrait, affinities (+growth or + starting mana in chosen elements), and a level-up choice from 3 offered perks.
 - **Spell learning**: gold earned from duels and a shop for each region; rare cards are won from bosses; scrolls are found on the map.
 - **Relics**: passive items, and you equip 2 (e.g. "Your first Ember spell each duel costs 2 less").
-- **Map**: nodes for duels, shops, events and rests. Branching paths give replay value.
+- **Map**: a 2D explorable world (see §3b), replacing the earlier idea of a node map.
 - **Difficulty**: AI skill and lookahead per tier, plus optional handicaps for extra rewards.
 
 ---
+
+## 3b. Long-term vision: a 2D exploration RPG **[decided direction, later phase]**
+The campaign becomes a top-down 2D RPG in the spirit of classic handheld monster-collecting RPGs. It will have its own original world, art and story. Duels are its battles.
+
+- **Overworld**: tile-based towns, routes and dungeons, explored on foot. Each region leans on one element.
+- **NPCs**: townsfolk with dialogue and hints; rival mages who challenge you on sight, the way trainers do; gym-like masters who guard each region.
+- **Shops**: buy cards, packs and relics with gold won in duels. Each town's shop stocks its region's elements and species.
+- **Quests**: fetch, defeat-a-rival and puzzle-duel quests that reward rare cards, gold and story.
+- **Areas that open up**: new regions unlock through story progress or abilities (e.g. a Frost charm to cross a frozen lake).
+- **Progression**: mage level, a growing card collection, the deck-point budget and new species and schools are all earned by exploring.
+
+**What this means for the code now:**
+- **The duel must be callable as a self-contained screen.** Input: a duel setup (both decks, life, rival AI, rule modifiers, terrain). Output: a result (win or lose, turns, rewards). Today's ladder and tournament will become two callers of it, and the overworld a third.
+- **Card content stays data-driven** (`js/data/`), so shops and quests can reference cards by id.
+- The overworld gets its own folder later (`js/world/`), with no changes to the rules.
+
+**Order:** core mechanics first (§4 iteration blocks 1–4). The overworld, story and quests come after the duel is fun on its own.
 
 ## 4. Backlog
 Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress · 📝 refining · ⬜ not started.
@@ -245,11 +262,16 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 9 | Mage creation and leveling | §3 | ⬜ |
 | 10 | Spell learning / shop / rewards | §3 | ⬜ |
 | 11 | Specialised schools | §2.5 | ⬜ |
-| 12 | Campaign map and story duels | §3 | ⬜ |
+| 12 | 2D overworld: tile maps, movement, regions | §3b, long-term | ⬜ |
 | 13 | Hotseat 2-player | Two players on one screen | ⬜ |
 | 14 | Card library / bestiary | All cards seen, including locked ones | ⬜ |
 | 15 | Duel stats and match history | | ⬜ |
 | 16 | Elements 5 and 6 (Frost, Storm) | §2.4; merged into #21 | ⬜ |
+| 23 | NPCs and dialogue; rivals who challenge you on sight | §3b, long-term | ⬜ |
+| 24 | Shops and card purchases (gold economy) | §3b, long-term | ⬜ |
+| 25 | Quests | §3b, long-term | ⬜ |
+| 26 | Story and region progression | §3b, long-term | ⬜ |
+| 27 | Duel as a self-contained screen (setup in, result out) | §3b; do during block 1 | ⬜ |
 | 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — decided | 📝 |
 | 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — styles decided | ⬜ |
 | 17 | Relics | §3 | ⬜ |
@@ -258,11 +280,11 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 20 | Telegraphed boss spells and boss phases | §2.7 | ⬜ |
 
 **Suggested iteration order:**
-1. **Foundation**: #8 6 slots, #1 shared mana, #3 deck rules, #2 Attune, #21 element play styles. This reworks the core loop.
+1. **Foundation**: #8 6 slots, #1 shared mana, #3 deck rules, #2 Attune, #27 duel setup and result, #21 element play styles. This reworks the core loop.
 2. **Card depth**: #4, #5, #6, #7 trigger types and new keywords, then re-tune the existing cards.
 3. **Breadth**: #22 the 5 launch species, #11 the first schools (Summoning, Shadow, Holy).
 4. **Meta**: #9 mage, #10 learning, #17 relics.
-5. **Campaign**: #12 map and region 1, #20 bosses, #18 puzzles, #19 terrain.
+5. **World (long-term)**: #12 overworld, #23 NPCs, #24 shops, #25 quests, #26 story, then #20 bosses, #18 puzzles, #19 terrain.
 6. **Extras**: #14, #15, #13, the remaining schools, then regions 2–6.
 
 ---
