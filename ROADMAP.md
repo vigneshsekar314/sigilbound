@@ -289,38 +289,23 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 
 ---
 
-## 5. Code structure **[decided, done]**
-`index.html` holds only the page markup and the list of scripts. All code lives in small files, each with one job:
+## 5. Tech stack and code structure **[decided]**
+**Stack:** TypeScript + Vite + React (+ `motion` for animation), tested with Vitest. Later the 2D overworld uses Phaser inside the same app. A Godot port is a far-future option, not planned.
 
-```
-index.html             markup + script load order
-css/style.css          all styles
-js/frame/setup.js      Game Vibes frame part 1 (theme, saves, seeded random, renderer, input, sound). Keep.
-js/rules/              pure game rules, no DOM
-  elements.js          elements, cycle, keywords, icons
-  engine.js            damage, heal, freeze, draw primitives
-  combat.js            turns, summoning, casting, strikes
-  decks.js             deck rules and new duels
-js/data/               content only
-  cards.js             card definitions
-  rivals.js            rival definitions and dialogue
-js/ai/rival-ai.js      board evaluation and lookahead
-js/app/                app state and flow
-  state.js             saved progress, decks, selection
-  duel-flow.js         action queue, turn end, finishing a duel
-  hooks.js             reset / update / draw / screenInput for the frame loop
-js/modes/tournament.js round-robin tournament
-js/ui/                 DOM: element colours and icons, speech, input, render, title screen, deck builder, deck slots, rules overlay
-js/view/backdrop.js    three.js backdrop
-js/frame/loop.js       Game Vibes frame part 2 (screens and main loop). Keep. Loaded last.
-```
+**Playable anywhere:** `npm run build` produces one self-contained HTML file (all JS and CSS inlined) and copies it to the repo-root `index.html`. It plays from disk in any browser, from any static host, and in Game Vibes, which passes the theme in `#palette=`. A plain browser uses the default palette. `npm run dev` is for development.
 
-Conventions:
-- **Classic scripts, not ES modules.** A page opened from a file can't `import` its neighbours, but `<script src>` works. The scripts share one global scope, so the **load order in `index.html` matters**.
-- **Load-time rule:** code that runs while a file loads may only use things from files loaded earlier. Functions may call anything, since everything is loaded by the time the loop starts.
-- **Rules stay DOM-free:** `js/rules/` and `js/ai/` work only on the plain duel object, so the AI can simulate them and they can be tested headlessly.
-- **Content lives in `js/data/`.** New elements, species and schools get their own data files as they're added (e.g. `js/data/cards-frost.js`).
-- A new responsibility gets a new file, added to `index.html` in the right place.
+**Layout and ownership:** see `src/README.md`. In short:
+- `src/platform/`: host integration (palette, storage, seeded rng, sound, leave).
+- `src/engine/`: pure rules and AI, no DOM. `types.ts` is the shared contract.
+- `src/data/`: cards, rivals and elements as static data. Card behaviour is in `src/engine/effects.ts`.
+- `src/decks/`: deck rules, points and storage.
+- `src/app/`, `src/ui/`, `src/modes/`: the React app, screens and modes. `src/ui/deckbuilder/` is the deck builder.
+- `legacy/`: the old vanilla-JS game, kept as a reference until the port is verified, then removed.
+
+**Conventions:**
+- The duel is a self-contained screen: `DuelSetup` in, `DuelResult` out. The ladder, the tournament and later the overworld are its callers.
+- Duel state is plain JSON. The engine never mutates its input and returns per-event snapshots for animation. All duel randomness comes from the state's seed, so duels replay exactly.
+- A new responsibility gets a new focused file.
 
 ## 6. Open questions
 None right now. New questions get added as backlog items are refined.
