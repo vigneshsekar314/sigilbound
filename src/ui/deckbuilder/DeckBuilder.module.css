@@ -1,0 +1,94 @@
+/* Deck builder. Colours only from the palette variables; --el comes from the el-<element> class. */
+.root { position: fixed; inset: 0; z-index: 20; box-sizing: border-box; padding: 10px 18px 8px;
+  display: grid; grid-template-columns: minmax(0, 1fr) 272px; grid-template-rows: auto minmax(0, 1fr) auto; gap: 8px 18px;
+  background: var(--background); color: var(--foreground); font-family: var(--font); font-size: 13px; user-select: none; }
+
+.head { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; }
+.head h1 { margin: 0; font-size: 20px; letter-spacing: 2px; color: var(--accent); white-space: nowrap; }
+.tabs { display: flex; gap: 4px; flex: 1; flex-wrap: wrap; }
+.tab { display: inline-flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 8px; cursor: pointer;
+  background: transparent; color: var(--el, var(--foreground)); border: 1px solid color-mix(in srgb, var(--foreground) 18%, transparent); }
+.tab:hover { border-color: var(--el, var(--accent)); }
+.tab.on { background: color-mix(in srgb, var(--el, var(--accent)) 20%, transparent); border-color: var(--el, var(--accent)); font-weight: bold; }
+.tabCount { font-size: 11px; padding: 0 6px; border-radius: 8px; background: color-mix(in srgb, var(--foreground) 18%, transparent); color: var(--foreground); }
+.headButtons { display: flex; gap: 8px; }
+
+.btn { background: transparent; color: var(--foreground); border: 1px solid color-mix(in srgb, var(--foreground) 28%, transparent);
+  border-radius: 8px; padding: 5px 12px; cursor: pointer; font-size: 12.5px; white-space: nowrap; }
+.btn:hover:not(:disabled) { border-color: var(--accent); }
+.btn:disabled { opacity: .38; cursor: default; }
+.btnOn { border-color: var(--accent); color: var(--accent); }
+.primary { background: var(--accent); color: var(--background); border-color: var(--accent); font-weight: bold; }
+.danger { background: var(--ember); color: var(--background); border-color: var(--ember); font-weight: bold; }
+
+/* Card grid */
+.grid { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, 118px); gap: 10px 10px;
+  align-content: start; justify-content: center; padding: 6px 4px; border-radius: 12px;
+  background: color-mix(in srgb, var(--foreground) 3%, transparent); }
+.pc { position: relative; padding-bottom: 22px; cursor: pointer; }
+.face { transition: transform .1s, opacity .1s; }
+.pc:hover .face { transform: translateY(-3px); }
+.none .face { opacity: .42; }
+.unowned .face { opacity: .3; outline: 1px dashed var(--ember); }
+.kbsel .face { box-shadow: 0 0 0 2px var(--accent); }
+.copies { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); padding: 1px 7px; border-radius: 9px;
+  font-size: 12px; font-weight: bold; pointer-events: none; background: var(--accent); color: var(--background); }
+.none .copies { background: color-mix(in srgb, var(--foreground) 25%, var(--background)); color: var(--foreground); }
+.empty { grid-column: 1 / -1; text-align: center; color: var(--dim); margin-top: 40px; }
+
+/* Side panel */
+.side { display: flex; flex-direction: column; gap: 7px; min-height: 0; }
+.name { font: inherit; font-size: 15px; font-weight: bold; padding: 5px 8px; border-radius: 7px; color: var(--foreground);
+  background: transparent; border: 1px solid color-mix(in srgb, var(--foreground) 22%, transparent); outline: none; }
+.name:focus { border-color: var(--accent); }
+.row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; font-size: 12.5px; }
+.row b { font-size: 14px; }
+.chip { display: inline-flex; align-items: center; gap: 3px; color: var(--el); font-weight: bold; }
+.bad { color: var(--ember); }
+.good { color: var(--stone); }
+p.good { margin: 0; font-size: 12.5px; font-weight: bold; }
+
+.meter { display: flex; flex-direction: column; gap: 4px; padding: 6px 8px; border-radius: 8px;
+  border: 1px solid color-mix(in srgb, var(--foreground) 14%, transparent); }
+.meterText { display: flex; justify-content: space-between; font-size: 12.5px; }
+.meterText b { font-size: 14px; color: var(--accent); }
+.meterBar { height: 7px; border-radius: 4px; overflow: hidden; background: color-mix(in srgb, var(--foreground) 14%, transparent); }
+.meterBar > div { height: 100%; background: var(--accent); transition: width .15s; }
+.meterOver { border-color: var(--ember); }
+.meterOver .meterText b { color: var(--ember); }
+.meterOver .meterBar > div { background: var(--ember); }
+
+.curve { display: flex; align-items: flex-end; gap: 4px; height: 48px; padding-top: 14px; }
+.curve div { flex: 1; background: var(--accent); border-radius: 3px 3px 0 0; position: relative; min-height: 2px; }
+.curve span { position: absolute; top: -14px; left: 0; right: 0; text-align: center; font-size: 10px; }
+.curveLabels { display: flex; gap: 4px; font-size: 10px; color: var(--dim); margin-top: -4px; }
+.curveLabels span { flex: 1; text-align: center; }
+
+.errors { margin: 0; padding: 5px 8px 5px 22px; border-radius: 8px; font-size: 12px; line-height: 1.4; color: var(--ember);
+  background: color-mix(in srgb, var(--ember) 10%, transparent); max-height: 92px; overflow: auto; }
+
+.decklist { overflow: auto; min-height: 0; flex: 1; display: flex; flex-direction: column; gap: 3px; font-size: 12.5px; }
+.decklist p { margin: 0; }
+.dlRow { display: flex; gap: 8px; align-items: center; padding: 2px 8px; border-radius: 7px; cursor: pointer; border-left: 4px solid var(--el);
+  background: color-mix(in srgb, var(--el) 9%, transparent); }
+.dlRow:hover { background: color-mix(in srgb, var(--ember) 20%, transparent); }
+.dlCost { width: 18px; height: 18px; flex: none; border-radius: 50%; display: grid; place-items: center; font-size: 11px; font-weight: bold;
+  background: var(--accent); color: var(--background); }
+.grow { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Saved-deck slots */
+.slots { overflow: auto; min-height: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px;
+  align-content: start; padding: 6px 4px; }
+.slot { display: flex; flex-direction: column; gap: 7px; padding: 10px 12px; border-radius: 10px; min-height: 122px; box-sizing: border-box;
+  border: 1px solid color-mix(in srgb, var(--foreground) 16%, transparent); background: color-mix(in srgb, var(--foreground) 4%, transparent); }
+.slotEmpty { border-style: dashed; justify-content: space-between; }
+.slotCur { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
+.srow { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; font-size: 12.5px; min-width: 0; }
+.srow.bad, .srow.good { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sname { flex: 1; min-width: 0; font-weight: bold; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.slot .btn { padding: 4px 9px; font-size: 12px; }
+.slotInput { flex: 1; min-width: 0; font: inherit; font-size: 14px; padding: 3px 7px; border-radius: 7px; color: var(--foreground);
+  background: var(--background); border: 1px solid var(--accent); outline: none; }
+
+.foot { grid-column: 1 / -1; display: flex; justify-content: space-between; gap: 12px; font-size: 12px; }
+.status { color: var(--ember); font-weight: bold; }
