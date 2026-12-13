@@ -48,6 +48,7 @@ The Build deck screen (D on the rivals screen) edits one deck per element pair: 
 - **Tournament** (T on the rivals screen): a round robin of you and 5 random rivals (the Archon joins once you've beaten them). 5 rounds, everyone plays everyone once (circle method). Win 3, draw 1; ties go to wins, then life margin. The other rivals' games are simulated from skill, life and element edge. Between rounds you see the standings and the next opponent, and can change elements and rebuild your deck. At the end the champion is crowned. Tournament duels are level: rivals have no traits and all start at 30 life (so the Archon draws one card a turn). They don't unlock rivals.
 
 ## Ideas for later
+See ROADMAP.md for the full mechanics draft and backlog.
 more keywords (Lifesteal, Taunt-like Provoke), a daily seeded "puzzle duel", and a rival who channels.
 
 Sources: [Astral Masters (MobyGames)](https://www.mobygames.com/game/145409/astral-masters/), [PS2/Game Vortex review](https://ps2.psillustrated.com/gamevortex/soft_rev.php/2706), [Astral Heroes review](https://mmohuts.com/review/astral-heroes)
