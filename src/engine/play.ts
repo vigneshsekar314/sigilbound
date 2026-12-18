@@ -24,6 +24,9 @@ export function cardTargets(s: DuelState, side: SideId, id: CardId): (Target | n
     case 'enemyUnit':
       op.forEach((u, slot) => { if (u) out.push({ kind: 'slot', side: o, slot }); });
       break;
+    case 'frozenUnit':
+      op.forEach((u, slot) => { if (u?.frozen) out.push({ kind: 'slot', side: o, slot }); });
+      break;
     case 'ownUnit':
       me.forEach((u, slot) => { if (u) out.push({ kind: 'slot', side, slot }); });
       break;

@@ -34,17 +34,19 @@ export function attackSlot(ctx: Ctx, side: SideId, slot: number, force = false):
   if (!force && u.sick && !u.kw.includes('swift')) return false;
   if (u.atk <= 0) return false;
   const o = foe(side);
+  const power = Math.max(0, u.atk - (u.slow ?? 0));
+  if (u.slow) delete u.slow;
   const tl = strikeTarget(ctx, side, slot);
   if (tl >= 0) {
     const target = ctx.s[o].slots[tl]!;
     emit(ctx, { type: 'attack', side, slot, target: { side: o, slot: tl } });
-    const dmg = u.atk + (BEATS[u.el] === target.el ? ctx.s.rules.elementBeatBonus : 0);
+    const dmg = power + (BEATS[u.el] === target.el ? ctx.s.rules.elementBeatBonus : 0);
     const excess = damageUnit(ctx, o, tl, dmg);
     if (excess > 0 && u.kw.includes('pierce')) damageMage(ctx, o, excess);
   } else {
     emit(ctx, { type: 'attack', side, slot, target: { side: o, mage: true } });
-    logLine(ctx, `${getCard(u.id).name} hits ${whom(ctx.s, o)} for ${u.atk}.`);
-    damageMage(ctx, o, u.atk);
+    logLine(ctx, `${getCard(u.id).name} hits ${whom(ctx.s, o)} for ${power}.`);
+    damageMage(ctx, o, power);
   }
   return true;
 }

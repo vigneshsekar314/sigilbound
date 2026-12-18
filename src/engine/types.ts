@@ -7,7 +7,7 @@
 // - The engine never mutates the state passed in: applyAction returns a new state.
 // - All randomness inside a duel comes from DuelState.rngState, so a duel replays exactly.
 
-export type Element = 'ember' | 'tide' | 'gale' | 'stone';
+export type Element = 'ember' | 'tide' | 'gale' | 'stone' | 'frost' | 'storm';
 export type Keyword = 'swift' | 'soar' | 'ward' | 'regen' | 'pierce';
 export type CardType = 'unit' | 'spell';
 export type Rarity = 'core' | 'extra' | 'rare';
@@ -20,6 +20,7 @@ export type SideId = 'p' | 'e';
 export type TargetKind =
   | 'slot'        // a unit: one of your empty slots
   | 'enemyUnit'   // an enemy unit
+  | 'frozenUnit'  // a frozen enemy unit
   | 'ownUnit'     // one of your units
   | 'any'         // an enemy unit or the enemy mage
   | 'move'        // one of your units, then an empty slot of yours to move it to
@@ -52,6 +53,7 @@ export interface Unit {
   kw: Keyword[];
   sick: boolean;           // summoned this turn: can't strike unless Swift
   frozen: number;          // > 0: skips its next strike
+  slow?: number;           // > 0: its next strike deals this much less (then clears)
 }
 
 export type Target =
@@ -71,6 +73,7 @@ export interface SideState {
   attunedThisTurn: boolean;
   fatigue: number;         // last fatigue damage taken (grows by 1 per empty draw)
   firstUnitPlayed: boolean;  // for modifiers like "first unit each turn gains Swift"
+  overload: number;          // mana the next own turn starts without (Storm), then clears
   discount: number;          // cost discount from effects, this turn only (capped by rules.maxDiscount)
   drawn: CardId[];           // cards whose draw effect already triggered this turn (once per turn per card id)
 }

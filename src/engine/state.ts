@@ -81,7 +81,7 @@ function cloneModifiers(m: DuelState['modifiers']['p']): DuelState['modifiers'][
   return out;
 }
 
-export const emptyAttune = (): Record<Element, number> => ({ ember: 0, tide: 0, gale: 0, stone: 0 });
+export const emptyAttune = (): Record<Element, number> => ({ ember: 0, tide: 0, gale: 0, stone: 0, frost: 0, storm: 0 });
 
 // ---------- the duel rng: mulberry32 as a pure step on DuelState.rngState ----------
 /** One mulberry32 step: the next internal state and the value in [0, 1). */

@@ -3,7 +3,7 @@ import { getCard } from '../data/catalog';
 import { attackSlot, someoneDead } from './combat';
 import { effectOf, resolveDeaths } from './effects';
 import { drawCards, healMage, healUnit } from './primitives';
-import { emit, foe, logLine, shuffleInPlace, verb, type Ctx } from './state';
+import { emit, foe, logLine, shuffleInPlace, verb, who, type Ctx } from './state';
 import type { SideId } from './types';
 
 /** Start of a side's turn: mana growth and refill, Regen, modifiers, then the draw. */
@@ -12,7 +12,9 @@ export function startTurn(ctx: Ctx, side: SideId): void {
   s.turn = side;
   if (side === 'p') s.round += 1;
   me.maxMana = Math.min(s.rules.manaCap, me.maxMana + s.rules.manaGrowthPerTurn);
-  me.mana = me.maxMana;
+  me.mana = Math.max(0, me.maxMana - me.overload);
+  if (me.overload > 0) logLine(ctx, `${who(s, side)}: Overload costs ${me.overload} mana this turn.`);
+  me.overload = 0;
   me.attunedThisTurn = false;
   me.firstUnitPlayed = false;
   me.discount = 0;

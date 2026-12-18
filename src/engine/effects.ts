@@ -4,7 +4,7 @@
 import { elementPowerOf } from './power';
 import { attackSlot } from './combat';
 import {
-  addDiscount, damageMage, damageUnit, drawFrom, freeze, gainMana, growUnit, healMage, hit, inBoard, kill, unitSlots, withdraw,
+  addDiscount, damageMage, overload, randomBolt, randomEnemySlot, slowUnit, damageUnit, drawFrom, freeze, gainMana, growUnit, healMage, hit, inBoard, kill, unitSlots, withdraw,
 } from './primitives';
 import { emit, foe, random, type Ctx } from './state';
 import type { CardId, SideId, Target } from './types';
@@ -144,6 +144,58 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     },
   },
   x_squall: { summon: (ctx, s) => drawFrom(ctx, s, 'x_squall', 1) },
+
+  // ---------- Frost: lockdown ----------
+  f2: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); freeze(ctx, side, slot); } },
+  f3: {
+    cast: (ctx, _s, t) => {
+      if (!t) return;
+      const frozen = t.kind === 'slot' && ctx.s[t.side].slots[t.slot]?.frozen;
+      hit(ctx, t, frozen ? 4 : 2);
+    },
+  },
+  f4: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); damageUnit(ctx, side, slot, 5); } },
+  f6: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); slowUnit(ctx, side, slot); } },
+  f7: { summon: (ctx, s, l) => freeze(ctx, foe(s), l) },
+  f8: { cast: (ctx, s) => eachEnemy(ctx, s, l => { freeze(ctx, foe(s), l); damageUnit(ctx, foe(s), l, 1); }) },
+  f9: { summon: (ctx, s, l) => slowUnit(ctx, foe(s), l) },
+  f10: { summon: (ctx, s) => eachEnemy(ctx, s, l => freeze(ctx, foe(s), l)) },
+  f11: { cast: (ctx, s) => eachEnemy(ctx, s, l => { if (ctx.s[foe(s)].slots[l]?.frozen) damageUnit(ctx, foe(s), l, 3); }) },
+
+  // ---------- Storm: chaos (every random pick comes from the duel's seeded rng) ----------
+  w2: { cast: (ctx, s, t) => { if (t) hit(ctx, t, 4); overload(ctx, s, 1); } },
+  w3: {
+    cast: (ctx, s, t) => {
+      if (!t) return;
+      hit(ctx, t, 3);
+      const used = t.kind === 'slot' ? [t.slot] : [];
+      for (const n of [2, 1]) {
+        const slot = randomEnemySlot(ctx, s, used);
+        if (slot === null) break;
+        used.push(slot);
+        damageUnit(ctx, foe(s), slot, n);
+      }
+    },
+  },
+  w4: { summon: (ctx, s) => { const slot = randomEnemySlot(ctx, s); if (slot !== null) damageUnit(ctx, foe(s), slot, 1); } },
+  w5: { cast: (ctx, s) => { for (let i = 0; i < 3; i++) randomBolt(ctx, s, 1); } },
+  w7: { turnEnd: (ctx, s) => randomBolt(ctx, s, 1) },
+  w8: { ramp: true, cast: (ctx, s) => { gainMana(ctx, s, 3); overload(ctx, s, 2); } },
+  w9: { death: (ctx, s) => { const slot = randomEnemySlot(ctx, s); if (slot !== null) damageUnit(ctx, foe(s), slot, 2); } },
+  w10: {
+    cast: (ctx, s) => {
+      eachEnemy(ctx, s, l => damageUnit(ctx, foe(s), l, 2));
+      damageMage(ctx, foe(s), 2);
+      overload(ctx, s, 2);
+    },
+  },
+  w11: {
+    summon: (ctx, s) => {
+      const slot = randomEnemySlot(ctx, s);
+      if (slot !== null) damageUnit(ctx, foe(s), slot, 3);
+      overload(ctx, s, 1);
+    },
+  },
 
   // ---------- Stone: defense ----------
   s2: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); growUnit(ctx, side, slot, 1, 3); } },

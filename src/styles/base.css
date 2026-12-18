@@ -5,6 +5,8 @@
   --tide: var(--blue);
   --gale: var(--yellow);
   --stone: var(--green);
+  --frost: var(--cyan);
+  --storm: var(--magenta);
   --dim: color-mix(in srgb, var(--foreground) 55%, var(--background));
   --font: ui-monospace, "JetBrainsMono Nerd Font", monospace;
 }
@@ -13,6 +15,8 @@
   --tide: color-mix(in srgb, var(--blue) 75%, var(--foreground));
   --gale: color-mix(in srgb, var(--yellow) 75%, var(--foreground));
   --stone: color-mix(in srgb, var(--green) 75%, var(--foreground));
+  --frost: color-mix(in srgb, var(--cyan) 75%, var(--foreground));
+  --storm: color-mix(in srgb, var(--magenta) 75%, var(--foreground));
 }
 html, body, #root { margin: 0; height: 100%; }
 body { overflow: hidden; background: var(--background); color: var(--foreground); font-family: var(--font); }
@@ -20,4 +24,4 @@ button { font: inherit; }
 .dim { color: var(--dim); }
 .key { color: var(--accent); }
 .ico { width: 1em; height: 1em; display: inline-block; vertical-align: -0.12em; }
-.el-ember { --el: var(--ember); } .el-tide { --el: var(--tide); } .el-gale { --el: var(--gale); } .el-stone { --el: var(--stone); }
+.el-ember { --el: var(--ember); } .el-tide { --el: var(--tide); } .el-gale { --el: var(--gale); } .el-stone { --el: var(--stone); } .el-frost { --el: var(--frost); } .el-storm { --el: var(--storm); }

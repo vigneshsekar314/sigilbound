@@ -9,14 +9,15 @@ describe('every card', () => {
     it(`${card.id} ${card.name} plays without throwing`, () => {
       const s = clean(started(), [card.id], 15);
       place(s, 'p', 1, 's1', { sick: true });
-      place(s, 'e', 1, 'e1');
+      place(s, 'e', 1, 'e1', card.target === 'frozenUnit' ? { frozen: 1 } : {});
       place(s, 'e', 2, 'g6');
       const targets = targetsFor(s, 'p', 0);
       expect(targets.length).toBeGreaterThan(0);
       for (const target of targets) {
         const r = applyAction(s, { type: 'play', handIndex: 0, target });
         expect(r.state.p.hand).not.toContain(card.id);
-        expect(r.state.p.mana).toBe(Math.min(15, 15 - effectiveCost(s, 'p', card.id) + (card.id === 'x_kindle' ? 2 : 0)));
+        const gain = ({ x_kindle: 2, w8: 3 } as Record<string, number | undefined>)[card.id] ?? 0;
+        expect(r.state.p.mana).toBe(Math.min(15, 15 - effectiveCost(s, 'p', card.id) + gain));
         expect(r.steps[0]?.event).toEqual({ type: 'play', side: 'p', cardId: card.id });
         act(r.state, { type: 'endTurn' });
       }

@@ -1,6 +1,6 @@
 // Rules primitives: damage, heal, freeze, withdraw, draw. Every visible change emits one event.
 import { getCard } from '../data/catalog';
-import { emit, logLine, whose, who, type Ctx } from './state';
+import { emit, logLine, random, whose, who, type Ctx } from './state';
 import type { SideId, Target } from './types';
 
 /** Slots holding a unit, left to right. */
@@ -134,4 +134,34 @@ export function drawCards(ctx: Ctx, side: SideId, n: number): void {
       emit(ctx, { type: 'draw', side, cardId: id });
     }
   }
+}
+
+/** Slow: the unit's next strike deals 2 less. Does not stack. */
+export function slowUnit(ctx: Ctx, side: SideId, slot: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (u) u.slow = 2;
+}
+
+/** Overload: the side starts its next turn with n less mana (does not stack past the cap on max mana). */
+export function overload(ctx: Ctx, side: SideId, n: number): void {
+  const me = ctx.s[side];
+  me.overload = Math.min(ctx.s.rules.manaCap, me.overload + n);
+}
+
+/** A random enemy unit slot of `side`'s foe (seeded), or null if none. */
+export function randomEnemySlot(ctx: Ctx, side: SideId, except: number[] = []): number | null {
+  const o = side === 'p' ? 'e' : 'p';
+  const slots = unitSlots(ctx, o).filter(slot => !except.includes(slot));
+  const slot = slots[Math.floor(random(ctx.s) * slots.length)];
+  return slot ?? null;
+}
+
+/** A seeded bolt at a random enemy unit or the enemy mage, each equally likely. */
+export function randomBolt(ctx: Ctx, side: SideId, n: number): void {
+  const o = side === 'p' ? 'e' : 'p';
+  const slots = unitSlots(ctx, o);
+  const pick = Math.floor(random(ctx.s) * (slots.length + 1));
+  const slot = slots[pick];
+  if (slot === undefined) damageMage(ctx, o, n);
+  else damageUnit(ctx, o, slot, n);
 }

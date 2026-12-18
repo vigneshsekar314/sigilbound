@@ -14,7 +14,7 @@ function newSide(rules: RuleConfig, life: number, deck: CardId[]): SideState {
   return {
     life, maxLife: life, mana: 0, maxMana: 0, deck, hand: [],
     slots: Array.from({ length: rules.slots }, () => null),
-    attune: emptyAttune(), attunedThisTurn: false, fatigue: 0, firstUnitPlayed: false, discount: 0, drawn: [],
+    attune: emptyAttune(), attunedThisTurn: false, fatigue: 0, firstUnitPlayed: false, discount: 0, drawn: [], overload: 0,
   };
 }
 

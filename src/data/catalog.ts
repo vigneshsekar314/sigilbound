@@ -65,6 +65,30 @@ export const CARD_LIST: CardDef[] = [
   { id: "s11", el: "stone", name: "Elder Treant", cost: 6, type: "unit", target: "slot", kw: ["regen"], atk: 4, hp: 7, text: "", rarity: "extra" },
   { id: "s12", el: "stone", name: "Mana Geode", cost: 3, type: "unit", target: "slot", kw: [], atk: 0, hp: 4, text: "Start of your turn: gain 1 mana this turn.", rarity: "extra" },
   { id: "x_cliff", el: "stone", name: "Cliffwarden", cost: 5, type: "unit", target: "slot", kw: ["ward"], atk: 4, hp: 6, text: "", rarity: "rare" },
+  // frost
+  { id: "f1", el: "frost", name: "Rime Sprite", cost: 1, type: "unit", target: "slot", kw: [], atk: 1, hp: 2, text: "", rarity: "core" },
+  { id: "f2", el: "frost", name: "Cold Snap", cost: 1, type: "spell", target: "enemyUnit", kw: [], text: "Freeze an enemy unit. It skips its next strike.", rarity: "core" },
+  { id: "f3", el: "frost", name: "Icicle", cost: 2, type: "spell", target: "any", kw: [], text: "Deal 2 damage to an enemy unit or the enemy mage. 4 if the target unit is frozen.", rarity: "core" },
+  { id: "f4", el: "frost", name: "Shatter", cost: 2, type: "spell", target: "frozenUnit", kw: [], text: "Deal 5 damage to a frozen enemy unit.", rarity: "core" },
+  { id: "f5", el: "frost", name: "Glacier Guard", cost: 3, type: "unit", target: "slot", kw: ["ward"], atk: 2, hp: 5, text: "", rarity: "core" },
+  { id: "f6", el: "frost", name: "Frostbite", cost: 2, type: "spell", target: "enemyUnit", kw: [], text: "Slow an enemy unit: its next strike deals 2 less.", rarity: "core" },
+  { id: "f7", el: "frost", name: "Snow Wolf", cost: 3, type: "unit", target: "slot", kw: [], atk: 3, hp: 2, text: "Summon: freeze the enemy unit across.", rarity: "core" },
+  { id: "f8", el: "frost", name: "Blizzard", cost: 5, type: "spell", target: "none", kw: [], text: "Freeze every enemy unit and deal 1 damage to each.", rarity: "extra" },
+  { id: "f9", el: "frost", name: "Ice Wraith", cost: 4, type: "unit", target: "slot", kw: ["soar"], atk: 3, hp: 4, text: "Summon: slow the enemy unit across.", rarity: "extra" },
+  { id: "f10", el: "frost", name: "Permafrost Titan", cost: 7, type: "unit", target: "slot", kw: [], atk: 5, hp: 8, text: "Summon: freeze every enemy unit.", rarity: "extra" },
+  { id: "f11", el: "frost", name: "Winter's Grasp", cost: 4, type: "spell", target: "none", kw: [], text: "Deal 3 damage to every frozen enemy unit.", rarity: "extra" },
+  // storm
+  { id: "w1", el: "storm", name: "Spark Wisp", cost: 1, type: "unit", target: "slot", kw: ["swift"], atk: 1, hp: 1, text: "", rarity: "core" },
+  { id: "w2", el: "storm", name: "Thunderbolt", cost: 2, type: "spell", target: "any", kw: [], text: "Deal 4 damage to an enemy unit or the enemy mage. Overload 1.", rarity: "core" },
+  { id: "w3", el: "storm", name: "Chain Lightning", cost: 3, type: "spell", target: "any", kw: [], text: "Deal 3 damage to the target, then 2 to a random other enemy unit, then 1 to another.", rarity: "core" },
+  { id: "w4", el: "storm", name: "Storm Caller", cost: 3, type: "unit", target: "slot", kw: [], atk: 2, hp: 3, text: "Summon: deal 1 damage to a random enemy unit.", rarity: "core" },
+  { id: "w5", el: "storm", name: "Scatterbolt", cost: 2, type: "spell", target: "none", kw: [], text: "Three bolts of 1 damage, each at a random enemy unit or the enemy mage.", rarity: "core" },
+  { id: "w6", el: "storm", name: "Skyfork Hawk", cost: 5, type: "unit", target: "slot", kw: ["swift"], atk: 4, hp: 3, text: "", rarity: "core" },
+  { id: "w7", el: "storm", name: "Tempest Mage", cost: 4, type: "unit", target: "slot", kw: [], atk: 3, hp: 3, text: "End of your turn: 1 damage to a random enemy unit or the enemy mage.", rarity: "core" },
+  { id: "w8", el: "storm", name: "Overcharge", cost: 1, type: "spell", target: "none", kw: [], text: "Gain 3 mana this turn. Overload 2.", rarity: "extra" },
+  { id: "w9", el: "storm", name: "Lightning Rod", cost: 2, type: "unit", target: "slot", kw: ["ward"], atk: 0, hp: 4, text: "Death: deal 2 damage to a random enemy unit.", rarity: "extra" },
+  { id: "w10", el: "storm", name: "Stormfront", cost: 6, type: "spell", target: "none", kw: [], text: "Deal 2 damage to every enemy unit and the enemy mage. Overload 2.", rarity: "extra" },
+  { id: "w11", el: "storm", name: "Thunderlord", cost: 7, type: "unit", target: "slot", kw: ["pierce"], atk: 6, hp: 5, text: "Summon: deal 3 damage to a random enemy unit. Overload 1.", rarity: "extra" },
 ];
 
 export const CARDS: Readonly<Record<string, CardDef>> = Object.fromEntries(CARD_LIST.map(c => [c.id, c]));
