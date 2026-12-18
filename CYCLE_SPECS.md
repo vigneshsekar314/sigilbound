@@ -41,8 +41,8 @@ Depends on the reusable duel screen from Cycle 1. Preserve the documented round-
 
 **Acceptance criteria**
 
-- [ ] A complete run records 15 distinct matches. Reloading between rounds resumes the same bracket without scoring a round twice.
-- [ ] Tournament duels leave ladder unlocks and rare rewards untouched. Changing decks between rounds affects the next duel while preserving past results.
+- [x] A complete run records 15 distinct matches. Reloading between rounds resumes the same bracket without scoring a round twice.
+- [x] Tournament duels leave ladder unlocks and rare rewards untouched. Changing decks between rounds affects the next duel while preserving past results.
 - [ ] The single-file release passes both playthroughs and the agreed legacy save checks before removal of the old entry point.
 
 ## Cycle 3 · Card Effects and Rule Completion

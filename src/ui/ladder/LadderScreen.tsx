@@ -17,12 +17,13 @@ interface Props {
   onSelectDeck: (index: number) => void;
   onBuildDeck: () => void;
   onStart: () => void;
+  onTournament: () => void;
   muted: boolean;
   onToggleMute: () => void;
 }
 
 export function LadderScreen({
-  selected, rival, beaten, store, validation, onSelectRival, onSelectDeck, onBuildDeck, onStart, muted, onToggleMute,
+  selected, rival, beaten, store, validation, onSelectRival, onSelectDeck, onBuildDeck, onStart, onTournament, muted, onToggleMute,
 }: Props) {
   const deck = store.slots[store.active];
   const cleared = beaten.includes(rival.id);
@@ -32,6 +33,7 @@ export function LadderScreen({
       <header className={styles.header}>
         <h1>Sigilbound</h1>
         <div className={styles.actions}>
+          <button type="button" className={styles.button} onClick={onTournament}>Tournament</button>
           <button type="button" className={styles.button} onClick={onToggleMute}>{muted ? 'Sound off' : 'Sound on'}</button>
           {canLeave() && <button type="button" className={styles.button} onClick={leaveGame}>Leave</button>}
         </div>

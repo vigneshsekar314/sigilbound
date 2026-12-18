@@ -1,0 +1,9 @@
+.table { width: 100%; border-collapse: collapse; margin-top: 12px; font-size: .88rem; }
+.table th, .table td { padding: 6px 8px; text-align: right; border-bottom: 1px solid var(--muted); }
+.table th:nth-child(2), .table td:nth-child(2) { text-align: left; }
+.table th { color: var(--dim); font-weight: normal; font-size: .78rem; }
+.you { color: var(--accent); font-weight: bold; }
+.next td:nth-child(2)::after { content: ' · next'; color: var(--dim); font-size: .78rem; }
+.rounds { list-style: none; padding: 0; margin: 12px 0 0; display: grid; gap: 6px; font-size: .86rem; }
+.rounds ol { margin: 4px 0 0; padding-left: 18px; color: var(--dim); }
+.champion { color: var(--accent); font-family: Georgia, serif; font-size: 1.3rem; margin: 8px 0; }

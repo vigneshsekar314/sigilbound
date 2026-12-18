@@ -3,16 +3,23 @@ import { RIVALS } from '../data/rivals';
 import { deckBudget, loadDeckStore, playerCollection, saveDeckStore, validateDeck, type DeckStore } from '../decks';
 import type { DuelResult, DuelSetup } from '../engine';
 import { isRivalUnlocked, ladderSetup, loadLadderProgress, recordLadderResult, saveLadderProgress } from '../modes/ladder';
+import {
+  isDone, loadTournament, loadTournamentWins, newTournament, nextOpponent, recordRound, champion,
+  saveTournament, saveTournamentWins, tournamentSetup, type Tournament,
+} from '../modes/tournament';
 import { random } from '../platform/rng';
 import { isMuted, toggleMute, unlockSound } from '../platform/sound';
 import { DeckBuilder } from '../ui/deckbuilder/DeckBuilder';
 import { DuelScreen } from '../ui/duel/DuelScreen';
 import { DuelResultScreen } from '../ui/ladder/DuelResultScreen';
 import { LadderScreen } from '../ui/ladder/LadderScreen';
+import { TournamentScreen } from '../ui/tournament/TournamentScreen';
 
 type Screen =
   | { view: 'ladder' }
-  | { view: 'builder' }
+  | { view: 'builder'; back: 'ladder' | 'tournament' }
+  | { view: 'tournament' }
+  | { view: 'tournamentDuel'; setup: DuelSetup; round: number }
   | { view: 'duel'; setup: DuelSetup }
   | { view: 'result'; result: DuelResult; firstWin: boolean };
 
@@ -23,6 +30,8 @@ export function App() {
     const next = RIVALS.findIndex((rival, index) => !beaten.includes(rival.id) && isRivalUnlocked(index, beaten));
     return Math.max(0, next);
   });
+  const [tournament, setTournament] = useState<Tournament | null>(loadTournament);
+  const [tournamentWins, setTournamentWins] = useState(loadTournamentWins);
   const [screen, setScreen] = useState<Screen>({ view: 'ladder' });
   const [muted, setMuted] = useState(isMuted);
   const [soundReady, setSoundReady] = useState(false);
@@ -58,6 +67,33 @@ export function App() {
     setScreen({ view: 'result', result, firstWin });
   }
 
+  function changeTournament(next: Tournament | null) {
+    setTournament(next);
+    saveTournament(next);
+  }
+
+  function startTournamentRound() {
+    if (!tournament || !deck || !validation.ok || isDone(tournament)) return;
+    prepareSound();
+    setScreen({ view: 'tournamentDuel', round: tournament.round,
+      setup: tournamentSetup(tournament, deck.cards, Math.floor(random() * 2 ** 32)) });
+  }
+
+  function finishTournamentDuel(result: DuelResult, round: number) {
+    if (tournament) {
+      const next = recordRound(tournament, result, round);
+      if (next !== tournament) {
+        changeTournament(next);
+        if (isDone(next) && champion(next) === 0) {
+          const total = tournamentWins + 1;
+          setTournamentWins(total);
+          saveTournamentWins(total);
+        }
+      }
+    }
+    setScreen({ view: 'tournament' });
+  }
+
   const goToLadder = () => setScreen({ view: 'ladder' });
   const changeMute = () => {
     prepareSound();
@@ -66,7 +102,22 @@ export function App() {
 
   switch (screen.view) {
     case 'builder':
-      return <DeckBuilder store={store} collection={collection} budget={budget} onChange={updateDecks} onClose={goToLadder} />;
+      return <DeckBuilder store={store} collection={collection} budget={budget} onChange={updateDecks}
+        onClose={() => setScreen({ view: screen.back })} />;
+    case 'tournament':
+      return <TournamentScreen tournament={tournament} wins={tournamentWins} store={store} validation={validation}
+        onSelectDeck={active => updateDecks({ ...store, active })}
+        onBuildDeck={() => { prepareSound(); setScreen({ view: 'builder', back: 'tournament' }); }}
+        onNew={() => changeTournament(newTournament(beaten, Math.floor(random() * 2 ** 31)))}
+        onStart={startTournamentRound}
+        onAbandon={() => { if (window.confirm('Abandon this tournament?')) changeTournament(null); }}
+        onClose={goToLadder} />;
+    case 'tournamentDuel': {
+      const opponent = tournament && nextOpponent(tournament);
+      const greeting = tournament && opponent ? RIVALS.find(r => r.id === tournament.ids[opponent - 1])?.lines.greet[0] : undefined;
+      return <DuelScreen setup={screen.setup} onComplete={result => finishTournamentDuel(result, screen.round)}
+        onLeave={() => setScreen({ view: 'tournament' })} muted={muted} onToggleMute={changeMute} greeting={greeting} />;
+    }
     case 'duel':
       return <DuelScreen setup={screen.setup} onComplete={finishDuel} onLeave={goToLadder}
         muted={muted} onToggleMute={changeMute} greeting={rival.lines.greet[0]} />;
@@ -83,7 +134,8 @@ export function App() {
       return <LadderScreen selected={selected} rival={rival} beaten={beaten} store={store}
         validation={validation} onSelectRival={setSelected}
         onSelectDeck={active => updateDecks({ ...store, active })}
-        onBuildDeck={() => { prepareSound(); setScreen({ view: 'builder' }); }} onStart={startDuel}
+        onBuildDeck={() => { prepareSound(); setScreen({ view: 'builder', back: 'ladder' }); }} onStart={startDuel}
+        onTournament={() => setScreen({ view: 'tournament' })}
         muted={muted} onToggleMute={changeMute} />;
   }
 }

@@ -173,3 +173,26 @@ describe('rival ladder', () => {
     expect(screen.queryByText(/added to your collection/)).toBeNull();
   });
 });
+
+describe('tournament', () => {
+  it('starts a run, plays a round with 30 life, and resumes after reload without touching the ladder', async () => {
+    vi.mocked(random).mockReturnValue(0.37);
+    const view = render(<App />);
+    fireEvent.click(button('Tournament'));
+    fireEvent.click(button('New tournament'));
+    expect(screen.getByRole('table')).toBeTruthy();
+    expect(screen.getByText(/Round 1 of 5/)).toBeTruthy();
+    fireEvent.click(button('Start round 1'));
+    expect(screen.getAllByText('30').length).toBeGreaterThan(0);
+    await play({ type: 'mulligan', redraw: false });
+    vi.spyOn(window, 'confirm').mockReturnValue(true);   // leaving scores nothing
+    fireEvent.click(button('Leave duel'));
+    expect(screen.getByText(/Round 1 of 5/)).toBeTruthy();
+
+    view.unmount();
+    render(<App />);
+    fireEvent.click(button('Tournament'));
+    expect(screen.getByText(/Round 1 of 5/)).toBeTruthy();
+    expect(loadLadderProgress()).toEqual([]);
+  });
+});
