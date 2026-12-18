@@ -73,11 +73,14 @@ export function expand(cards: DeckCards): CardId[] {
  * Archon) takes one of every core and extra card instead, plus its rare ×2 (46 cards).
  * Rivals are not bound by the player's limits.
  */
+/** Cycle 3 cards: player-only until the rival decks are reworked with the new element sets. */
+const NEW_EFFECT_CARDS = new Set(['e12', 'e13', 't12', 'g12', 's12']);
+
 export function rivalCards(rival: RivalDef): DeckCards {
   const wide = rival.els.length > 2;
   const cards: DeckCards = {};
   for (const c of CARD_LIST) {
-    if (!rival.els.includes(c.el) || c.rarity === 'rare') continue;
+    if (!rival.els.includes(c.el) || c.rarity === 'rare' || NEW_EFFECT_CARDS.has(c.id)) continue;
     cards[c.id] = c.rarity === 'core' && !wide ? 2 : 1;
   }
   if (CARDS[rival.rare]) cards[rival.rare] = 2;

@@ -1,6 +1,7 @@
 // The rivals' minds: score a position after the coming strikes, then pick the best single play
 // (greedy one-card lookahead, two for mana cards like Kindle), plus when to Attune.
 // Simulations run in a context without snapshots or log (the fast path).
+import { cardCost } from './cost';
 import { getCard } from '../data/catalog';
 import { attackSlot } from './combat';
 import { effectOf } from './effects';
@@ -52,8 +53,8 @@ export function aiMoves(state: DuelState, depth = 0): Move[] {
   me.hand.forEach((id, handIndex) => {
     if (seen.has(id)) return;
     seen.add(id);
-    const d = getCard(id), ramp = effectOf(id).ramp === true;
-    if (d.cost > me.mana || (depth > 0 && ramp)) return;
+    const ramp = effectOf(id).ramp === true;
+    if (cardCost(state, side, id) > me.mana || (depth > 0 && ramp)) return;
     for (const target of cardTargets(state, side, id)) {
       const ctx = simCtx(cloneState(state));
       playCard(ctx, side, handIndex, target);

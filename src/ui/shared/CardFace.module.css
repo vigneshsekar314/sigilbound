@@ -11,3 +11,4 @@
 .stats { display: flex; justify-content: space-between; font-weight: bold; }
 .stats span { font-size: 17px; }
 .stats small { font-size: 10px; font-weight: normal; color: var(--dim); margin-left: 2px; }
+.cost[data-discounted] { color: var(--accent); }

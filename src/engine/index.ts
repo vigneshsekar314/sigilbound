@@ -3,6 +3,7 @@
 import { getCard } from '../data/catalog';
 import * as actions from './actions';
 import { chooseAiAction as aiChoose } from './ai';
+import { cardCost } from './cost';
 import { elementPowerOf } from './power';
 import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target } from './types';
 
@@ -31,6 +32,9 @@ export function canPlay(state: DuelState, side: SideId, handIndex: number): bool
 
 /** True if the side may attune now (its turn, main phase, attunes left this turn, card in hand). */
 export function canAttune(state: DuelState, side: SideId): boolean { return actions.canAttune(state, side); }
+
+/** What the card costs this side right now (base cost minus discounts, with the floor). Use it everywhere a cost is shown or paid. */
+export function effectiveCost(state: DuelState, side: SideId, cardId: CardId): number { return cardCost(state, side, cardId); }
 
 /** Element power: attuned cards of that element + own units of that element on the board. */
 export function elementPower(state: DuelState, side: SideId, el: Element): number {

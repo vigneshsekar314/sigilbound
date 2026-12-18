@@ -1,6 +1,7 @@
 // Turn flow: start of turn, end of turn (strikes, then the other side), mulligan, end of duel.
 import { getCard } from '../data/catalog';
-import { someoneDead, strikePhase } from './combat';
+import { attackSlot, someoneDead } from './combat';
+import { effectOf, resolveDeaths } from './effects';
 import { drawCards, healMage, healUnit } from './primitives';
 import { emit, foe, logLine, shuffleInPlace, verb, type Ctx } from './state';
 import type { SideId } from './types';
@@ -14,10 +15,23 @@ export function startTurn(ctx: Ctx, side: SideId): void {
   me.mana = me.maxMana;
   me.attunedThisTurn = false;
   me.firstUnitPlayed = false;
+  me.discount = 0;
+  me.drawn = [];
   emit(ctx, { type: 'turnStart', side, round: s.round });
   me.slots.forEach((u, slot) => { if (u?.kw.includes('regen')) healUnit(ctx, side, slot, 2); });
   if (mods.lifePerTurn) healMage(ctx, side, mods.lifePerTurn);
+  runUnitTriggers(ctx, side, 'turnStart');
   drawCards(ctx, side, s.rules.drawsPerTurn + (mods.extraDrawsPerTurn ?? 0));
+}
+
+/** Start / end of turn effects of a side's units, left to right (units that die first are skipped). */
+function runUnitTriggers(ctx: Ctx, side: SideId, trigger: 'turnStart' | 'turnEnd'): void {
+  for (let slot = 0; slot < ctx.s.rules.slots && !someoneDead(ctx); slot++) {
+    const u = ctx.s[side].slots[slot];
+    if (!u) continue;
+    effectOf(u.id)[trigger]?.(ctx, side, slot);
+    resolveDeaths(ctx);
+  }
 }
 
 /** Ends the duel if a mage has fallen. Returns true if the duel is over. */
@@ -35,7 +49,12 @@ export function checkEnd(ctx: Ctx): boolean {
 
 /** End of turn: the side's units strike, lose summoning sickness, then the other side starts. */
 export function endTurn(ctx: Ctx, side: SideId): void {
-  strikePhase(ctx, side);
+  for (let i = 0; i < ctx.s.rules.slots; i++) {   // strikes run left to right; Death effects resolve after each
+    attackSlot(ctx, side, i);
+    resolveDeaths(ctx);
+    if (someoneDead(ctx)) break;
+  }
+  if (!someoneDead(ctx)) runUnitTriggers(ctx, side, 'turnEnd');
   if (checkEnd(ctx)) return;
   for (const u of ctx.s[side].slots) if (u) u.sick = false;
   startTurn(ctx, foe(side));

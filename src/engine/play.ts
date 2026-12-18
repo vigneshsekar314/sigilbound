@@ -1,7 +1,9 @@
 // Playing cards from hand: targets, summoning units, casting spells, attuning.
 import { getCard } from '../data/catalog';
 import { ELEMENT_NAME } from '../data/elements';
-import { effectOf } from './effects';
+import { cardCost } from './cost';
+import { effectOf, resolveDeaths } from './effects';
+import { gainMana } from './primitives';
 import { emit, foe, logLine, verb, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target, Unit } from './types';
 
@@ -55,7 +57,7 @@ export function playCard(ctx: Ctx, side: SideId, handIndex: number, t: Target | 
   const id = me.hand[handIndex];
   if (id === undefined) throw new Error(`No card at hand index ${handIndex}`);
   const d = getCard(id), fx = effectOf(id);
-  me.mana -= d.cost;
+  me.mana -= cardCost(s, side, id);
   me.hand.splice(handIndex, 1);
   if (d.type === 'unit') {
     if (!t || t.kind !== 'slot') throw new Error(`${d.name} needs an empty slot`);
@@ -67,10 +69,12 @@ export function playCard(ctx: Ctx, side: SideId, handIndex: number, t: Target | 
     me.slots[t.slot] = u;
     emit(ctx, { type: 'summon', side, slot: t.slot, uid: u.uid });
     fx.summon?.(ctx, side, t.slot);
+    resolveDeaths(ctx);
   } else {
     logLine(ctx, `${verb(s, side, 'cast')} ${d.name}.`);
     emit(ctx, { type: 'play', side, cardId: id });
     fx.cast?.(ctx, side, t);
+    resolveDeaths(ctx);
   }
 }
 
@@ -83,7 +87,7 @@ export function attuneCard(ctx: Ctx, side: SideId, handIndex: number): void {
   me.hand.splice(handIndex, 1);
   me.attune[d.el] += 1;
   me.maxMana = Math.min(s.rules.manaCap, me.maxMana + 1);
-  me.mana += s.rules.attuneImmediateMana;
+  gainMana(ctx, side, s.rules.attuneImmediateMana);
   me.attunedThisTurn = true;
   logLine(ctx, `${verb(s, side, 'attune')} ${d.name}: +1 mana, +1 ${ELEMENT_NAME[d.el]} power.`);
   emit(ctx, { type: 'attune', side, cardId: id, element: d.el });

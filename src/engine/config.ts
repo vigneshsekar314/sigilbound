@@ -13,4 +13,6 @@ export const DEFAULT_RULES: RuleConfig = {
   attunesPerTurn: 1,
   attuneImmediateMana: 1,
   elementBeatBonus: 1,
+  costFloor: 1,
+  maxDiscount: 2,
 };

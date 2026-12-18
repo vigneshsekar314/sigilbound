@@ -50,11 +50,3 @@ export function attackSlot(ctx: Ctx, side: SideId, slot: number, force = false):
 }
 
 export const someoneDead = (ctx: Ctx): boolean => ctx.s.p.life <= 0 || ctx.s.e.life <= 0;
-
-/** End of turn: the side's units strike from slot 0 to the last; stops as soon as a mage falls. */
-export function strikePhase(ctx: Ctx, side: SideId): void {
-  for (let i = 0; i < ctx.s.rules.slots; i++) {
-    attackSlot(ctx, side, i);
-    if (someoneDead(ctx)) return;
-  }
-}

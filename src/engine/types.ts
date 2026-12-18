@@ -71,6 +71,8 @@ export interface SideState {
   attunedThisTurn: boolean;
   fatigue: number;         // last fatigue damage taken (grows by 1 per empty draw)
   firstUnitPlayed: boolean;  // for modifiers like "first unit each turn gains Swift"
+  discount: number;          // cost discount from effects, this turn only (capped by rules.maxDiscount)
+  drawn: CardId[];           // cards whose draw effect already triggered this turn (once per turn per card id)
 }
 
 /** Tunable rule numbers. Defaults live in engine/config.ts; a DuelSetup may override some. */
@@ -86,6 +88,8 @@ export interface RuleConfig {
   attunesPerTurn: number;      // 1
   attuneImmediateMana: number; // mana gained at once when attuning (on top of +1 max mana)
   elementBeatBonus: number;    // +damage when striking a unit of the element you beat
+  costFloor: number;           // 1: discounts never take a card below this (cards already cheaper keep their cost)
+  maxDiscount: number;         // 2: total discount from all sources in one turn
 }
 
 /** Rival quirks (the legacy "traits"), as data the engine applies. All optional. */

@@ -95,7 +95,7 @@ describe('attune', () => {
     const s0 = clean(started({ rules: { manaCap: 1 } }), ['e1'], 1);
     const s = act(s0, { type: 'attune', handIndex: 0 });
     expect(s.p.maxMana).toBe(1);
-    expect(s.p.mana).toBe(2);
+    expect(s.p.mana).toBe(1);   // spendable mana is capped too
   });
 
   it('is not allowed on the other side\'s turn', () => {

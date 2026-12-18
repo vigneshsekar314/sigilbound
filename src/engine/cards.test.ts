@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_LIST } from '../data/catalog';
 import { EFFECTS } from './effects';
-import { applyAction, targetsFor } from './index';
+import { applyAction, effectiveCost, targetsFor } from './index';
 import { act, clean, place, started } from './test-helpers';
 
 describe('every card', () => {
@@ -16,7 +16,7 @@ describe('every card', () => {
       for (const target of targets) {
         const r = applyAction(s, { type: 'play', handIndex: 0, target });
         expect(r.state.p.hand).not.toContain(card.id);
-        expect(r.state.p.mana).toBe(15 - card.cost + (card.id === 'x_kindle' ? 2 : 0));
+        expect(r.state.p.mana).toBe(Math.min(15, 15 - effectiveCost(s, 'p', card.id) + (card.id === 'x_kindle' ? 2 : 0)));
         expect(r.steps[0]?.event).toEqual({ type: 'play', side: 'p', cardId: card.id });
         act(r.state, { type: 'endTurn' });
       }

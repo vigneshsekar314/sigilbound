@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { canAttune, canPlay, duelResult, targetsFor, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
+import { canAttune, canPlay, duelResult, effectiveCost, targetsFor, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -129,7 +129,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
                   <>
                     <strong>{selected.name}</strong>
                     <span>{selected.kw.map(keyword => KEYWORDS[keyword].text).join(' ')}</span>
-                    {!playable && <span>{selected.cost > state.p.mana ? 'Not enough mana to play.' : 'No legal target.'}</span>}
+                    {!playable && <span>{effectiveCost(state, 'p', selected.id) > state.p.mana ? 'Not enough mana to play.' : 'No legal target.'}</span>}
                     {boardTargets.length > 0 && (
                       <button type="button" className={styles.button}
                         onClick={() => board.current?.querySelector<HTMLButtonElement>('button[data-target="true"]')?.focus()}>
@@ -152,7 +152,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
         <div className={styles.hand} role="group" aria-label="Your hand">
           {state.p.hand.map((id, index) => (
             <button type="button" key={`${index}-${id}`} className={styles.handCard}
-              aria-label={`${getCard(id).name}, ${getCard(id).cost} mana, card ${index + 1}`}
+              aria-label={`${getCard(id).name}, ${effectiveCost(state, 'p', id)} mana, card ${index + 1}`}
               aria-pressed={handIndex === index} disabled={!yourTurn}
               data-playable={yourTurn && canPlay(state, 'p', index) || undefined}
               onClick={() => {

@@ -2,7 +2,7 @@
 // builder; styling via CardFace.module.css. Pass className for state (selected, dull...).
 import { getCard } from '../../data/catalog';
 import { ELEMENT_NAME, KEYWORDS } from '../../data/elements';
-import { cardText, type DuelState, type SideId } from '../../engine';
+import { cardText, effectiveCost, type DuelState, type SideId } from '../../engine';
 import { ElementIcon } from './icons';
 import styles from './CardFace.module.css';
 
@@ -16,10 +16,12 @@ export interface CardFaceProps {
 
 export function CardFace({ cardId, state, side, className = '' }: CardFaceProps) {
   const card = getCard(cardId);
+  const cost = state && side ? effectiveCost(state, side, cardId) : card.cost;
   return (
     <div className={`${styles.card} el-${card.el} ${className}`} data-card={card.id}>
       <div className={styles.top}>
-        <span className={styles.cost}>{card.cost}</span>
+        <span className={styles.cost} data-discounted={cost < card.cost || undefined}
+          title={cost < card.cost ? `Discounted from ${card.cost}` : undefined}>{cost}</span>
         <ElementIcon el={card.el} />
       </div>
       <div className={styles.name}>{card.name}</div>

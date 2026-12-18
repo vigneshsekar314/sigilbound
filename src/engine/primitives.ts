@@ -26,6 +26,30 @@ export function kill(ctx: Ctx, side: SideId, slot: number): void {
   ctx.s[side].slots[slot] = null;
   logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} falls.`);
   emit(ctx, { type: 'die', side, slot, cardId: u.id });
+  (ctx.deaths ??= []).push({ side, slot, id: u.id });
+}
+
+/** Spendable mana never exceeds the mana cap, whatever the source (Attune, Kindle, Geode). */
+export function gainMana(ctx: Ctx, side: SideId, n: number): void {
+  const me = ctx.s[side];
+  me.mana = Math.min(ctx.s.rules.manaCap, me.mana + n);
+}
+
+/** Cards cost less for the rest of this turn, up to rules.maxDiscount in total. */
+export function addDiscount(ctx: Ctx, side: SideId, n: number): void {
+  const me = ctx.s[side];
+  me.discount = Math.min(ctx.s.rules.maxDiscount, me.discount + n);
+}
+
+/** A card's draw effect: each card id draws once per turn per side (copies share it; withdrawing and replaying does not reset it). */
+export function drawFrom(ctx: Ctx, side: SideId, cardId: string, n: number): void {
+  const me = ctx.s[side];
+  if (me.drawn.includes(cardId)) {
+    logLine(ctx, `${getCard(cardId).name} has already drawn this turn.`);
+    return;
+  }
+  me.drawn.push(cardId);
+  drawCards(ctx, side, n);
 }
 
 export function damageMage(ctx: Ctx, side: SideId, n: number): void {

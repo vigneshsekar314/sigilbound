@@ -9,6 +9,8 @@ export interface Ctx {
   s: DuelState;
   steps: DuelStep[] | null;
   log: boolean;
+  /** Units that died and whose Death effects have not run yet (FIFO). */
+  deaths?: { side: SideId; slot: number; id: string }[];
 }
 
 export const LOG_MAX = 40;
@@ -51,6 +53,7 @@ function cloneSide(side: SideState): SideState {
     hand: [...side.hand],
     slots: side.slots.map(cloneUnit),
     attune: { ...side.attune },
+    drawn: [...side.drawn],
   };
 }
 

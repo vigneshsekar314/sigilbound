@@ -15,7 +15,7 @@ describe('points', () => {
   it('prices cards at cost + 1, rares +2', () => {
     expect(cardPoints('e2')).toBe(2);        // Spark, cost 1
     expect(cardPoints('e7')).toBe(8);        // Pyre Titan, cost 7
-    expect(cardPoints('x_kindle')).toBe(3);  // Kindle, cost 0, rare
+    expect(cardPoints('x_kindle')).toBe(4);  // Kindle, cost 1, rare
     expect(cardPoints('x_oblivion')).toBe(8);
     for (const c of CARD_LIST) expect(Number.isInteger(cardPoints(c.id)) && cardPoints(c.id) >= 1).toBe(true);
   });

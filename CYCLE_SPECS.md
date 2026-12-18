@@ -57,9 +57,19 @@ Roadmap items #1, #2, #3, #4–#8. Add the rules needed by the element and speci
 
 **Acceptance criteria**
 
-- [ ] Displayed cost, available actions, and mana payment agree for discounted cards. Existing decks can be loaded and revised after repricing.
-- [ ] Representative cards exercise each implemented effect. Chained effects resolve deterministically, draw effects respect the cap in replay cases, and the AI can use the new legal actions.
-- [ ] Record the chosen mana-cap interpretation, Attune playtest results, and any deferred effects or keywords.
+- [x] Displayed cost, available actions, and mana payment agree for discounted cards. Existing decks can be loaded and revised after repricing.
+- [x] Representative cards exercise each implemented effect. Chained effects resolve deterministically, draw effects respect the cap in replay cases, and the AI can use the new legal actions.
+- [x] Record the chosen mana-cap interpretation, Attune playtest results, and any deferred effects or keywords.
+
+### Cycle 3 decisions (implemented)
+
+- **Cost.** `effectiveCost(state, side, id)` = base − discount, never below the floor of 1 (a card already under the floor keeps its cost). Total discount per turn is capped at 2 and wears off at the start of the owner's next turn. Legality, payment, the AI and the card face all use it. Kindle was the only 0-cost card: it now costs 1 (4 deck points, was 3), still gaining 2 mana.
+- **Mana cap.** The 15-mana cap also limits *spendable* mana: Attune's immediate mana, Kindle and Mana Geode cannot lift mana above it.
+- **Draw limit.** A card's draw effect triggers once per turn per side, per card id. Copies share the limit; withdrawing and replaying a unit, or a unit re-entering play, does not reset it. It resets at the start of that side's turn. Normal turn draws and fatigue are unaffected.
+- **Effect triggers added:** Death, start of turn, end of turn (plus the existing Summon and Cast). Start effects run left to right after Regen and before the draw; end effects run after all strikes. Death effects queue in the order units died (spells hit your side first, left to right) and run after the current effect finishes; deaths caused by Death effects join the back of the queue. Targets are picked when an effect runs, so a vanished target is skipped. Nothing resolves once a mage has fallen. Withdrawn units do not trigger Death.
+- **New cards (extra rarity, player-only for now):** Ashen Husk, Powder Keg (Death), Brine Acolyte (end of turn), Mana Geode (start of turn, ramp), Quickening (discount). Rival decks keep their legacy lists until Cycle 4.
+- **Deferred:** auras, reactions, once-per-turn activations, new keywords and strike patterns (edge adjacency, movement, preview). The five keywords and straight-across strikes stay the baseline.
+- **Attune playtest (AI vs AI, starter deck, seeds 1–60):** Attunes per turn: Pip 0.30/0.35, Marrow 0.22/0.28, Sable 0.32/0.39, Grudge 0.21/0.26, Archon 0.28/0.70 (player/rival). Nothing is under 20% or near 100%, though Marrow and Grudge are close to the floor; no human playtest has been run, so the sacrifice-only growth test stays open.
 
 ## Cycle 4 · Six Element Card Sets
 

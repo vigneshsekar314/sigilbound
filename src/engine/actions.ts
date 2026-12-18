@@ -1,5 +1,6 @@
 // The duel lifecycle: creating a duel, validating and applying actions, listing legal actions.
 import { getCard } from '../data/catalog';
+import { cardCost } from './cost';
 import { DEFAULT_RULES } from './config';
 import { cardTargets, attuneCard, makeUnit, playCard, sameTarget } from './play';
 import { cloneState, emptyAttune, liveCtx, logLine, shuffleInPlace, type Ctx } from './state';
@@ -13,7 +14,7 @@ function newSide(rules: RuleConfig, life: number, deck: CardId[]): SideState {
   return {
     life, maxLife: life, mana: 0, maxMana: 0, deck, hand: [],
     slots: Array.from({ length: rules.slots }, () => null),
-    attune: emptyAttune(), attunedThisTurn: false, fatigue: 0, firstUnitPlayed: false,
+    attune: emptyAttune(), attunedThisTurn: false, fatigue: 0, firstUnitPlayed: false, discount: 0, drawn: [],
   };
 }
 
@@ -81,7 +82,7 @@ export function targetsFor(s: DuelState, side: SideId, handIndex: number): (Targ
 export function canPlay(s: DuelState, side: SideId, handIndex: number): boolean {
   const id = s[side].hand[handIndex];
   if (id === undefined || !inMain(s, side)) return false;
-  return getCard(id).cost <= s[side].mana && cardTargets(s, side, id).length > 0;
+  return cardCost(s, side, id) <= s[side].mana && cardTargets(s, side, id).length > 0;
 }
 
 export function canAttune(s: DuelState, side: SideId): boolean {

@@ -4,9 +4,9 @@
 import { elementPowerOf } from './power';
 import { attackSlot } from './combat';
 import {
-  damageMage, damageUnit, drawCards, freeze, growUnit, healMage, hit, inBoard, kill, unitSlots, withdraw,
+  addDiscount, damageMage, damageUnit, drawFrom, freeze, gainMana, growUnit, healMage, hit, inBoard, kill, unitSlots, withdraw,
 } from './primitives';
-import { emit, foe, type Ctx } from './state';
+import { emit, foe, random, type Ctx } from './state';
 import type { CardId, SideId, Target } from './types';
 
 export interface CardEffect {
@@ -14,6 +14,12 @@ export interface CardEffect {
   summon?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** Runs when the spell is cast, with the picked target (null for 'none'). */
   cast?: (ctx: Ctx, side: SideId, t: Target | null) => void;
+  /** Death: runs after the unit has left `slot` (now empty). Queued, see resolveDeaths. */
+  death?: (ctx: Ctx, side: SideId, slot: number) => void;
+  /** Start of its owner's turn, after Regen and before the draw. Runs for the unit in `slot`. */
+  turnStart?: (ctx: Ctx, side: SideId, slot: number) => void;
+  /** End of its owner's turn, after all strikes. */
+  turnEnd?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** Gives mana this turn: the AI looks one play further ahead before choosing it. */
   ramp?: boolean;
 }
@@ -39,15 +45,23 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   },
   x_kindle: {
     ramp: true,
-    cast: (ctx, s) => { ctx.s[s].mana += 2; damageMage(ctx, s, 2); },
+    cast: (ctx, s) => { gainMana(ctx, s, 2); damageMage(ctx, s, 2); },
   },
   x_brute: { summon: (ctx, s, l) => { damageUnit(ctx, foe(s), l, 3); } },
   e8: { summon: (ctx, s) => damageMage(ctx, foe(s), 1) },
   e9: { cast: (ctx, _s, t) => { if (t) hit(ctx, t, 3); } },
   e11: { summon: (ctx, s) => damageMage(ctx, foe(s), 2) },
+  e12: { death: (ctx, s) => damageMage(ctx, foe(s), 2) },
+  e13: {
+    death: (ctx, s) => {
+      const targets = unitSlots(ctx, foe(s));   // chosen when it resolves, so a vanished target is never picked
+      const slot = targets[Math.floor(random(ctx.s) * targets.length)];
+      if (slot !== undefined) damageUnit(ctx, foe(s), slot, 2);
+    },
+  },
 
   // ---------- Tide: control ----------
-  t1: { summon: (ctx, s) => drawCards(ctx, s, 1) },
+  t1: { summon: (ctx, s) => drawFrom(ctx, s, 't1', 1) },
   t2: {
     cast: (ctx, _s, t) => {
       const { side, slot } = slotOf(t);
@@ -56,7 +70,7 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     },
   },
   t3: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); withdraw(ctx, side, slot); } },
-  t4: { cast: (ctx, s) => drawCards(ctx, s, 2) },
+  t4: { cast: (ctx, s) => drawFrom(ctx, s, 't4', 2) },
   t5: { summon: (ctx, s, l) => freeze(ctx, foe(s), l) },
   t7: {
     cast: ctx => {
@@ -74,11 +88,11 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     cast: (ctx, s, t) => {
       const { side, slot } = slotOf(t);
       damageUnit(ctx, side, slot, 2);
-      drawCards(ctx, s, 1);
+      drawFrom(ctx, s, 't9', 1);
     },
   },
   t10: { summon: (ctx, s) => healMage(ctx, s, 2) },
-  t11: { summon: (ctx, s) => drawCards(ctx, s, 1) },
+  t11: { summon: (ctx, s) => drawFrom(ctx, s, 't11', 1) },
   x_geyser: {
     cast: (ctx, _s, t) => {
       const { side, slot } = slotOf(t);
@@ -87,7 +101,10 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     },
   },
 
+  t12: { turnEnd: (ctx, s) => healMage(ctx, s, 1) },
+
   // ---------- Gale: tempo ----------
+  g12: { cast: (ctx, s) => addDiscount(ctx, s, 1) },
   g2: {
     cast: (ctx, s, t) => {
       if (!t || t.kind !== 'move') throw new Error('Gust needs a move target');
@@ -97,7 +114,7 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
       slots[t.slot] = u;
       u.sick = false;   // it can strike this turn
       emit(ctx, { type: 'move', side: s, from: t.from, slot: t.slot });
-      drawCards(ctx, s, 1);
+      drawFrom(ctx, s, 'g2', 1);
     },
   },
   g4: {
@@ -108,7 +125,7 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   },
   g5: {
     // Strike right now: even sick units strike; frozen ones stay frozen.
-    cast: (ctx, s) => { for (let i = 0; i < ctx.s.rules.slots; i++) attackSlot(ctx, s, i, true); },
+    cast: (ctx, s) => { for (let i = 0; i < ctx.s.rules.slots; i++) { attackSlot(ctx, s, i, true); resolveDeaths(ctx); } },
   },
   x_oblivion: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); kill(ctx, side, slot); } },
   g9: {
@@ -123,10 +140,10 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   g10: {
     cast: (ctx, s) => {
       eachEnemy(ctx, s, l => damageUnit(ctx, foe(s), l, 1));
-      drawCards(ctx, s, 1);
+      drawFrom(ctx, s, 'g10', 1);
     },
   },
-  x_squall: { summon: (ctx, s) => drawCards(ctx, s, 1) },
+  x_squall: { summon: (ctx, s) => drawFrom(ctx, s, 'x_squall', 1) },
 
   // ---------- Stone: defense ----------
   s2: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); growUnit(ctx, side, slot, 1, 3); } },
@@ -142,7 +159,23 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
       for (const l of unitSlots(ctx, s)) growUnit(ctx, s, l, 0, 2);
     },
   },
+  s12: { turnStart: (ctx, s) => gainMana(ctx, s, 1) },
   s9: { cast: (ctx, s) => { for (const l of unitSlots(ctx, s)) growUnit(ctx, s, l, 1, 1); } },
 };
 
 export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? {};
+
+/**
+ * Runs queued Death effects in the order the units died (a spell hitting several units queues them
+ * left to right, your side first), until the queue is empty. Deaths caused by a Death effect join
+ * the back of the queue. Effects pick their targets when they run, so a target that is already gone
+ * is skipped or never chosen. Stops once a mage has fallen.
+ */
+export function resolveDeaths(ctx: Ctx): void {
+  const queue = ctx.deaths;
+  while (queue && queue.length > 0) {
+    const d = queue.shift()!;
+    if (ctx.s.p.life <= 0 || ctx.s.e.life <= 0) { queue.length = 0; return; }
+    effectOf(d.id).death?.(ctx, d.side, d.slot);
+  }
+}
