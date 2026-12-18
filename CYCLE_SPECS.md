@@ -84,8 +84,16 @@ Roadmap item #21, including #16. Depends on the effect and cost rules from Cycle
 **Acceptance criteria**
 
 - [ ] Each element has enough available cards for a legal mono-element deck and demonstrates its distinct play style in a duel. A fresh player still has a legal starter deck.
-- [ ] All six elements work in the builder and duel. Storm outcomes replay exactly for a fixed seed and action sequence.
-- [ ] Existing saved decks retain known card IDs and show any new validation errors. Playtest notes cover duel length, Attune use, deck diversity, and balance changes.
+- [x] All six elements work in the builder and duel. Storm outcomes replay exactly for a fixed seed and action sequence.
+- [x] Existing saved decks retain known card IDs and show any new validation errors. Playtest notes cover duel length, Attune use, deck diversity, and balance changes.
+
+### Cycle 4 status (partial: Frost and Storm landed, the four-element rework did not)
+
+- **Done.** Frost and Storm exist end to end: element type, icons and theme tokens (`--frost` from cyan, `--storm` from magenta), builder filters, deck validation, duel UI, AI and CLI. Each has 11 cards (7 core, 4 extra), so a mono-element deck is legal for all six elements and the starter deck is unchanged. Frost: Freeze, Slow (next strike deals 2 less), Shatter (targets frozen units only, a new `frozenUnit` target kind). Storm: seeded random bolts and chain lightning, Overload (the next own turn starts with less mana, then clears). All randomness uses the duel rng, so a seed and action list replay exactly.
+- **Wheel.** Tide > Ember > Gale > Stone > Frost > Storm > Tide. The only change to an existing matchup: Stone no longer beats Tide; it beats Frost.
+- **Not done (deferred):** Ember rework and the two-mana Attunement trade, Gale hand control and retreat-and-replay, Tide poison/reflection/alternating turns and removing its freeze and spread, Stone walls and ramp rework, Purity cards, and rival decks using Frost or Storm. The first criterion stays unchecked: only Frost and Storm have the new distinct styles.
+- **Playtest (AI vs AI, mono-element starter decks, 50 seeds, vs Pip / vs Grudge, player win rate):** Ember 78% / 8%, Tide 70% / 2%, Gale 48% / 10%, Stone 60% / 28%, Frost 20% / 0%, Storm 58% / 2%. Average duel length is 7–12 rounds, below the 10–16 target. Attunes per turn stay between 0.18 and 0.39. Frost is clearly under-tuned, and the AI does not value Freeze or Slow in its position score, so some of that gap is the AI. No human playtest yet.
+- **Existing saves.** Card IDs are stable; saved decks load unchanged. Kindle's 4-point price (was 3) can push a tightly packed saved deck over budget, which the builder reports as a validation error.
 
 ## Cycle 5 · Launch Species and Schools
 
