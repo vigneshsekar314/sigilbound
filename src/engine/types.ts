@@ -8,7 +8,7 @@
 // - All randomness inside a duel comes from DuelState.rngState, so a duel replays exactly.
 
 export type Element = 'ember' | 'tide' | 'gale' | 'stone' | 'frost' | 'storm';
-export type Keyword = 'swift' | 'soar' | 'ward' | 'regen' | 'pierce';
+export type Keyword = 'swift' | 'soar' | 'ward' | 'regen' | 'pierce' | 'reflect';
 export type CardType = 'unit' | 'spell';
 export type Rarity = 'core' | 'extra' | 'rare';
 export type CardId = string;
@@ -54,6 +54,8 @@ export interface Unit {
   sick: boolean;           // summoned this turn: can't strike unless Swift
   frozen: number;          // > 0: skips its next strike
   slow?: number;           // > 0: its next strike deals this much less (then clears)
+  poison?: number;         // > 0: takes this much damage at the start of its owner's turn (Tide; stacks, max 5)
+  scorch?: number;         // > 0: takes this much at the start of its owner's turn, then it rises by 1 (Ember; max 5)
 }
 
 export type Target =
@@ -179,6 +181,8 @@ export type DuelEvent =
   | { type: 'thaw'; side: SideId; slot: number }
   | { type: 'withdraw'; side: SideId; slot: number; cardId: CardId }
   | { type: 'move'; side: SideId; from: number; slot: number }
+  | { type: 'status'; side: SideId; slot: number; status: 'poison' | 'scorch' | 'cleanse'; amount: number }
+  | { type: 'attuneChange'; side: SideId; element: Element; amount: number }   // +1 Stone ramp, -1 Ember trade
   | { type: 'duelEnd'; winner: SideId | 'draw' };
 
 /** The state right after each event, so the UI can animate step by step. */

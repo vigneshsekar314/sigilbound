@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { canAttune, canPlay, duelResult, effectiveCost, targetsFor, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
+import { canAttune, canPlay, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -86,8 +86,9 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
 
   let status = state.phase === 'over' ? 'Duel complete' : 'Resolving…';
   if (!busy && choosingOpening) status = 'Opening hand';
-  if (!busy && yourTurn) status = `Round ${state.round} · Your turn`;
-  if (state.phase === 'main' && state.turn === 'e') status = `Round ${state.round} · ${state.names.e}’s turn`;
+  const tide = tidePhase(state) === 'flow' ? 'Flow' : 'Ebb';
+  if (!busy && yourTurn) status = `Round ${state.round} · ${tide} · Your turn`;
+  if (state.phase === 'main' && state.turn === 'e') status = `Round ${state.round} · ${tide} · ${state.names.e}’s turn`;
 
   return (
     <main className={styles.screen} onKeyDown={key => {

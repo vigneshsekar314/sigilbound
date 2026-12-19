@@ -11,7 +11,19 @@ export interface Ctx {
   log: boolean;
   /** Units that died and whose Death effects have not run yet (FIFO). */
   deaths?: { side: SideId; slot: number; id: string }[];
+  /** Who is dealing damage right now (a striking or triggering unit, or a side's spell), for Reflect. */
+  source?: { side: SideId; slot?: number };
 }
+
+/** Runs fn with `source` as the damage source, then restores the previous one. */
+export function withSource(ctx: Ctx, source: Ctx['source'], fn: () => void): void {
+  const prev = ctx.source;
+  ctx.source = source;
+  try { fn(); } finally { ctx.source = prev; }
+}
+
+/** Ebb and flow (Tide): odd rounds flow, even rounds ebb. Both sides share the round's phase. */
+export const isFlow = (s: DuelState): boolean => s.round % 2 === 1;
 
 export const LOG_MAX = 40;
 

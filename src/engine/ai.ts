@@ -15,23 +15,31 @@ const WIN = 1e4;
 
 const lifeVal = (h: number): number => h + Math.max(0, 12 - h) * 0.7;
 
+/** Life a unit is expected to lose to Scorch and poison over its next two turns. */
+const statusLoss = (u: Unit): number => {
+  const scorch = u.scorch ? u.scorch + Math.min(5, u.scorch + 1) : 0;
+  return Math.min(u.hp, scorch + 2 * (u.poison ?? 0));
+};
+
 const unitVal = (u: Unit): number =>
   0.6 + u.atk * 1.1 + u.hp * 0.55
   + (u.kw.includes('soar') ? u.atk * 0.5 : 0) + (u.kw.includes('ward') ? 1.2 : 0)
   + (u.kw.includes('regen') ? 1 : 0) + (u.kw.includes('pierce') ? 0.6 : 0)
-  - (u.frozen ? u.atk * 0.5 : 0);
+  + (u.kw.includes('reflect') ? 1 : 0)
+  - (u.frozen ? u.atk * 0.5 : 0) - (u.slow ? Math.min(u.atk, u.slow) * 0.4 : 0)
+  - statusLoss(u) * 0.5 - (statusLoss(u) >= u.hp ? 0.6 + u.atk * 0.8 : 0);
 
 const boardVal = (side: SideState): number => side.slots.reduce((a, u) => a + (u ? unitVal(u) : 0), 0);
 
-const attuneTotal = (side: SideState): number =>
-  side.attune.ember + side.attune.tide + side.attune.gale + side.attune.stone;
+const attuneTotal = (side: SideState): number => Object.values(side.attune).reduce((a, n) => a + n, 0);
 
 function scoreState(s: DuelState, me: SideId, w: Weights): number {
   const a = s[me], b = s[foe(me)];
   if (b.life <= 0) return WIN;
   if (a.life <= 0) return -WIN;
   return w.life * lifeVal(a.life) - w.face * lifeVal(b.life) + w.board * (boardVal(a) - boardVal(b))
-    + w.hand * (a.hand.length - b.hand.length * 0.6) + 0.3 * attuneTotal(a) + 0.4 * a.maxMana;
+    + w.hand * (a.hand.length - b.hand.length * 0.6)
+    + 0.3 * (attuneTotal(a) - attuneTotal(b)) + 0.4 * (a.maxMana - b.maxMana);
 }
 
 /** Scores a position as it will stand after my strikes and then the reply strikes. */

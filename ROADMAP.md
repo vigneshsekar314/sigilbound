@@ -62,7 +62,7 @@ Status tags: **[decided]**, **[proposed]** (needs your call), **[open]** (questi
   - Card points are multiplied by how many elements the deck uses: **×1.0** for 1 element, **×1.15** for 2, **×1.35** for 3. To be tuned.
 - **Combining elements is encouraged.** Multi-element decks give unique styles (e.g. Ember + Gale = hit-and-run), and the multiplier only stops them being always correct.
 - **At most 3 elements in one deck** [decided].
-- **[proposed] Purity cards:** a few top cards per element, single-element decks only.
+- **[proposed, deferred to campaign rewards] Purity cards:** a few top cards per element, single-element decks only.
 
 ### 2.4 Elements — play styles **[decided; small changes later are fine]**
 
@@ -266,14 +266,14 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 13 | Hotseat 2-player | Two players on one screen | ⬜ |
 | 14 | Card library / bestiary | All cards seen, including locked ones | ⬜ |
 | 15 | Duel stats and match history | | ⬜ |
-| 16 | Elements 5 and 6 (Frost, Storm) | §2.4; merged into #21 | ⬜ |
+| 16 | Elements 5 and 6 (Frost, Storm) | §2.4; merged into #21 | ✅ |
 | 23 | NPCs and dialogue; rivals who challenge you on sight | §3b, long-term | ⬜ |
 | 24 | Shops and card purchases (gold economy) | §3b, long-term | ⬜ |
 | 25 | Quests | §3b, long-term | ⬜ |
 | 26 | Story and region progression | §3b, long-term | ⬜ |
 | 27 | Duel as a self-contained screen (setup in, result out) | §3b; do during block 1 | ⬜ |
 | 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — decided | 📝 |
-| 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — styles decided | ⬜ |
+| 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — done in Cycle 4; Gale and Frost tuning open | ✅ |
 | 17 | Relics | §3 | ⬜ |
 | 18 | Puzzle duels | §3 | ⬜ |
 | 19 | Slot terrain | §2.1 | ⬜ |

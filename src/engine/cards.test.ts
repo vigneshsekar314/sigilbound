@@ -11,12 +11,13 @@ describe('every card', () => {
       place(s, 'p', 1, 's1', { sick: true });
       place(s, 'e', 1, 'e1', card.target === 'frozenUnit' ? { frozen: 1 } : {});
       place(s, 'e', 2, 'g6');
+      if (card.id === 'e16') s.p.attune.stone = 1;   // Ashfall needs attunement
       const targets = targetsFor(s, 'p', 0);
       expect(targets.length).toBeGreaterThan(0);
       for (const target of targets) {
         const r = applyAction(s, { type: 'play', handIndex: 0, target });
         expect(r.state.p.hand).not.toContain(card.id);
-        const gain = ({ x_kindle: 2, w8: 3 } as Record<string, number | undefined>)[card.id] ?? 0;
+        const gain = ({ x_kindle: 2, w8: 3, g15: 1 } as Record<string, number | undefined>)[card.id] ?? 0;
         expect(r.state.p.mana).toBe(Math.min(15, 15 - effectiveCost(s, 'p', card.id) + gain));
         expect(r.steps[0]?.event).toEqual({ type: 'play', side: 'p', cardId: card.id });
         act(r.state, { type: 'endTurn' });
@@ -61,11 +62,11 @@ describe('card effects', () => {
     expect(t.p.slots[1]?.frozen).toBe(1);
   });
 
-  it('Chill freezes and damages; Riptide withdraws to hand', () => {
+  it('Brine Sting poisons and damages; Riptide withdraws to hand', () => {
     const s = clean(started(), ['t2', 't3'], 5);
     place(s, 'e', 0, 's1');
     const t = act(s, { type: 'play', handIndex: 0, target: { kind: 'slot', side: 'e', slot: 0 } });
-    expect(t.e.slots[0]).toMatchObject({ hp: 2, frozen: 1 });
+    expect(t.e.slots[0]).toMatchObject({ hp: 2, frozen: 0, poison: 1 });
     const w = act(s, { type: 'play', handIndex: 1, target: { kind: 'slot', side: 'e', slot: 0 } });
     expect(w.e.slots[0]).toBeNull();
     expect(w.e.hand).toContain('s1');

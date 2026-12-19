@@ -134,13 +134,13 @@ describe('strikes', () => {
 
   it('Soar flies over non-Soar blockers and is blocked by Soar', () => {
     const s = clean(started());
-    place(s, 'p', 0, 'g1');                   // Wisp 1/1 soar
+    place(s, 'p', 0, 'g1');                   // Wisp 1/2 soar
     place(s, 'p', 1, 'g1');
     place(s, 'e', 0, 's7');                   // Mountain Giant
     place(s, 'e', 1, 'g6');                   // Storm Roc (soar)
     const after = endTurn(s);
     expect(after.e.life).toBe(39);
-    expect(after.e.slots[1]?.hp).toBe(3);
+    expect(after.e.slots[1]?.hp).toBe(4);     // Storm Roc 4/5
   });
 
   it('Ward guards adjacent empty slots', () => {
@@ -255,7 +255,7 @@ describe('purity and determinism', () => {
   it('every step carries a snapshot and the last one is the final state', () => {
     const s = clean(started(), ['e5'], 5);
     place(s, 'e', 0, 'e1');
-    place(s, 'e', 3, 'g1');
+    place(s, 'e', 3, 'g1', { hp: 1, maxHp: 1 });
     const r = applyAction(s, { type: 'play', handIndex: 0, target: { kind: 'slot', side: 'p', slot: 2 } });
     expect(r.steps.map(x => x.event.type)).toEqual(['play', 'summon', 'damage', 'die', 'damage', 'die']);
     expect(r.steps.at(-1)?.state).toBe(r.state);

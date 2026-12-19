@@ -5,7 +5,8 @@ import * as actions from './actions';
 import { chooseAiAction as aiChoose } from './ai';
 import { cardCost } from './cost';
 import { elementPowerOf } from './power';
-import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target } from './types';
+import { isFlow } from './state';
+import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target, Unit } from './types';
 
 export * from './types';
 export { DEFAULT_RULES } from './config';
@@ -39,6 +40,19 @@ export function effectiveCost(state: DuelState, side: SideId, cardId: CardId): n
 /** Element power: attuned cards of that element + own units of that element on the board. */
 export function elementPower(state: DuelState, side: SideId, el: Element): number {
   return elementPowerOf(state, side, el);
+}
+
+/** Ebb and flow (Tide cards): odd rounds flow, even rounds ebb. */
+export function tidePhase(state: DuelState): 'flow' | 'ebb' { return isFlow(state) ? 'flow' : 'ebb'; }
+
+/** Short status labels for a unit: Frozen, Slow, Scorch n, Poison n (keywords not included). */
+export function unitConditions(unit: Unit): string[] {
+  const out: string[] = [];
+  if (unit.frozen) out.push('Frozen');
+  if (unit.slow) out.push(`Slow ${unit.slow}`);
+  if (unit.scorch) out.push(`Scorch ${unit.scorch}`);
+  if (unit.poison) out.push(`Poison ${unit.poison}`);
+  return out;
 }
 
 /** The AI's chosen action for the side to act (rival profile in state.ai). Deterministic given the state. */

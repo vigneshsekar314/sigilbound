@@ -67,21 +67,30 @@ export function expand(cards: DeckCards): CardId[] {
   return Object.keys(cards).sort(compareCards).flatMap(id => Array<CardId>(Math.max(0, cards[id] ?? 0)).fill(id));
 }
 
-/**
- * The rival's duel deck, as in the legacy game: core ×2 and extras ×1 of each of its elements, plus
- * its rare ×2 (38 cards for a two-element rival). A rival with more than two elements (the Hollow
- * Archon) takes one of every core and extra card instead, plus its rare ×2 (46 cards).
- * Rivals are not bound by the player's limits.
- */
-/** Cycle 3 cards: player-only until the rival decks are reworked with the new element sets. */
-const NEW_EFFECT_CARDS = new Set(['e12', 'e13', 't12', 'g12', 's12']);
+/** A two-element rival's deck holds at most this many cards before its rare. */
+const RIVAL_DECK_CORE = 38;
 
+/**
+ * The rival's duel deck: core ×2 and extras ×1 of each of its elements, trimmed to 38 cards by
+ * dropping the second copy of the priciest core cards first, plus its rare ×2 (40 cards). A rival
+ * with more than two elements (the Hollow Archon, all six) takes one of every core card instead, plus
+ * its rare ×2. Rivals are not bound by the player's limits.
+ */
 export function rivalCards(rival: RivalDef): DeckCards {
   const wide = rival.els.length > 2;
   const cards: DeckCards = {};
   for (const c of CARD_LIST) {
-    if (!rival.els.includes(c.el) || c.rarity === 'rare' || NEW_EFFECT_CARDS.has(c.id)) continue;
+    if (!rival.els.includes(c.el) || c.rarity === 'rare') continue;
+    if (wide && c.rarity !== 'core') continue;
     cards[c.id] = c.rarity === 'core' && !wide ? 2 : 1;
+  }
+  if (!wide) {
+    const doubles = Object.keys(cards).filter(id => cards[id] === 2)
+      .sort((a, b) => cardPoints(b) - cardPoints(a) || compareCards(a, b));
+    for (const id of doubles) {
+      if (deckSize(cards) <= RIVAL_DECK_CORE) break;
+      cards[id] = 1;
+    }
   }
   if (CARDS[rival.rare]) cards[rival.rare] = 2;
   return cards;

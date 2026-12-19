@@ -2,11 +2,11 @@
 import { getCard } from '../data/catalog';
 import { attackSlot, someoneDead } from './combat';
 import { effectOf, resolveDeaths } from './effects';
-import { drawCards, healMage, healUnit } from './primitives';
-import { emit, foe, logLine, shuffleInPlace, verb, who, type Ctx } from './state';
+import { drawCards, healMage, healUnit, tickStatuses } from './primitives';
+import { emit, foe, logLine, shuffleInPlace, verb, who, withSource, type Ctx } from './state';
 import type { SideId } from './types';
 
-/** Start of a side's turn: mana growth and refill, Regen, modifiers, then the draw. */
+/** Start of a side's turn: mana growth and refill, Scorch and poison, Regen, modifiers, unit triggers, then the draw. */
 export function startTurn(ctx: Ctx, side: SideId): void {
   const s = ctx.s, me = s[side], mods = s.modifiers[side];
   s.turn = side;
@@ -20,6 +20,7 @@ export function startTurn(ctx: Ctx, side: SideId): void {
   me.discount = 0;
   me.drawn = [];
   emit(ctx, { type: 'turnStart', side, round: s.round });
+  if (!someoneDead(ctx)) { tickStatuses(ctx, side); resolveDeaths(ctx); }
   me.slots.forEach((u, slot) => { if (u?.kw.includes('regen')) healUnit(ctx, side, slot, 2); });
   if (mods.lifePerTurn) healMage(ctx, side, mods.lifePerTurn);
   runUnitTriggers(ctx, side, 'turnStart');
@@ -31,7 +32,7 @@ function runUnitTriggers(ctx: Ctx, side: SideId, trigger: 'turnStart' | 'turnEnd
   for (let slot = 0; slot < ctx.s.rules.slots && !someoneDead(ctx); slot++) {
     const u = ctx.s[side].slots[slot];
     if (!u) continue;
-    effectOf(u.id)[trigger]?.(ctx, side, slot);
+    withSource(ctx, { side, slot }, () => effectOf(u.id)[trigger]?.(ctx, side, slot));
     resolveDeaths(ctx);
   }
 }

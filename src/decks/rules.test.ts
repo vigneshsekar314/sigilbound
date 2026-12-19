@@ -8,8 +8,9 @@ import {
 } from './index';
 
 const ALL_RIVALS = RIVALS.map(r => r.id);
+/** The first seven core cards of each element (the original core sets), n copies each. */
 const coreOf = (els: Element[], n = 2): DeckCards =>
-  Object.fromEntries(CARD_LIST.filter(c => els.includes(c.el) && c.rarity === 'core').map(c => [c.id, n]));
+  Object.fromEntries(els.flatMap(el => CARD_LIST.filter(c => c.el === el && c.rarity === 'core').slice(0, 7)).map(c => [c.id, n]));
 
 describe('points', () => {
   it('prices cards at cost + 1, rares +2', () => {
@@ -152,16 +153,25 @@ describe('deck helpers', () => {
 });
 
 describe('rivalDeck', () => {
-  it.each(RIVALS.map(r => [r.id, r] as const))('%s has a 30-46 card deck of its elements and its rare ×2', (_, rival) => {
+  it.each(RIVALS.map(r => [r.id, r] as const))('%s has a 30-62 card deck of its elements and its rare ×2', (_, rival) => {
     const deck = rivalDeck(rival);
     expect(deck.length).toBeGreaterThanOrEqual(30);
-    expect(deck.length).toBeLessThanOrEqual(rival.els.length > 2 ? 46 : 40);
+    expect(deck.length).toBeLessThanOrEqual(rival.els.length > 2 ? 62 : 40);
     expect(deck.filter(id => id === rival.rare).length).toBe(2);
     for (const id of deck) expect(rival.els).toContain(getCard(id).el);
     expect(deck.filter(id => getCard(id).rarity === 'rare' && id !== rival.rare)).toEqual([]);
   });
-  it('mirrors the legacy sizes', () => {
-    expect(rivalDeck(RIVALS.find(r => r.id === 'pip')!).length).toBe(38);
-    expect(rivalDeck(RIVALS.find(r => r.id === 'archon')!).length).toBe(46);
+  it('trims two-element decks to 40 and gives the Archon one of every core card', () => {
+    const pip = rivalDeck(RIVALS.find(r => r.id === 'pip')!);
+    expect(pip.length).toBe(40);
+    for (const c of CARD_LIST) if (['ember', 'gale'].includes(c.el) && c.rarity !== 'rare') expect(pip).toContain(c.id);
+    const archon = rivalDeck(RIVALS.find(r => r.id === 'archon')!);
+    expect(archon.length).toBe(CARD_LIST.filter(c => c.rarity === 'core').length + 2);
+  });
+
+  it('puts Frost and Storm in rival decks', () => {
+    const all = RIVALS.flatMap(r => rivalDeck(r).map(id => getCard(id).el));
+    expect(all).toContain('frost');
+    expect(all).toContain('storm');
   });
 });

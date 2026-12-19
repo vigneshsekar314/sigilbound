@@ -1,15 +1,15 @@
 // Deck points: what a deck "costs" against the player's budget (ROADMAP §2.3b).
 //
 // CARD POINTS = mana cost + 1, and +2 more for a rare card. Core and extra cards are priced alike.
-//   Kindle (0, rare) 3 · Spark (1) 2 · Flame Hound (3) 4 · Pyre Titan (7) 8 · Oblivion (5, rare) 8
+//   Kindle (1, rare) 4 · Spark (1) 2 · Flame Hound (3) 4 · Pyre Titan (7) 8 · Oblivion (5, rare) 8
 //   The +1 floor means every card costs something, so a deck's size always matters a little.
 //
 // ELEMENT MULTIPLIER on the deck's summed points: 1 element ×1.0, 2 ×1.15, 3 ×1.35 (4+ is not a
 // legal player deck; it is priced ×1.6 only so the meter keeps rising). Total = round(raw × mult).
 //
 // BUDGET = 150 + 12 per beaten rival (150 at the start, 258 with all 9 rivals beaten).
-//   - The starter deck (every core Ember and Tide card ×2, 28 cards) is 128 raw ×1.15 = 147: fits.
-//     Any two-element 28-card all-core deck is 120–130 raw, 138–150 total.
+//   - The starter deck (Ember + Tide cores ×2, trimmed priciest-first to fit) is ~33 cards, ~144 total.
+//     The original seven cores of any two elements ×2 (28 cards) is 120–130 raw, 138–150 total.
 //   - A 30-card mono-element deck of average cards (~4.5 points each) is ~135: fits at the start.
 //   - A 40-card three-element deck averaging cost 3.5 is 180 raw ×1.35 = 243: needs most rivals.
 //   - A 40-card three-element deck of cost-4+ cards is 240+ raw ×1.35 ≥ 324: never fits.

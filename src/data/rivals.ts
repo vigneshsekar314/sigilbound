@@ -46,11 +46,11 @@ export const RIVALS: RivalDef[] = [
   },
   {
     id: "morrow", name: "Abbess Morrow", short: "Morrow", title: "Keeper of the Still Tide",
-    els: ["tide", "stone"], life: 40, rare: "x_stillwaters",
+    els: ["tide", "frost"], life: 40, rare: "x_stillwaters",
     trait: "serene", traitText: "Serene: recovers 1 life at the start of each of her turns.",
     modifiers: {"lifePerTurn": 1},
     ai: { skill: 0.9, weights: {"face": 0.9, "life": 1.2, "board": 1.1, "hand": 1.3} },
-    lines: {"greet": ["Breathe. Every wave returns to the sea. So will your creatures."], "big": ["Be still.", "The tide turns."], "hurt": ["Pain is a passing current.", "Ah. Noted."], "winning": ["Let go. It is easier."], "win": "Go in peace. The water remembers you.", "lose": "The tide goes out. It always comes back."},
+    lines: {"greet": ["Breathe. Still water freezes, and every wave returns to the sea. So will your creatures."], "big": ["Be still.", "The tide turns."], "hurt": ["Pain is a passing current.", "Ah. Noted."], "winning": ["Let go. It is easier."], "win": "Go in peace. The water remembers you.", "lose": "The tide goes out. It always comes back."},
   },
   {
     id: "grudge", name: "Grudge Ironroot", short: "Grudge", title: "Warden of the Deep Forge",
@@ -70,11 +70,11 @@ export const RIVALS: RivalDef[] = [
   },
   {
     id: "vesper", name: "Vesper Steamhand", short: "Vesper", title: "Alchemist of the Boiling Vat",
-    els: ["tide", "ember"], life: 40, rare: "x_geyser",
-    trait: "volatile", traitText: "Volatile: starts with 1 Ember and 1 Tide power already brewing.",
-    modifiers: {"startingAttune": {"ember": 1, "tide": 1}},
+    els: ["storm", "tide"], life: 40, rare: "x_geyser",
+    trait: "volatile", traitText: "Volatile: starts with 1 Storm and 1 Tide power already brewing.",
+    modifiers: {"startingAttune": {"storm": 1, "tide": 1}},
     ai: { skill: 0.95, weights: {"face": 1.1, "life": 1, "board": 1.1, "hand": 1.1} },
-    lines: {"greet": ["Fire under water makes steam. Steam makes... results. Shall we experiment?"], "big": ["Mind the fumes!", "Ah, the reaction begins!"], "hurt": ["Fascinating. Painful, but fascinating.", "Note to self: that stung."], "winning": ["The data is very clear."], "win": "Hypothesis confirmed. You lose.", "lose": "An unexpected result! I must write this down."},
+    lines: {"greet": ["Lightning in a boiling vat makes... results. Shall we experiment?"], "big": ["Mind the fumes!", "Ah, the reaction begins!"], "hurt": ["Fascinating. Painful, but fascinating.", "Note to self: that stung."], "winning": ["The data is very clear."], "win": "Hypothesis confirmed. You lose.", "lose": "An unexpected result! I must write this down."},
   },
   {
     id: "brannoc", name: "Brannoc Highcliff", short: "Brannoc", title: "Shepherd of the Windward Crags",
@@ -86,11 +86,11 @@ export const RIVALS: RivalDef[] = [
   },
   {
     id: "archon", name: "The Hollow Archon", short: "Archon", title: "That Which Was Sealed",
-    els: ["ember", "tide", "gale", "stone"], life: 53, rare: "x_oblivion",
-    trait: "ancient", traitText: "Ancient: 53 life, wields all four elements, draws two cards a turn.",
+    els: ["ember", "tide", "gale", "stone", "frost", "storm"], life: 53, rare: "x_oblivion",
+    trait: "ancient", traitText: "Ancient: 53 life, wields all six elements, draws two cards a turn.",
     modifiers: {"extraDrawsPerTurn": 1},
     ai: { skill: 1, weights: {"face": 1.1, "life": 1.1, "board": 1.2, "hand": 0.9} },
-    lines: {"greet": ["FOUR ELEMENTS. ONE VESSEL. KNEEL, SMALL SPARK."], "big": ["WITNESS.", "ALL THINGS RETURN TO THE HOLLOW."], "hurt": ["YOU... WOUND ME?", "IMPOSSIBLE."], "winning": ["YOUR LIGHT DIMS."], "win": "SILENCE. FOREVER.", "lose": "THE SEAL... HOLDS... AGAIN..."},
+    lines: {"greet": ["SIX ELEMENTS. ONE VESSEL. KNEEL, SMALL SPARK."], "big": ["WITNESS.", "ALL THINGS RETURN TO THE HOLLOW."], "hurt": ["YOU... WOUND ME?", "IMPOSSIBLE."], "winning": ["YOUR LIGHT DIMS."], "win": "SILENCE. FOREVER.", "lose": "THE SEAL... HOLDS... AGAIN..."},
   },
 ];
 

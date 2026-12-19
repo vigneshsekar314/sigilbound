@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME, KEYWORDS } from '../../data/elements';
-import { cardText, elementPower, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
+import { cardText, elementPower, unitConditions, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
 import { ElementIcon } from '../shared/icons';
 import styles from './DuelScreen.module.css';
 
@@ -23,6 +23,7 @@ function slotEffect(event: DuelEvent | null, side: SideId, slot: number) {
     case 'heal':
     case 'summon':
     case 'move': return 'gain';
+    case 'status': return event.status === 'cleanse' ? 'gain' : 'hit';
     default: return null;
   }
 }
@@ -82,7 +83,9 @@ function DuelSide({ side, state, event, targets, moveFrom, onSlot, onMage }: Pro
           const source = side === 'p' && moveFrom === slot;
           const card = unit ? getCard(unit.id) : null;
           const keywords = unit?.kw.map(keyword => KEYWORDS[keyword].name) ?? [];
-          const status = unit?.frozen ? 'Frozen' : unit?.sick && !unit.kw.includes('swift') ? 'Summoning' : null;
+          const conditions = unit ? unitConditions(unit) : [];
+          if (unit?.sick && !unit.frozen && !unit.kw.includes('swift')) conditions.push('Summoning');
+          const status = conditions.length ? conditions.join(', ') : null;
           const description = unit
             ? [...unit.kw.map(keyword => KEYWORDS[keyword].text), cardText(unit.id, state, side)].filter(Boolean).join(' ')
             : undefined;

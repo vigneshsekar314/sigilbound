@@ -4,7 +4,7 @@ import { ELEMENT_NAME } from '../data/elements';
 import { cardCost } from './cost';
 import { effectOf, resolveDeaths } from './effects';
 import { gainMana } from './primitives';
-import { emit, foe, logLine, verb, type Ctx } from './state';
+import { emit, foe, logLine, verb, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target, Unit } from './types';
 
 export function makeUnit(s: DuelState, side: SideId, id: CardId): Unit {
@@ -17,6 +17,8 @@ export function makeUnit(s: DuelState, side: SideId, id: CardId): Unit {
 /** Valid targets for a card, ignoring cost and turn. [null] for no-target cards, [] if none fit. */
 export function cardTargets(s: DuelState, side: SideId, id: CardId): (Target | null)[] {
   const d = getCard(id), me = s[side].slots, o = foe(side), op = s[o].slots, out: (Target | null)[] = [];
+  const canCast = effectOf(id).canCast;
+  if (canCast && !canCast(s, side)) return out;
   switch (d.target) {
     case 'slot':
       me.forEach((u, slot) => { if (!u) out.push({ kind: 'slot', side, slot }); });
@@ -71,12 +73,12 @@ export function playCard(ctx: Ctx, side: SideId, handIndex: number, t: Target | 
     me.firstUnitPlayed = true;
     me.slots[t.slot] = u;
     emit(ctx, { type: 'summon', side, slot: t.slot, uid: u.uid });
-    fx.summon?.(ctx, side, t.slot);
+    withSource(ctx, { side, slot: t.slot }, () => fx.summon?.(ctx, side, t.slot));
     resolveDeaths(ctx);
   } else {
     logLine(ctx, `${verb(s, side, 'cast')} ${d.name}.`);
     emit(ctx, { type: 'play', side, cardId: id });
-    fx.cast?.(ctx, side, t);
+    withSource(ctx, { side }, () => fx.cast?.(ctx, side, t));
     resolveDeaths(ctx);
   }
 }

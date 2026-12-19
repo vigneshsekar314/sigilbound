@@ -14,10 +14,10 @@ export const BEATS: Record<Element, Element> = {
 };
 
 export const ELEMENT_STYLE: Record<Element, string> = {
-  ember: 'Burn: direct damage, board wipes, raw power.',
-  tide: 'Control: freeze, withdraw, card draw.',
-  gale: 'Tempo: Swift, Soar, repositioning.',
-  stone: 'Defense: Ward walls, Regen, growth.',
+  ember: 'Reckless burn: big damage paid in life, Scorch that rises each turn, and Ashfall to tear down attunement.',
+  tide: 'Attrition: Poison that ticks every turn, Reflect, and ebb-and-flow cards that change on odd and even rounds.',
+  gale: 'Tempo: hand control, Recall units to replay them, move your units and push the enemy\'s.',
+  stone: 'Walls and ramp: Ward, extra attunement, units that grow each turn.',
   frost: 'Lockdown: Freeze, Slow, then Shatter frozen units.',
   storm: 'Chaos: seeded chain damage and random bolts, paid for with Overload.',
 };
@@ -28,4 +28,13 @@ export const KEYWORDS: Record<Keyword, { name: string; text: string }> = {
   ward: { name: 'Ward', text: 'Also guards the empty slots beside it: enemy strikes there hit this instead.' },
   regen: { name: 'Regen', text: 'Heals 2 at the start of your turn.' },
   pierce: { name: 'Pierce', text: "Damage beyond a blocker's life carries through to the mage." },
+  reflect: { name: 'Reflect', text: 'Enemy damage to it bounces back by half (rounded up) to the unit or mage that dealt it.' },
+};
+
+/** Rules terms that are not keywords, explained wherever card text mentions them. */
+export const TERMS: Record<string, string> = {
+  Scorch: 'Burns at the start of its owner’s turn, 1 more each time (max 5). Another Scorch adds 1.',
+  Poison: 'Deals its stacks at the start of its owner’s turn until cleansed (max 5).',
+  Flow: 'Flow on odd rounds, Ebb on even rounds. The duel header shows which.',
+  Attunement: 'Permanent +1 max mana and +1 power in that element, from Attune or Stone ramp.',
 };

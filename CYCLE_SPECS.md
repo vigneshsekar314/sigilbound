@@ -83,17 +83,38 @@ Roadmap item #21, including #16. Depends on the effect and cost rules from Cycle
 
 **Acceptance criteria**
 
-- [ ] Each element has enough available cards for a legal mono-element deck and demonstrates its distinct play style in a duel. A fresh player still has a legal starter deck.
+- [x] Each element has enough available cards for a legal mono-element deck and demonstrates its distinct play style in a duel. A fresh player still has a legal starter deck.
 - [x] All six elements work in the builder and duel. Storm outcomes replay exactly for a fixed seed and action sequence.
 - [x] Existing saved decks retain known card IDs and show any new validation errors. Playtest notes cover duel length, Attune use, deck diversity, and balance changes.
 
-### Cycle 4 status (partial: Frost and Storm landed, the four-element rework did not)
+### Cycle 4 decisions (implemented)
 
-- **Done.** Frost and Storm exist end to end: element type, icons and theme tokens (`--frost` from cyan, `--storm` from magenta), builder filters, deck validation, duel UI, AI and CLI. Each has 11 cards (7 core, 4 extra), so a mono-element deck is legal for all six elements and the starter deck is unchanged. Frost: Freeze, Slow (next strike deals 2 less), Shatter (targets frozen units only, a new `frozenUnit` target kind). Storm: seeded random bolts and chain lightning, Overload (the next own turn starts with less mana, then clears). All randomness uses the duel rng, so a seed and action list replay exactly.
-- **Wheel.** Tide > Ember > Gale > Stone > Frost > Storm > Tide. The only change to an existing matchup: Stone no longer beats Tide; it beats Frost.
-- **Not done (deferred):** Ember rework and the two-mana Attunement trade, Gale hand control and retreat-and-replay, Tide poison/reflection/alternating turns and removing its freeze and spread, Stone walls and ramp rework, Purity cards, and rival decks using Frost or Storm. The first criterion stays unchecked: only Frost and Storm have the new distinct styles.
-- **Playtest (AI vs AI, mono-element starter decks, 50 seeds, vs Pip / vs Grudge, player win rate):** Ember 78% / 8%, Tide 70% / 2%, Gale 48% / 10%, Stone 60% / 28%, Frost 20% / 0%, Storm 58% / 2%. Average duel length is 7–12 rounds, below the 10–16 target. Attunes per turn stay between 0.18 and 0.39. Frost is clearly under-tuned, and the AI does not value Freeze or Slow in its position score, so some of that gap is the AI. No human playtest yet.
-- **Existing saves.** Card IDs are stable; saved decks load unchanged. Kindle's 4-point price (was 3) can push a tightly packed saved deck over budget, which the builder reports as a validation error.
+- **Frost and Storm** exist end to end: element type, icons and theme tokens (`--frost` from cyan, `--storm` from magenta), builder filters, deck validation, duel UI, AI and CLI. Frost: Freeze, Slow (next strike deals 2 less), Shatter (targets frozen units only, the `frozenUnit` target kind). Storm: seeded random bolts and chain lightning, Overload (the next own turn starts with less mana, then clears). All randomness uses the duel rng, so a seed and action list replay exactly. Frost's Slow cuts a strike instead of raising enemy costs, and Storm's Overload is a mana debt instead of a double-cost version. Both differ from the roadmap sketch and are kept.
+- **Wheel.** Tide > Ember > Gale > Stone > Frost > Storm > Tide. The only change to an existing matchup is that Stone no longer beats Tide. It beats Frost instead.
+- **Ember.** Reckless: Blood Pyre (6 damage, your mage takes 3) joins Kindle. Burn over time: *Scorch* (a unit status) burns at the start of its owner's turn, 1 more each turn, max 5. Another Scorch adds 1. Cards: Scorch, Cinderbrand, Smoldering Wyrm. Anti-ramp: **Ashfall** (2 mana) is the attunement trade. It needs the caster to have at least 1 attunement. Each side loses 1 attunement from its most-attuned element (ties go to the first in element order) and 1 max mana. Mana already in the pool this turn stays, and a side with no attunement loses nothing. Ashfall also deals 2 damage to an enemy unit or the mage. Lost attunement lowers that element's power at once.
+- **Tide.** Freeze and multi-slot effects are gone. Chill became Brine Sting (Poison 1 + 1 damage). Tidecaller and Kelp Lurker poison the unit across. Still Waters poisons every enemy unit 1, cleanses your units and heals 4. Geyser hits one unit, with a Flow or Ebb rider. Card IDs are unchanged. *Poison* stacks to 5 and ticks at the start of its owner's turn until cleansed, by Coral Sentinel or Still Waters. *Reflect* (new keyword, Mirrorscale and Reflecting Pool): enemy damage to the unit bounces back by half, rounded up, to the striking or triggering unit, or to the enemy mage if it was a spell or the unit is gone. Reflected damage has no source, so it never bounces twice. *Ebb and flow*: odd rounds are Flow, even rounds are Ebb, the same for both sides. The duel header and CLI show the phase. Cards: Ebbtide Shaman, Moonpull, Geyser.
+- **Gale.** Hand control: Windscry draws the costliest of your top 3 cards and puts the rest on the bottom. Second Wind shuffles your hand away and draws one more card than you had. Both use the once-per-turn draw cap. Retreat and replay: Recall returns your unit to hand and refunds 1 mana, and summon effects trigger again on replay, with draws still capped. Repositioning: Downdraft pushes an enemy unit to an empty neighbouring slot, trying the right first. It deals 2, or 4 if the unit can't move. Gust is unchanged.
+- **Stone.** Walls: Rampart gives Ward and +3 life. Ramp: Ley Shaper and Deep Roots give +1 Stone attunement and +1 max mana (capped), but no mana that turn. Growth: Living Rock gains +1/+1 at the start of each of your turns.
+- **Turn order at start of turn:** mana refill, Scorch then poison, Regen, life modifiers, start-of-turn unit effects, draw. Status damage has no source, so it is not reflected.
+- **Rival decks.** All cards are now rival-eligible. A two-element rival takes core ×2 and extra ×1, trimmed to 38 by dropping the second copy of its priciest core cards, plus its rare ×2. Abbess Morrow now plays Tide + Frost, and Vesper plays Storm + Tide (Volatile: 1 Storm and 1 Tide power). The Hollow Archon wields all six elements with one of every core card plus Oblivion ×2. Rival IDs and rares are unchanged, so ladder progress and rewards carry over.
+- **Purity cards are deferred.** They need a new deck-validation rule and fit best as campaign rewards (Cycle 6).
+- **Tuning.** Gale and Frost units gained a little life: Wisp 1/2, Hawk Rider 2/3, Storm Roc 4/5, Rime Sprite 2/2, Glacier Guard 2/6, Snow Wolf 3/3, Ice Wraith 3/5. Downdraft does 2 damage, or 4 if blocked. The AI now values poison, Scorch, Slow, Reflect and the opponent's attunement and max mana, so it uses Ashfall.
+- **Playtest (AI vs AI, starter-budget default decks, 50 seeds; player win rate, average rounds, Attunes per turn player/rival):**
+
+  | Deck | vs Pip | vs Grudge | vs Morrow | vs Vesper |
+  |---|---|---|---|---|
+  | Ember | 90% · 8.0 · .29/.33 | 18% · 11.5 · .20/.22 | 36% · 16.4 · .14/.18 | 22% · 13.4 · .17/.21 |
+  | Tide | 92% · 8.3 · .35/.36 | 40% · 13.2 · .24/.24 | 40% · 16.4 · .22/.21 | 40% · 14.4 · .24/.24 |
+  | Gale | 48% · 8.5 · .34/.30 | 4% · 7.8 · .38/.29 | 8% · 10.7 · .31/.27 | 4% · 9.9 · .33/.29 |
+  | Stone | 86% · 8.6 · .22/.31 | 34% · 12.0 · .17/.21 | 66% · 15.5 · .14/.19 | 48% · 13.3 · .16/.20 |
+  | Frost | 52% · 10.4 · .17/.24 | 2% · 10.7 · .18/.24 | 6% · 15.3 · .13/.18 | 6% · 12.8 · .18/.22 |
+  | Storm | 70% · 8.1 · .21/.32 | 4% · 10.3 · .17/.23 | 24% · 14.9 · .13/.18 | 2% · 13.7 · .14/.20 |
+  | Ember + Tide | 74% · 8.7 | 8% · 11.9 | 16% · 21.0 | 4% · 16.4 |
+  | Gale + Storm | 72% · 8.2 | 6% · 8.5 | 10% · 12.7 | 2% · 10.7 |
+  | Stone + Frost | 70% · 9.4 | 6% · 10.3 | 24% · 18.2 | 16% · 13.1 |
+
+  Duels now average 8–17 rounds, up from 7–12, and against the later rivals they mostly sit in the 10–16 target. Rivals are meant to beat a starter deck, since they have traits, rares and better AI. **Flags:** Gale and Frost are still clearly weakest. Gale loses quickly to every mid-ladder rival, and the greedy one-ply AI undervalues Recall, Windscry and Freeze. Attunes per turn drop to 0.10–0.14 in long, control-heavy duels, below the roughly 20% line, so the sacrifice-only growth question is still open. Life stays at 40, the mana cap at 15 and the point multipliers are unchanged. No human playtest has been run yet.
+- **Existing saves.** Card IDs are stable and saved decks load unchanged. Reworked cards (Chill → Brine Sting, Tidecaller, Kelp Lurker, Still Waters, Geyser, Coral Sentinel) keep their ID and cost. Kindle's 4-point price can still push a tightly packed saved deck over budget, and the builder reports that as a validation error.
 
 ## Cycle 5 · Launch Species and Schools
 

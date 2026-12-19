@@ -1,7 +1,8 @@
 // Rules primitives: damage, heal, freeze, withdraw, draw. Every visible change emits one event.
 import { getCard } from '../data/catalog';
-import { emit, logLine, random, whose, who, type Ctx } from './state';
-import type { SideId, Target } from './types';
+import { ELEMENTS, ELEMENT_NAME } from '../data/elements';
+import { emit, logLine, random, whose, who, withSource, type Ctx } from './state';
+import type { Element, SideId, Target } from './types';
 
 /** Slots holding a unit, left to right. */
 export const unitSlots = (ctx: Ctx, side: SideId): number[] =>
@@ -17,7 +18,113 @@ export function damageUnit(ctx: Ctx, side: SideId, slot: number, n: number): num
   u.hp -= n;
   emit(ctx, { type: 'damage', side, slot, amount: n });
   if (u.hp <= 0) kill(ctx, side, slot);
+  const src = ctx.source;
+  if (u.kw.includes('reflect') && src && src.side !== side) reflect(ctx, src, Math.ceil(n / 2), getCard(u.id).name);
   return excess;
+}
+
+/**
+ * Reflect (Tide): half the damage (rounded up) goes back to its source: the striking or triggering
+ * unit if it is still there, otherwise the enemy mage. Reflected damage has no source, so two
+ * Reflect units never bounce damage forever.
+ */
+function reflect(ctx: Ctx, src: NonNullable<Ctx['source']>, n: number, name: string): void {
+  withSource(ctx, undefined, () => {
+    logLine(ctx, `${name} reflects ${n} damage.`);
+    if (src.slot !== undefined && ctx.s[src.side].slots[src.slot]) damageUnit(ctx, src.side, src.slot, n);
+    else damageMage(ctx, src.side, n);
+  });
+}
+
+export const STATUS_MAX = 5;
+
+/** Poison (Tide): stacks up to 5; the unit takes that much at the start of its owner's turn until cleansed. */
+export function poisonUnit(ctx: Ctx, side: SideId, slot: number, n: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u || n <= 0) return;
+  u.poison = Math.min(STATUS_MAX, (u.poison ?? 0) + n);
+  emit(ctx, { type: 'status', side, slot, status: 'poison', amount: u.poison });
+}
+
+/** Scorch (Ember): starts at 1 (a second Scorch adds 1); burns at the start of its owner's turn and rises by 1, max 5. */
+export function scorchUnit(ctx: Ctx, side: SideId, slot: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u) return;
+  u.scorch = Math.min(STATUS_MAX, (u.scorch ?? 0) + 1);
+  emit(ctx, { type: 'status', side, slot, status: 'scorch', amount: u.scorch });
+}
+
+/** Removes poison and Scorch from a unit. */
+export function cleanse(ctx: Ctx, side: SideId, slot: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u || (!u.poison && !u.scorch)) return;
+  delete u.poison;
+  delete u.scorch;
+  emit(ctx, { type: 'status', side, slot, status: 'cleanse', amount: 0 });
+}
+
+/** Start of the owner's turn: Scorch burns (then rises), then poison. Status damage has no source. */
+export function tickStatuses(ctx: Ctx, side: SideId): void {
+  withSource(ctx, undefined, () => {
+    for (let slot = 0; slot < ctx.s.rules.slots; slot++) {
+      const u = ctx.s[side].slots[slot];
+      if (!u) continue;
+      if (u.scorch) {
+        const n = u.scorch;
+        u.scorch = Math.min(STATUS_MAX, n + 1);
+        logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} burns for ${n}.`);
+        damageUnit(ctx, side, slot, n);
+      }
+      const still = ctx.s[side].slots[slot];
+      if (still === u && u.poison) {
+        logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} takes ${u.poison} poison.`);
+        damageUnit(ctx, side, slot, u.poison);
+      }
+    }
+  });
+}
+
+/** Stone ramp: +1 attunement in an element and +1 max mana (capped), without the immediate mana of Attune. */
+export function gainAttune(ctx: Ctx, side: SideId, el: Element): void {
+  const me = ctx.s[side];
+  me.attune[el] += 1;
+  me.maxMana = Math.min(ctx.s.rules.manaCap, me.maxMana + 1);
+  logLine(ctx, `${who(ctx.s, side)} gains 1 ${ELEMENT_NAME[el]} attunement.`);
+  emit(ctx, { type: 'attuneChange', side, element: el, amount: 1 });
+}
+
+/**
+ * Ember's attunement trade: the side loses 1 attunement from its most-attuned element (ties go to
+ * the first in element order) and 1 max mana. Mana already in the pool this turn stays. A side with
+ * no attunement loses nothing. Returns the element lost, or null.
+ */
+export function loseAttune(ctx: Ctx, side: SideId): Element | null {
+  const me = ctx.s[side];
+  let el: Element | null = null;
+  for (const e of ELEMENTS) if (me.attune[e] > 0 && (el === null || me.attune[e] > me.attune[el])) el = e;
+  if (el === null) return null;
+  me.attune[el] -= 1;
+  me.maxMana = Math.max(0, me.maxMana - 1);
+  logLine(ctx, `${who(ctx.s, side)} loses 1 ${ELEMENT_NAME[el]} attunement.`);
+  emit(ctx, { type: 'attuneChange', side, element: el, amount: -1 });
+  return el;
+}
+
+export const totalAttune = (ctx: Ctx, side: SideId): number => ELEMENTS.reduce((n, e) => n + ctx.s[side].attune[e], 0);
+
+/**
+ * Pushes a unit into the nearest empty slot beside it (right first). Returns false if both
+ * neighbours are taken or off the board.
+ */
+export function pushUnit(ctx: Ctx, side: SideId, slot: number): boolean {
+  const slots = ctx.s[side].slots, u = slots[slot];
+  if (!u) return false;
+  const to = [slot + 1, slot - 1].find(l => inBoard(ctx, l) && !slots[l]);
+  if (to === undefined) return false;
+  slots[slot] = null;
+  slots[to] = u;
+  emit(ctx, { type: 'move', side, from: slot, slot: to });
+  return true;
 }
 
 export function kill(ctx: Ctx, side: SideId, slot: number): void {

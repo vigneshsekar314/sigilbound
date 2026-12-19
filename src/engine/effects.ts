@@ -3,11 +3,13 @@
 // plain units.
 import { elementPowerOf } from './power';
 import { attackSlot } from './combat';
+import { getCard } from '../data/catalog';
 import {
-  addDiscount, damageMage, overload, randomBolt, randomEnemySlot, slowUnit, damageUnit, drawFrom, freeze, gainMana, growUnit, healMage, hit, inBoard, kill, unitSlots, withdraw,
+  addDiscount, cleanse, damageMage, drawCards, overload, randomBolt, randomEnemySlot, slowUnit, damageUnit, drawFrom, freeze, gainAttune,
+  gainMana, growUnit, healMage, hit, inBoard, kill, loseAttune, poisonUnit, pushUnit, scorchUnit, unitSlots, withdraw,
 } from './primitives';
-import { emit, foe, random, type Ctx } from './state';
-import type { CardId, SideId, Target } from './types';
+import { emit, foe, isFlow, logLine, random, shuffleInPlace, withSource, type Ctx } from './state';
+import type { CardId, DuelState, SideId, Target } from './types';
 
 export interface CardEffect {
   /** Runs after the unit is placed in `slot`. */
@@ -22,6 +24,31 @@ export interface CardEffect {
   turnEnd?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** Gives mana this turn: the AI looks one play further ahead before choosing it. */
   ramp?: boolean;
+  /** An extra condition to play the card (e.g. Ashfall needs attunement). Folded into its targets. */
+  canCast?: (s: DuelState, side: SideId) => boolean;
+}
+
+const hasAttune = (s: DuelState, side: SideId): boolean => Object.values(s[side].attune).some(n => n > 0);
+
+/** Ember's attunement trade: the caster and the foe each lose 1 attunement (see loseAttune). */
+const attuneTrade = (ctx: Ctx, side: SideId): void => { loseAttune(ctx, side); loseAttune(ctx, foe(side)); };
+
+/** Each own unit is cleansed of poison and Scorch. */
+const cleanseAll = (ctx: Ctx, side: SideId): void => { for (const l of unitSlots(ctx, side)) cleanse(ctx, side, l); };
+
+/** Windscry: the costliest of the top 3 cards to hand, the rest to the bottom. Counts as the card's draw. */
+function scry(ctx: Ctx, side: SideId, cardId: CardId): void {
+  const me = ctx.s[side];
+  if (me.drawn.includes(cardId)) { logLine(ctx, `${getCard(cardId).name} has already drawn this turn.`); return; }
+  me.drawn.push(cardId);
+  const top = me.deck.splice(Math.max(0, me.deck.length - 3)).reverse();   // top card first
+  if (top.length === 0) { drawCards(ctx, side, 1); return; }                 // empty deck: fatigue as a normal draw
+  let best = 0;
+  top.forEach((id, i) => { if (getCard(id).cost > getCard(top[best]!).cost) best = i; });
+  const [pick] = top.splice(best, 1);
+  me.deck.unshift(...top);
+  me.deck.push(pick!);
+  drawCards(ctx, side, 1);
 }
 
 const slotOf = (t: Target | null): { side: SideId; slot: number } => {
@@ -34,7 +61,7 @@ const eachEnemy = (ctx: Ctx, side: SideId, fn: (slot: number) => void): void => 
 };
 
 export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
-  // ---------- Ember: burn ----------
+  // ---------- Ember: reckless burn, Scorch, the attunement trade ----------
   e2: { cast: (ctx, _s, t) => { if (t) hit(ctx, t, 2); } },
   e4: { cast: (ctx, s, t) => { if (t) hit(ctx, t, 3 + elementPowerOf(ctx.s, s, 'ember')); } },
   e5: { summon: (ctx, s) => eachEnemy(ctx, s, l => damageUnit(ctx, foe(s), l, 1)) },
@@ -60,18 +87,27 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     },
   },
 
-  // ---------- Tide: control ----------
+  e14: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); scorchUnit(ctx, side, slot); } },
+  e15: { summon: (ctx, s, l) => scorchUnit(ctx, foe(s), l) },
+  e16: {
+    canCast: hasAttune,
+    cast: (ctx, s, t) => { attuneTrade(ctx, s); if (t) hit(ctx, t, 2); },
+  },
+  e17: { cast: (ctx, s, t) => { if (t) hit(ctx, t, 6); withSource(ctx, undefined, () => damageMage(ctx, s, 3)); } },
+  e18: { turnEnd: (ctx, s, l) => scorchUnit(ctx, foe(s), l) },
+
+  // ---------- Tide: attrition (poison), Reflect, ebb and flow ----------
   t1: { summon: (ctx, s) => drawFrom(ctx, s, 't1', 1) },
   t2: {
     cast: (ctx, _s, t) => {
       const { side, slot } = slotOf(t);
-      freeze(ctx, side, slot);
+      poisonUnit(ctx, side, slot, 1);
       damageUnit(ctx, side, slot, 1);
     },
   },
   t3: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); withdraw(ctx, side, slot); } },
   t4: { cast: (ctx, s) => drawFrom(ctx, s, 't4', 2) },
-  t5: { summon: (ctx, s, l) => freeze(ctx, foe(s), l) },
+  t5: { summon: (ctx, s, l) => poisonUnit(ctx, foe(s), l, 2) },
   t7: {
     cast: ctx => {
       for (const side of ['p', 'e'] as const) for (const l of unitSlots(ctx, side)) withdraw(ctx, side, l);
@@ -79,11 +115,12 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   },
   x_stillwaters: {
     cast: (ctx, s) => {
-      eachEnemy(ctx, s, l => freeze(ctx, foe(s), l));
+      eachEnemy(ctx, s, l => poisonUnit(ctx, foe(s), l, 1));
+      cleanseAll(ctx, s);
       healMage(ctx, s, 4);
     },
   },
-  t8: { summon: (ctx, s, l) => freeze(ctx, foe(s), l) },
+  t8: { summon: (ctx, s, l) => poisonUnit(ctx, foe(s), l, 1) },
   t9: {
     cast: (ctx, s, t) => {
       const { side, slot } = slotOf(t);
@@ -91,19 +128,37 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
       drawFrom(ctx, s, 't9', 1);
     },
   },
-  t10: { summon: (ctx, s) => healMage(ctx, s, 2) },
+  t10: { summon: (ctx, s) => { healMage(ctx, s, 2); cleanseAll(ctx, s); } },
   t11: { summon: (ctx, s) => drawFrom(ctx, s, 't11', 1) },
   x_geyser: {
-    cast: (ctx, _s, t) => {
+    cast: (ctx, s, t) => {
       const { side, slot } = slotOf(t);
-      for (const l of [slot - 1, slot + 1]) if (inBoard(ctx, l)) freeze(ctx, side, l);
+      if (isFlow(ctx.s)) poisonUnit(ctx, side, slot, 2);
       damageUnit(ctx, side, slot, 3);
+      if (!isFlow(ctx.s)) drawFrom(ctx, s, 'x_geyser', 1);
     },
   },
 
   t12: { turnEnd: (ctx, s) => healMage(ctx, s, 1) },
+  t14: {
+    cast: (ctx, _s, t) => {
+      const { side, slot } = slotOf(t);
+      const u = ctx.s[side].slots[slot];
+      if (!u) return;
+      if (!u.kw.includes('reflect')) u.kw.push('reflect');
+      growUnit(ctx, side, slot, 0, 2);
+    },
+  },
+  t15: { summon: (ctx, s, l) => { if (isFlow(ctx.s)) poisonUnit(ctx, foe(s), l, 2); else healMage(ctx, s, 3); } },
+  t16: {
+    cast: (ctx, _s, t) => {
+      const { side, slot } = slotOf(t);
+      if (isFlow(ctx.s)) damageUnit(ctx, side, slot, 3);
+      else poisonUnit(ctx, side, slot, 3);
+    },
+  },
 
-  // ---------- Gale: tempo ----------
+  // ---------- Gale: hand control, retreat and replay, repositioning ----------
   g12: { cast: (ctx, s) => addDiscount(ctx, s, 1) },
   g2: {
     cast: (ctx, s, t) => {
@@ -144,6 +199,31 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     },
   },
   x_squall: { summon: (ctx, s) => drawFrom(ctx, s, 'x_squall', 1) },
+  g13: { cast: (ctx, s) => scry(ctx, s, 'g13') },
+  g14: {
+    cast: (ctx, s) => {
+      const me = ctx.s[s];
+      if (me.drawn.includes('g14')) { logLine(ctx, 'Second Wind has already drawn this turn.'); return; }
+      const n = me.hand.length;
+      me.deck.push(...me.hand);
+      me.hand = [];
+      shuffleInPlace(ctx.s, me.deck);
+      drawFrom(ctx, s, 'g14', n + 1);
+    },
+  },
+  g15: {
+    ramp: true,
+    cast: (ctx, s, t) => { const { side, slot } = slotOf(t); withdraw(ctx, side, slot); gainMana(ctx, s, 1); },
+  },
+  g16: {
+    cast: (ctx, _s, t) => {
+      const { side, slot } = slotOf(t);
+      const u = ctx.s[side].slots[slot];
+      if (!u) return;
+      if (pushUnit(ctx, side, slot)) damageUnit(ctx, side, ctx.s[side].slots.indexOf(u), 2);
+      else damageUnit(ctx, side, slot, 4);
+    },
+  },
 
   // ---------- Frost: lockdown ----------
   f2: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); freeze(ctx, side, slot); } },
@@ -197,7 +277,7 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
     },
   },
 
-  // ---------- Stone: defense ----------
+  // ---------- Stone: walls, ramp, growth ----------
   s2: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); growUnit(ctx, side, slot, 1, 3); } },
   s5: {
     cast: (ctx, s, t) => {
@@ -213,6 +293,18 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   },
   s12: { turnStart: (ctx, s) => gainMana(ctx, s, 1) },
   s9: { cast: (ctx, s) => { for (const l of unitSlots(ctx, s)) growUnit(ctx, s, l, 1, 1); } },
+  s13: { summon: (ctx, s) => gainAttune(ctx, s, 'stone') },
+  s14: { cast: (ctx, s) => { gainAttune(ctx, s, 'stone'); healMage(ctx, s, 2); } },
+  s15: { turnStart: (ctx, s, l) => growUnit(ctx, s, l, 1, 1) },
+  s16: {
+    cast: (ctx, _s, t) => {
+      const { side, slot } = slotOf(t);
+      const u = ctx.s[side].slots[slot];
+      if (!u) return;
+      if (!u.kw.includes('ward')) u.kw.push('ward');
+      growUnit(ctx, side, slot, 0, 3);
+    },
+  },
 };
 
 export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? {};
@@ -228,6 +320,6 @@ export function resolveDeaths(ctx: Ctx): void {
   while (queue && queue.length > 0) {
     const d = queue.shift()!;
     if (ctx.s.p.life <= 0 || ctx.s.e.life <= 0) { queue.length = 0; return; }
-    effectOf(d.id).death?.(ctx, d.side, d.slot);
+    withSource(ctx, { side: d.side }, () => effectOf(d.id).death?.(ctx, d.side, d.slot));
   }
 }
