@@ -106,7 +106,7 @@ describe('the Mistral Shoals', () => {
     expect(buy(m, 'card:sp1', shoalsShop()).ok).toBe(false);   // already learned
     expect(campaignSetup(m, 'shoals-cantor', 1).rival).toMatchObject({ boss: 'cantor', life: 28 });
     for (const item of shoalsShop()) if (item.card) expect(getCard(item.card).id).toBe(item.card);
-    expect(ENCOUNTERS.filter(e => e.region === 'shoals')).toHaveLength(4);
+    expect(ENCOUNTERS.filter(e => e.region === 'shoals')).toHaveLength(5);   // 4 + the Chrono trial
   });
 
   it("Kettleby's coast road opens with the Cold Forge done, and leads to Saltmere", () => {

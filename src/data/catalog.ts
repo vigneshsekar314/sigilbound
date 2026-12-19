@@ -170,6 +170,12 @@ export const CARD_LIST: CardDef[] = [
   { id: "ho3", el: "tide", name: "Radiance", cost: 2, type: "spell", target: "none", kw: [], text: "Heal your mage 4 and each of your units 2.", rarity: "extra", school: "holy" },
   { id: "ho4", el: "tide", name: "Guardian Angel", cost: 3, type: "unit", target: "slot", kw: ["ward"], atk: 2, hp: 5, text: "Summon: Shield the units beside it.", rarity: "extra", school: "holy" },
   { id: "ho5", el: "tide", name: "Resurrection", cost: 4, type: "spell", target: "slot", kw: [], text: "Return the last unit that fell on your side to one of your empty slots, at full life.", rarity: "extra", school: "holy" },
+  // Chrono school (Cycle 9): learned at the Chrono trial in the Mistral Shoals. Costs charge, banked from unspent mana.
+  { id: "ch1", el: "storm", name: "Rewind", cost: 1, type: "spell", target: "ownUnit", kw: [], text: "Restore one of your units to full life and clear its Poison, Scorch, Freeze and Slow.", rarity: "extra", school: "chrono" },
+  { id: "ch2", el: "storm", name: "Borrowed Time", cost: 2, type: "spell", target: "none", kw: [], text: "Gain 2 mana this turn.", rarity: "extra", school: "chrono" },
+  { id: "ch3", el: "storm", name: "Glimpse Ahead", cost: 2, type: "spell", target: "none", kw: [], text: "Draw 2 cards. (Draws once a turn.)", rarity: "extra", school: "chrono" },
+  { id: "ch4", el: "storm", name: "Stasis", cost: 3, type: "spell", target: "enemyUnit", kw: [], text: "Freeze an enemy unit and Slow it.", rarity: "extra", school: "chrono" },
+  { id: "ch5", el: "storm", name: "Moment Unbound", cost: 5, type: "spell", target: "none", kw: [], text: "Your units strike right now, even those summoned this turn.", rarity: "extra", school: "chrono" },
   // tokens (made by effects only)
   { id: "tok_wisp", el: "gale", name: "Wispling", cost: 0, type: "unit", target: "slot", kw: ["soar"], atk: 1, hp: 1, text: "", rarity: "token" },
   { id: "tok_risen", el: "ember", name: "Risen", cost: 0, type: "unit", target: "slot", kw: [], atk: 3, hp: 3, text: "", rarity: "token" },

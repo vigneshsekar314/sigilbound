@@ -1,7 +1,7 @@
 import type { Terrain } from '../engine/types';
 // Campaign content for the first progression slice: perks, relics, portraits, the first region's
 // encounters and shop. Pure data; the rules live in mage.ts and rewards.ts.
-import type { CardId, SideModifiers } from '../engine/types';
+import type { CardId, School, SideModifiers } from '../engine/types';
 
 export type PerkId =
   | 'vigor' | 'quickStudy' | 'manaSpring' | 'toughHide' | 'meditation' | 'attunedSoul' | 'deepPockets' | 'bountyHunter';
@@ -107,11 +107,17 @@ export const ENCOUNTERS: EncounterDef[] = [
     terrain: ['bog', 'ley', null, null, 'ley', 'bog'], firstWin: { xp: 0, gold: 0, cards: ['x_squall', 'sp3'] } },
   { id: 'shoals-corra', region: 'shoals', rivalId: 'corra', title: 'The warden at the choir gate', tier: 3, requires: 'shoals-nerissa',
     firstWin: { xp: 0, gold: 0, cards: ['x_mistveil'] } },
+  { id: 'shoals-trial-chrono', region: 'shoals', rivalId: 'tessaly', title: 'Trial: the Chrono school (optional)', tier: 3, requires: 'hollows-forgemother',
+    firstWin: { xp: 30, gold: 0, cards: ['ch1', 'ch2', 'ch3'] } },
   { id: 'shoals-cantor', region: 'shoals', rivalId: 'cantor', title: 'Boss: the Voice of the Drowned Choir', tier: 4, boss: true,
     bossScript: 'cantor', rivalLife: 28, requires: 'shoals-corra',
     terrain: [null, 'ruins', null, null, 'ruins', null],
     firstWin: { xp: 80, gold: 120, cards: ['x_tidewraith', 'sp4'], relics: ['tidebell'] } },
 ];
+
+/** School trials: winning one lets the mage change to that school, once, for gold. */
+export const SCHOOL_TRIALS: Partial<Record<School, string>> = { chrono: 'shoals-trial-chrono' };
+export const SCHOOL_CHANGE_COST = 150;
 
 /** XP and gold for a duel result (before perks); a repeat win pays half. */
 export function duelPay(tier: number, outcome: 'win' | 'loss' | 'draw', repeat: boolean): { xp: number; gold: number } {
@@ -144,6 +150,8 @@ export const SHOALS_SHOP_CARDS: { card: CardId; requires?: string }[] = [
   ...['t8', 't10', 't11', 't12', 't16', 'g8', 'g10', 'g11', 'g12', 'w9', 'w10', 'w11', 'el2', 'el4', 'tf3', 'tf4', 'or2'].map(card => ({ card })),
   { card: 'sp1', requires: 'shoals-lisle' }, { card: 'sp2', requires: 'shoals-lisle' }, { card: 'sp3', requires: 'shoals-nerissa' },
   { card: 'sp5', requires: 'shoals-lisle' },
+  // Chrono cards beyond the trial's three (only a Chrono mage sees them)
+  { card: 'ch4', requires: 'shoals-trial-chrono' }, { card: 'ch5', requires: 'shoals-trial-chrono' },
 ];
 export const SHOALS_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'ghostLantern', price: 240, requires: 'shoals-nerissa' },

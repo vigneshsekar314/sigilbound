@@ -389,6 +389,22 @@ const hasEmptySlot = (s: DuelState, side: SideId): boolean => s[side].slots.some
 
 /** School cards (Cycle 5). Costs are paid in play.ts; Holy heals here give no charge (holyCasting). */
 const SCHOOL_EFFECTS: Record<CardId, CardEffect> = {
+  // Chrono
+  ch1: {
+    cast: (ctx, _s, t) => {
+      const { side, slot } = slotOf(t);
+      const u = ctx.s[side].slots[slot];
+      if (!u) return;
+      healUnit(ctx, side, slot, u.maxHp - u.hp);
+      cleanse(ctx, side, slot);
+      u.frozen = 0;
+      delete u.slow;
+    },
+  },
+  ch2: { cast: (ctx, s) => gainMana(ctx, s, 2) },
+  ch3: { cast: (ctx, s) => drawFrom(ctx, s, 'ch3', 2) },
+  ch4: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); freeze(ctx, side, slot); slowUnit(ctx, side, slot); } },
+  ch5: { cast: (ctx, s) => strikePhase(ctx, s, true, () => resolveDeaths(ctx)) },
   su2: {
     canCast: hasEmptySlot,
     cast: (ctx, s, t) => {

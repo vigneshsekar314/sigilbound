@@ -15,6 +15,8 @@ export interface Mage {
   portrait: number;                  // index into PORTRAITS
   affinity: Element;
   school?: School;
+  /** Changed school once already, at a school trial (Cycle 9). */
+  schoolChanged?: boolean;
   seed: number;                      // fixes perk offers
   level: number;
   xp: number;                        // towards the next level

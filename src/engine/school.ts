@@ -1,12 +1,16 @@
 // Schools (ROADMAP §2.5): each has its own resource. Summoning gains charge whenever any unit enters
-// play; Holy gains charge for each point it heals or prevents; Shadow pays life. School cards cost
+// play; Holy gains charge for each point it heals or prevents; Shadow pays life; Chrono banks the mana
+// it leaves unspent at the end of its turn (up to CHRONO_MAX). School cards cost
 // that resource instead of mana. See CYCLE_SPECS.md (Cycle 5 decisions) for the rules chosen.
 import { CARDS, getCard } from '../data/catalog';
 import { emit, type Ctx } from './state';
 import type { CardId, DuelState, School, SideId } from './types';
 
 export const CHARGE_MAX = 10;
-export const SCHOOL_NAME: Record<School, string> = { summoning: 'Summoning', shadow: 'Shadow', holy: 'Holy' };
+/** Chrono banks time, not power: its charge caps lower (Cycle 9 decision). */
+export const CHRONO_MAX = 6;
+export const chargeMax = (school: School | undefined): number => (school === 'chrono' ? CHRONO_MAX : CHARGE_MAX);
+export const SCHOOL_NAME: Record<School, string> = { summoning: 'Summoning', shadow: 'Shadow', holy: 'Holy', chrono: 'Chrono' };
 
 export type CostKind = 'mana' | 'charge' | 'life';
 
@@ -27,7 +31,7 @@ export function gainCharge(ctx: Ctx, side: SideId, school: School, n: number): v
   if (me.school !== school || n <= 0) return;
   if (school === 'holy' && ctx.holyCasting === side) return;
   const before = me.charge;
-  me.charge = Math.min(CHARGE_MAX, me.charge + n);
+  me.charge = Math.min(chargeMax(school), me.charge + n);
   if (me.charge > before) emit(ctx, { type: 'charge', side, amount: me.charge - before });
 }
 
@@ -35,6 +39,9 @@ export function gainCharge(ctx: Ctx, side: SideId, school: School, n: number): v
 export function unitEntered(ctx: Ctx): void {
   for (const side of ['p', 'e'] as const) gainCharge(ctx, side, 'summoning', 1);
 }
+
+/** End of a Chrono mage's turn: the mana it left unspent becomes charge. */
+export const bankTime = (ctx: Ctx, side: SideId): void => gainCharge(ctx, side, 'chrono', ctx.s[side].mana);
 
 /** Points healed (by `side`, on its own mage or units) or damage prevented on its units: Holy charge. */
 export const holyGain = (ctx: Ctx, side: SideId, n: number): void => gainCharge(ctx, side, 'holy', n);

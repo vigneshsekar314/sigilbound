@@ -49,7 +49,7 @@ export function elementPower(state: DuelState, side: SideId, el: Element): numbe
 
 /** What the card's cost is paid in: mana, or (school cards) charge or life. */
 export function costKind(cardId: CardId): 'mana' | 'charge' | 'life' { return kindOf(cardId); }
-export { SCHOOL_NAME, CHARGE_MAX } from './school';
+export { SCHOOL_NAME, CHARGE_MAX, CHRONO_MAX, chargeMax } from './school';
 
 /** Ebb and flow (Tide cards): odd rounds flow, even rounds ebb. */
 export function tidePhase(state: DuelState): 'flow' | 'ebb' { return isFlow(state) ? 'flow' : 'ebb'; }

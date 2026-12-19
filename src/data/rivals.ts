@@ -148,6 +148,14 @@ export const CAMPAIGN_RIVALS: RivalDef[] = [
     ai: { skill: 0.97, weights: { face: 1, life: 1.1, board: 1.3, hand: 0.9 } },
     lines: { greet: ["A new voice for the choir. How lovely."], big: ["Sing!", "The sea takes back what it gives."], hurt: ["A sour note."], winning: ["Hush now. Listen to the water."], win: "Your voice joins ours. Forever.", lose: "The choir... falls quiet... at last." },
   },
+  {
+    id: "tessaly", name: "Tessaly Hourglass", short: "Tessaly", title: "Proctor of the Chrono Trial",
+    els: ["storm", "tide"], life: 38, rare: "w12", extraCards: { ch2: 2, ch3: 2, ch4: 2, ch5: 1 },
+    trait: "punctual", traitText: "Punctual: a Chrono mage. Every mana she leaves unspent comes back as charge.",
+    modifiers: {},
+    ai: { skill: 0.94, weights: { face: 1, life: 1, board: 1.1, hand: 1.1 } },
+    lines: { greet: ["You are early. Or I am late. Shall we find out?"], big: ["Right on time.", "Again, from the top."], hurt: ["A lost second. I'll get it back."], winning: ["Time is on my side. Literally."], win: "Try again. You have all the time in the world.", lose: "You pass. Time is yours to borrow now." },
+  },
 ];
 
 export function getRival(id: string): RivalDef {

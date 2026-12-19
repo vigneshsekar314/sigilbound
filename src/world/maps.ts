@@ -222,6 +222,8 @@ export const MAPS: Record<MapId, MapDef> = {
       { id: 'orla', name: 'Keeper Orla', glyph: 'K', x: 5, y: 3, facing: 'down', quest: 'bell', lines: [] },
       { id: 'fenn', name: 'Fenn the chandler', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'shoals',
         lines: ['Rope, salt, storm-glass. And a few charms the drowned folk leave on the tideline.'] },
+      { id: 'tessaly', name: 'Tessaly Hourglass', glyph: 'h', x: 3, y: 6, facing: 'up', encounter: 'shoals-trial-chrono', sight: 0,
+        lines: ['The trial stands open whenever you like. Time is patient.'] },
       { id: 'gull', name: 'Old Gull', glyph: 'g', x: 16, y: 6, facing: 'left',
         lines: ['Spirits come back once. Kill one twice and it stays down.', 'The Cantor blows your creatures off the field, then drowns whoever left their lanes empty. Keep your slots full.'] },
     ],

@@ -2,9 +2,9 @@
 // pure and return the mage unchanged when nothing should happen (a reward already claimed, a
 // failed purchase), so a caller can't double-grant or half-apply.
 import { CARDS, getCard } from '../data/catalog';
-import type { CardId, DuelResult } from '../engine/types';
+import type { CardId, DuelResult, School } from '../engine/types';
 import {
-  EQUIP_SLOTS, HOLLOWS_SHOP_CARDS, HOLLOWS_SHOP_RELICS, SHOALS_SHOP_CARDS, SHOALS_SHOP_RELICS, RELICS, VALE_SHOP_CARDS, VALE_SHOP_RELICS, duelPay, type EncounterReward, type RelicId, type ShopId, type ShopItem,
+  EQUIP_SLOTS, HOLLOWS_SHOP_CARDS, HOLLOWS_SHOP_RELICS, SCHOOL_CHANGE_COST, SCHOOL_TRIALS, SHOALS_SHOP_CARDS, SHOALS_SHOP_RELICS, RELICS, VALE_SHOP_CARDS, VALE_SHOP_RELICS, duelPay, type EncounterReward, type RelicId, type ShopId, type ShopItem,
 } from './data';
 import { addXp, encounter, goldPercentOf, type Mage } from './mage';
 
@@ -109,6 +109,25 @@ export function buy(mage: Mage, itemId: string, shop: ShopItem[] = valeShop()): 
   if (mage.gold < item.price) return { ok: false, mage, error: 'Not enough gold.' };
   const next = grant({ ...mage, gold: mage.gold - item.price }, item.card ? { cards: [item.card] } : { relics: item.relic ? [item.relic] : [] });
   return { ok: true, mage: next.mage };
+}
+
+/** Can this mage change to `school` now? (A reason when not.) */
+export function schoolChangeBlock(mage: Mage, school: School): string | null {
+  const trial = SCHOOL_TRIALS[school];
+  if (!trial || !mage.cleared.includes(trial)) return 'Pass that school\'s trial first.';
+  if (mage.school === school) return 'You already follow that school.';
+  if (mage.schoolChanged) return 'You have already changed school once.';
+  if (mage.gold < SCHOOL_CHANGE_COST) return 'Not enough gold.';
+  return null;
+}
+
+/** Changes the mage's school (once, after its trial, for gold). Other schools' cards leave every deck. */
+export function changeSchool(mage: Mage, school: School): BuyResult {
+  const block = schoolChangeBlock(mage, school);
+  if (block) return { ok: false, mage, error: block };
+  const keep = (cards: Record<string, number>) => Object.fromEntries(Object.entries(cards).filter(([id]) => !CARDS[id]?.school || CARDS[id]!.school === school));
+  const decks = { ...mage.decks, slots: mage.decks.slots.map(d => (d ? { ...d, cards: keep(d.cards) } : d)) };
+  return { ok: true, mage: { ...mage, school, schoolChanged: true, gold: mage.gold - SCHOOL_CHANGE_COST, decks } };
 }
 
 /** Puts an owned relic in an equip slot (moving it if it was in the other one), or empties the slot with null. */

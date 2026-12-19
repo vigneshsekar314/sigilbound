@@ -371,6 +371,28 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
   - The Cantor without her script at 44 life: 2/40. With the script: 5/40 at 32 life, 7/40 at 28 life (shipped, in line with Morrow and the Forgemother).
 - **Still small:** the region is sized like region 2 (4 encounters, 1 quest), not the 10–12 duels the pacing plan calls for. Mini-bosses, side quests and optional duels per region are still to build.
 
+### Cycle 9 progress: the Chrono school and its trial (implemented)
+
+- **Chrono** (the fourth school):
+  - **Resource:** mana left unspent at the end of the mage's turn becomes charge, capped at **6** (`CHRONO_MAX`), lower than the other schools' 10 because the charge is free. Chrono cards cost charge.
+  - **Cards:**
+    - Rewind (1): restores a unit to full life and clears Poison, Scorch, Freeze and Slow.
+    - Borrowed Time (2): +2 mana this turn.
+    - Glimpse Ahead (2): draw 2.
+    - Stasis (3): Freeze and Slow an enemy unit.
+    - Moment Unbound (5): your units strike now, even those summoned this turn.
+  - **The trade-off:** Chrono rewards ending turns with mana unspent, which competes with tempo.
+- **The trial:** Tessaly Hourglass, an optional rival standing in Saltmere (region 3).
+  - **Opens:** with the region; it never blocks the main path.
+  - **Her deck:** a Chrono mage herself. In AI playtests she casts about 1.7 Chrono cards a duel and fills her charge to 6.
+  - **First win:** teaches Rewind, Borrowed Time and Glimpse Ahead. Saltmere then sells Stasis and Moment Unbound, to Chrono mages only.
+  - **Difficulty:** a starter-deck mage wins 14/40 in AI playtests.
+- **Changing school:** after passing a school's trial (`SCHOOL_TRIALS`), the mage may change to that school **once**, for **150 gold**.
+  - The hub offers it with a two-click confirm, since it can't be undone.
+  - The old school's cards leave every deck. They stay learned but can't be bought or used until another change, and a further change isn't allowed.
+  - Mage creation still offers only Summoning, Shadow and Holy. Chrono and Artifice are earned.
+- **Still to come:** the Artifice trial (region 4), and trials for the three launch schools (optional, paying a school relic).
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.

@@ -185,7 +185,7 @@ A mage picks **one** school. School cards don't just use shared mana. Each schoo
 | Summoning | **Charge** +1 whenever any unit enters play. School cards cost charge only. | Conjured tokens, copying units |
 | Shadow | **Pay life instead of mana.** No charge meter. | Curses, sacrifice, life-drain, raising the dead |
 | Holy | **Charge** +1 for each point you heal or each hit you prevent; cards cost charge. (A free, conditional version was dropped: free cards can chain into one huge turn.) | Shields, resurrection |
-| Chrono | **Banked mana**: unspent mana at the end of the turn becomes charge (up to 5). | Delayed spells, rewind a unit, a very costly extra turn |
+| Chrono | **Banked mana**: unspent mana at the end of the turn becomes charge (up to 6; built in Cycle 9). | Delayed spells, rewind a unit, a very costly extra turn |
 | Artifice | **Build over turns**: cards enter as blueprints and complete after N turns. Spending mana speeds them up. | Constructs that upgrade, trinkets with charges |
 
 **First set [decided]: Summoning, Shadow, Holy.** Chrono and Artifice unlock later in the campaign.
@@ -261,7 +261,7 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 8 | 6 slots and strike patterns | §2.1 | ⬜ |
 | 9 | Mage creation and leveling | §3 — first slice done (Cycle 6) | 🔨 |
 | 10 | Spell learning / shop / rewards | §3 — grant and purchase rules done (Cycle 6) | 🔨 |
-| 11 | Specialised schools | §2.5 — Summoning, Shadow, Holy done (Cycle 5); Chrono, Artifice later | 🔨 |
+| 11 | Specialised schools | §2.5 — Summoning, Shadow, Holy (Cycle 5); Chrono via its trial (Cycle 9); Artifice later | 🔨 |
 | 12 | 2D overworld: tile maps, movement, regions | §3b — Phaser region 1 (Cycle 7) | 🔨 |
 | 13 | Hotseat 2-player | Two players on one screen (Cycle 10) | ✅ |
 | 14 | Card library / bestiary | All cards seen, including locked ones (Cycle 10) | ✅ |

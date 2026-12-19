@@ -15,7 +15,7 @@ export type Keyword =
 /** Creature species (ROADMAP §2.4b). Units without one are unaligned and fit any deck. */
 export type Species = 'dwarf' | 'elf' | 'orc' | 'beast' | 'tidefolk' | 'ogre' | 'spirit';
 /** Specialised schools (ROADMAP §2.5). A mage has at most one; its school cards use the school's resource. */
-export type School = 'summoning' | 'shadow' | 'holy';
+export type School = 'summoning' | 'shadow' | 'holy' | 'chrono';
 export type CardType = 'unit' | 'spell';
 export type Rarity = 'core' | 'extra' | 'rare' | 'token';   // tokens are only made by effects, never in decks
 export type CardId = string;

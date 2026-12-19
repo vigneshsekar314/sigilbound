@@ -5,9 +5,9 @@ import { useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../../data/elements';
 import { getRival } from '../../data/rivals';
-import { ENCOUNTERS, EQUIP_SLOTS, PERKS, PORTRAITS, REGIONS, RELICS, type RelicId, type ShopItem } from '../../campaign/data';
+import { ENCOUNTERS, EQUIP_SLOTS, PERKS, PORTRAITS, REGIONS, SCHOOL_CHANGE_COST, SCHOOL_TRIALS, RELICS, type RelicId, type ShopItem } from '../../campaign/data';
 import { deckBudgetOf, isUnlocked, xpToNext, NAME_MAX, type Mage, type NewMage } from '../../campaign/mage';
-import { buy, equip, shopFor, type GrantReport } from '../../campaign/rewards';
+import { buy, changeSchool, equip, schoolChangeBlock, shopFor, type GrantReport } from '../../campaign/rewards';
 import type { DeckValidation } from '../../decks';
 import { SCHOOL_NAME, type Element, type School } from '../../engine';
 import ladder from '../ladder/Ladder.module.css';
@@ -110,6 +110,8 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
 
       {report && <p className={styles.notice} role="status"><strong>{report.title}</strong> {describeReport(report.report)}</p>}
 
+      <SchoolChange mage={mage} onChange={onChange} />
+
       {offer && (
         <section className={ladder.encounter} aria-labelledby="perk-title">
           <h2 id="perk-title">Level {mage.level - mage.offers.length + 1}: choose a perk</h2>
@@ -186,6 +188,40 @@ interface MarketProps {
   shop?: ShopItem[];
   /** Shown as a dialog (the overworld): a Leave button in the header, and the list fills the dialog. */
   onClose?: () => void;
+}
+
+/** After a school trial: change to that school, once, for gold (two clicks, since it can't be undone). */
+function SchoolChange({ mage, onChange }: { mage: Mage; onChange: (mage: Mage) => void }) {
+  const [confirm, setConfirm] = useState<School | null>(null);
+  const open = (Object.entries(SCHOOL_TRIALS) as [School, string][])
+    .filter(([sc, trial]) => mage.cleared.includes(trial) && mage.school !== sc && !mage.schoolChanged);
+  if (!open.length) return null;
+  return (
+    <section className={ladder.encounter} aria-label="School trials">
+      {open.map(([sc]) => {
+        const block = schoolChangeBlock(mage, sc);
+        return (
+          <p key={sc}>
+            You passed the {SCHOOL_NAME[sc]} trial. Become a {SCHOOL_NAME[sc]} mage for {SCHOOL_CHANGE_COST} gold?
+            {' '}You can only change school once{mage.school ? `, and your ${SCHOOL_NAME[mage.school]} cards leave your decks` : ''}.{' '}
+            {confirm === sc ? (
+              <>
+                <button type="button" className={`${ladder.button} ${ladder.primary}`}
+                  onClick={() => { const r = changeSchool(mage, sc); if (r.ok) onChange(r.mage); setConfirm(null); }}>
+                  Yes, become {SCHOOL_NAME[sc]}
+                </button>{' '}
+                <button type="button" className={ladder.button} onClick={() => setConfirm(null)}>Not now</button>
+              </>
+            ) : (
+              <button type="button" className={ladder.button} disabled={!!block} title={block ?? undefined} onClick={() => setConfirm(sc)}>
+                {block ?? `Become ${SCHOOL_NAME[sc]} (${SCHOOL_CHANGE_COST} g)`}
+              </button>
+            )}
+          </p>
+        );
+      })}
+    </section>
+  );
 }
 
 export function MarketPanel({ mage, onChange, title = 'Market', shop: items, onClose }: MarketProps) {

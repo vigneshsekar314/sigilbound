@@ -4,6 +4,7 @@ import { someoneDead, strikePhase } from './combat';
 import { effectOf, resolveDeaths } from './effects';
 import { holyGain } from './school';
 import { announce, castIntent, checkPhase } from './boss';
+import { bankTime } from './school';
 import { leyTick } from './terrain';
 import { drawCards, healMage, healUnit, tickStatuses } from './primitives';
 import { emit, foe, logLine, shuffleInPlace, verb, who, withSource, type Ctx } from './state';
@@ -70,6 +71,7 @@ export function endTurn(ctx: Ctx, side: SideId): void {
     return;
   }
   announce(ctx, side);
+  bankTime(ctx, side);
   for (const u of ctx.s[side].slots) if (u) u.sick = false;
   startTurn(ctx, foe(side));
   checkEnd(ctx);
