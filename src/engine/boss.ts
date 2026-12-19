@@ -46,6 +46,14 @@ export const BOSSES: Record<string, BossDef> = {
       { atOrBelow: 0.5, line: 'Enough! I will eat your little army whole.', rotation: ['devour', 'emberRain'], every: 1 },
     ],
   },
+  archon: {
+    id: 'archon',
+    phases: [
+      { atOrBelow: 1, line: 'EVERY SIGIL YOU LIT FEEDS ME. COME, SPARK.', rotation: ['tidalCrash', 'emberRain'], every: 2 },
+      { atOrBelow: 0.66, line: 'I HAVE TASTED THE TIDE AND THE FORGE. TASTE THEM BACK.', rotation: ['squall', 'devour', 'emberRain'], every: 1 },
+      { atOrBelow: 0.33, line: 'THE HOLLOW OPENS. ALL THINGS RETURN.', rotation: ['drown', 'rally', 'stormbreath', 'entangle'], every: 1 },
+    ],
+  },
   vharra: {
     id: 'vharra',
     phases: [

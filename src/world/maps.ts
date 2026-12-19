@@ -7,8 +7,9 @@ import type { CardId } from '../engine/types';
 
 export type MapId =
   | 'town' | 'route' | 'grotto' | 'kettleby' | 'ashpass' | 'rimeforge' | 'saltmere' | 'strand' | 'choir'
-  | 'mossford' | 'thornway' | 'heartgrove' | 'highaerie' | 'thunderstep' | 'eyrie';
-export type QuestId = 'dimmed' | 'forge' | 'bell' | 'heart' | 'thunder';
+  | 'mossford' | 'thornway' | 'heartgrove' | 'highaerie' | 'thunderstep' | 'eyrie'
+  | 'lastlight' | 'ascent' | 'sanctum';
+export type QuestId = 'dimmed' | 'forge' | 'bell' | 'heart' | 'thunder' | 'last';
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
 export interface Exit { x: number; y: number; to: MapId; tx: number; ty: number; facing: Facing }
@@ -361,13 +362,15 @@ export const MAPS: Record<MapId, MapDef> = {
       '#...,,,,,,,,,,,....#',
       '<,,,,..........,,,,>',
       '#............*.....#',
-      '##................##',
-      '####################',
+      '##........=.......##',
+      '##########v#########',
     ],
     exits: [
       { x: 0, y: 5, to: 'mossford', tx: 10, ty: 7, facing: 'up' },
       { x: 19, y: 5, to: 'thunderstep', tx: 1, ty: 4, facing: 'right' },
+      { x: 10, y: 8, to: 'lastlight', tx: 1, ty: 5, facing: 'right' },
     ],
+    gate: { flag: 'thunder:done', closed: 'Storm-cloud walls the north road. Ardra says it will lift once the thunderstone is home.' },
     npcs: [
       { id: 'ardra', name: 'Skywarden Ardra', glyph: 'A', x: 5, y: 3, facing: 'down', quest: 'thunder', lines: [] },
       { id: 'tobin', name: 'Tobin the roostmaster', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'stormcrown',
@@ -421,6 +424,76 @@ export const MAPS: Record<MapId, MapDef> = {
         clearedAt: { x: 12, y: 2 }, lines: ['Take the stone. The sky will remember you.'] },
     ],
   },
+  lastlight: {
+    id: 'lastlight', name: 'Lastlight', region: 'hollow',
+    rows: [
+      '####################',
+      '##..HHH.....HHH...##',
+      '#...HHH.....HHH....#',
+      '#..................#',
+      '#...,,,,,,,,,,,....#',
+      '<,,,,..........,,,,>',
+      '#............*.....#',
+      '##................##',
+      '####################',
+    ],
+    exits: [
+      { x: 0, y: 5, to: 'highaerie', tx: 10, ty: 7, facing: 'up' },
+      { x: 19, y: 5, to: 'ascent', tx: 1, ty: 4, facing: 'right' },
+    ],
+    npcs: [
+      { id: 'hesk2', name: 'Elder Hesk', glyph: 'E', x: 5, y: 3, facing: 'down', quest: 'last', lines: [] },
+      { id: 'quartermaster', name: 'Dara the quartermaster', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'hollow',
+        lines: ['Everything the five regions could spare. Use it well; there is no second trip.'] },
+      { id: 'scout', name: 'Rook', glyph: 'r', x: 16, y: 6, facing: 'left',
+        lines: ['Three knights hold the Ascent, one for each seal. Each fights with something the Archon stole from a region you saved.', 'The Archon remembers every boss you beat. Expect their spells, all of them, faster as it weakens.'] },
+    ],
+  },
+  ascent: {
+    id: 'ascent', name: 'The Hollow Ascent', region: 'hollow',
+    rows: [
+      '##########################',
+      '#####....#######....######',
+      '####......#####......#####',
+      '###........###........#..#',
+      '<,,,,,,,,,,,,,,,,,,,,,,,=>',
+      '###........###........#..#',
+      '####......#####......#####',
+      '#####....#######....######',
+      '##########################',
+    ],
+    exits: [
+      { x: 0, y: 4, to: 'lastlight', tx: 18, ty: 5, facing: 'left' },
+      { x: 25, y: 4, to: 'sanctum', tx: 1, ty: 3, facing: 'right' },
+    ],
+    gate: { encounter: 'hollow-thorns', closed: 'The last seal holds the sanctum door. The Knight of Thorns guards it.' },
+    npcs: [
+      { id: 'knight_flame', name: 'The Knight of Cinders', glyph: 'C', x: 5, y: 2, facing: 'down', encounter: 'hollow-cinders', sight: 4,
+        lines: ['The first seal is broken. Again, if you wish.'] },
+      { id: 'knight_tide', name: 'The Knight of Drowned Bells', glyph: 'B', x: 16, y: 6, facing: 'up', encounter: 'hollow-bells', sight: 4,
+        lines: ['The second seal is broken. The water still remembers you.'] },
+      { id: 'knight_root', name: 'The Knight of Thorns', glyph: 'K', x: 23, y: 4, facing: 'left', encounter: 'hollow-thorns', sight: 0,
+        clearedAt: { x: 23, y: 3 }, lines: ['The door is open. End it.'] },
+    ],
+  },
+  sanctum: {
+    id: 'sanctum', name: 'The Archon\'s Sanctum', region: 'hollow',
+    rows: [
+      '################',
+      '#*............*#',
+      '#..########....#',
+      '<,,,,,,,,,,,,..#',
+      '#..########....#',
+      '#*............*#',
+      '################',
+    ],
+    exits: [{ x: 0, y: 3, to: 'ascent', tx: 24, ty: 4, facing: 'left' }],
+    chest: { x: 14, y: 3, flag: 'sigilcore', text: 'Where the Archon stood: the sigil core, the heart every regional sigil drew from, glowing again.' },
+    npcs: [
+      { id: 'archon', name: 'The Hollow Archon', glyph: 'A', x: 12, y: 3, facing: 'left', encounter: 'hollow-archon', sight: 4,
+        clearedAt: { x: 12, y: 1 }, lines: ['...THE SEAL... HOLDS.'] },
+    ],
+  },
 };
 
 export const START = { map: 'town' as MapId, x: 9, y: 6, facing: 'down' as Facing };
@@ -431,6 +504,7 @@ export const RESPAWNS: Record<RegionId, { map: MapId; x: number; y: number; faci
   shoals: { map: 'saltmere', x: 5, y: 4, facing: 'down' },
   greenmarrow: { map: 'mossford', x: 5, y: 4, facing: 'down' },
   stormcrown: { map: 'highaerie', x: 5, y: 4, facing: 'down' },
+  hollow: { map: 'lastlight', x: 5, y: 4, facing: 'down' },
 };
 export const RESPAWN = RESPAWNS.vale;
 
@@ -508,21 +582,37 @@ export const QUESTS: Record<QuestId, QuestDef> = {
     lines: {
       offer: ['You walked up here? Most come by drake.', 'Our thunderstone keeps the storms off Highaerie. Vharra the Tempest took it to her eyrie to warm her eggs.', 'Climb the Thunderstep, get past Zephra\'s ward, and bring the stone back.'],
       hint: ['The thunderstone is in the Stormcrown Eyrie, past Zephra\'s ward at the top of the Thunderstep.'],
-      handIn: ['Feel it hum! Set it on the stone... there.', 'Clear skies over Highaerie at last. Take these, from all the roosts.', 'Five sigils lit. And look north, past the clouds: the Hollow is awake. Whatever drains the sigils waits there.'],
+      handIn: ['Feel it hum! Set it on the stone... there.', 'Clear skies over Highaerie at last. Take these, from all the roosts.', 'Five sigils lit. And look north, past the clouds: the Hollow is awake. The north road is open; your old elder waits at the Lastlight camp.'],
       thanks: ['Not a cloud in the sky. Highaerie thanks you.'],
     },
     log: {
       todo: 'Speak with Skywarden Ardra in Highaerie.',
       accepted: 'The Silent Thunder: take the thunderstone from the Stormcrown Eyrie, past Zephra\'s ward.',
       item: 'The Silent Thunder: bring the thunderstone back to Skywarden Ardra in Highaerie.',
-      done: 'The Silent Thunder: complete. Five sigils are lit.',
+      done: 'The Silent Thunder: complete. The north road to the Hollow is open.',
+    },
+  },
+  last: {
+    id: 'last', name: 'The Last Sigil', flags: { accepted: 'last:accepted', item: 'sigilcore', done: 'last:done' },
+    reward: { gold: 300, cards: ['e19', 'w12'], relics: [] },
+    lines: {
+      offer: ['There you are. I walked all the way from Emberford to see this through.', 'Every sigil you lit, the Archon drinks from the heart of them all: the sigil core, deep in its sanctum.', 'Break the three seals on the Ascent, face the Archon, and bring the core home. Then the vale stays warm for good.'],
+      hint: ['The sigil core lies in the Archon\'s Sanctum, beyond the three seals of the Hollow Ascent.'],
+      handIn: ['The core... set it here, by the camp stone.', 'Can you feel it? Emberford, Kettleby, Saltmere, Mossford, Highaerie: every sigil blazing at once.', 'You did it, mage. The Hollow is sealed, and the six elements are free. Whatever comes next, the realm owes you its light.'],
+      thanks: ['Rest a while, mage. You have earned it. The rivals of the realm will still want their rematches.'],
+    },
+    log: {
+      todo: 'Speak with Elder Hesk at the Lastlight camp.',
+      accepted: 'The Last Sigil: break the three seals and take the sigil core from the Archon\'s Sanctum.',
+      item: 'The Last Sigil: bring the sigil core back to Elder Hesk at Lastlight.',
+      done: 'The Last Sigil: complete. Every sigil is lit, and the Hollow is sealed.',
     },
   },
 };
 
 /** Each region's main quest (its quest log line and the sigil stone it lights). */
-export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell', greenmarrow: 'heart', stormcrown: 'thunder' };
+export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell', greenmarrow: 'heart', stormcrown: 'thunder', hollow: 'last' };
 export const STONE_NAME: Record<RegionId, string> = {
   vale: 'Sigil stone', hollows: 'Kettleby hearthstone', shoals: 'Saltmere sigil stone', greenmarrow: 'Mossford sigil stone',
-  stormcrown: 'Highaerie sigil stone',
+  stormcrown: 'Highaerie sigil stone', hollow: 'Lastlight camp stone',
 };

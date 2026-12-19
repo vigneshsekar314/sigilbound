@@ -212,6 +212,30 @@ export const CAMPAIGN_RIVALS: RivalDef[] = [
     ai: { skill: 0.98, weights: { face: 1.2, life: 1, board: 1.3, hand: 0.9 } },
     lines: { greet: ["A spark climbs to meet the storm. How brave. How brief."], big: ["Burn!", "The sky is mine."], hurt: ["You'll pay in scales for that."], winning: ["Even mountains fall in my wind."], win: "The wind takes you now.", lose: "The storm... passes... the sky is yours." },
   },
+  {
+    id: "knight_flame", name: "The Knight of Cinders", short: "Cinders", title: "First of the Hollow Knights",
+    els: ["ember", "frost"], life: 44, rare: "x_forgeheart", extraCards: { og1: 1, og2: 2, og3: 1 },
+    trait: "hollowed", traitText: "Hollowed: a Hollow Knight, armed with what the Archon stole.",
+    modifiers: {},
+    ai: { skill: 1, weights: { face: 1.2, life: 1, board: 1.3, hand: 0.8 } },
+    lines: { greet: ["The forge you rekindled. I remember its heat."], big: ["Burn and grow.", "Feed the Hollow."], hurt: ["Ash does not bleed."], winning: ["Your spark gutters."], win: "Ash to ash.", lose: "The first seal... breaks..." },
+  },
+  {
+    id: "knight_tide", name: "The Knight of Drowned Bells", short: "Bells", title: "Second of the Hollow Knights",
+    els: ["tide", "storm"], life: 44, rare: "x_tidewraith", extraCards: { sp1: 2, sp2: 2, sp4: 1 },
+    trait: "hollowed", traitText: "Hollowed: a Hollow Knight, armed with what the Archon stole.",
+    modifiers: {},
+    ai: { skill: 1, weights: { face: 1, life: 1.1, board: 1.3, hand: 1 } },
+    lines: { greet: ["The bell you rang. I heard it from the Hollow."], big: ["Again, and again.", "Nothing stays drowned."], hurt: ["An echo. Only an echo."], winning: ["Listen to the water rise."], win: "Sink.", lose: "The second seal... breaks..." },
+  },
+  {
+    id: "knight_root", name: "The Knight of Thorns", short: "Thorns", title: "Last of the Hollow Knights",
+    els: ["stone", "gale"], life: 44, rare: "x_heartwood", extraCards: { vd1: 2, vd2: 2, dr1: 2, dr3: 1 },
+    trait: "hollowed", traitText: "Hollowed: its units enter with +1 life.",
+    modifiers: { unitBonusHp: 1 },
+    ai: { skill: 1, weights: { face: 1, life: 1.2, board: 1.4, hand: 0.9 } },
+    lines: { greet: ["Root and wing. The last door. Turn back."], big: ["Grow. Fly. Crush.", "The Hollow is patient."], hurt: ["Bark and scale."], winning: ["You will root here."], win: "Stay. Forever.", lose: "The last seal... is yours... go." },
+  },
 ];
 
 export function getRival(id: string): RivalDef {

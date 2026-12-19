@@ -102,13 +102,17 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
           </div>
         </div>
         <div className={ladder.actions}>
-          <button type="button" className={`${ladder.button} ${ladder.primary}`} onClick={onExplore}>Explore the vale</button>
+          <button type="button" className={`${ladder.button} ${ladder.primary}`} onClick={onExplore}>Explore the realm</button>
           <button type="button" className={ladder.button} onClick={onRetire}>Retire mage</button>
           <button type="button" className={ladder.button} onClick={onClose}>Back to rivals</button>
         </div>
       </header>
 
       {report && <p className={styles.notice} role="status"><strong>{report.title}</strong> {describeReport(report.report)}</p>}
+
+      {ENCOUNTERS.some(e => e.final && mage.cleared.includes(e.id)) && (
+        <p className={styles.notice} role="note"><strong>The Hollow is sealed.</strong> {mage.name} has finished the main story. Every rival still wants a rematch, and the trials and shops stay open.</p>
+      )}
 
       <SchoolChange mage={mage} onChange={onChange} />
 

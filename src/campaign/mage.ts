@@ -126,7 +126,7 @@ export function campaignSetup(mage: Mage, encounterId: string, seed: number): Du
     context: `campaign:${encounterId}`,
     seed,
     player: { name: mage.name, deck: expandDeck(deck?.cards ?? {}), life: mageLife(mage), modifiers: mageModifiers(mage) },
-    rival: { id: rival.id, name: rival.name, short: rival.short, deck: rivalDeck(rival), life: e.rivalLife ?? rival.life, modifiers: rival.modifiers, ai: rival.ai },
+    rival: { id: rival.id, name: rival.name, short: rival.short, deck: rivalDeck(rival), life: e.rivalLife ?? rival.life, modifiers: e.rivalModifiers ?? rival.modifiers, ai: rival.ai },
   };
   if (mage.school) setup.player.school = mage.school;
   if (e.terrain) setup.terrain = [...e.terrain];

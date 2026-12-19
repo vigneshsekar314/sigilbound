@@ -463,6 +463,40 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
   - **Changes:** Kestrel now has 46 life, +1 life on her units and AI skill 1. Zephra and Vharra gained +1 max mana and +1 life on their units, and Zephra 46 life.
   - **Result:** Kestrel 17/40, Vesper 13/40, Zephra 14/40, Vharra 9/40 at 34 life (shipped).
 
+### Cycle 9 progress: region 6, the Hollow and the finale (implemented)
+
+- **Region transition:** Highaerie's north road (`=` gate, flag `thunder:done`) leads to **the Hollow** (all six elements). Its maps:
+  - **Lastlight**, the camp: Elder Hesk returns from Emberford to give the last quest, Dara the quartermaster runs the shop, Rook gives hints.
+  - **The Hollow Ascent:** the Thunderstep's layout, so the same sight coverage.
+  - **The Archon's Sanctum:** the Archon guards the sigil core.
+- **The three Hollow Knights** (tier 6, 44 life each), each armed with something the Archon stole from a saved region:
+  - The Knight of Cinders: Ember/Frost Ogres, on slag terrain.
+  - The Knight of Drowned Bells: Tide/Storm Spirits, on tidal terrain.
+  - The Knight of Thorns: Stone/Gale, Verdant and Drakes, +1 life on its units. It guards the sanctum door.
+- **The Hollow Archon** (final encounter, `EncounterDef.final`, 38 life). The ladder Archon is reused, but the new `EncounterDef.rivalModifiers` override drops its extra draw for the campaign fight. The extra draw made it unwinnable alongside a boss script: 0/40.
+  - **Phases:** three. Each echoes the earlier bosses' spells and runs faster as it weakens:
+    - Phase 1: Tidal Crash and Ember Rain every other turn.
+    - Phase 2, at ≤ 66%: Squall, Devour and Ember Rain every turn.
+    - Phase 3, at ≤ 33%: Drown, Rally, Stormbreath and Entangle every turn.
+  - **First win:** pays Oblivion and the **Archon's Seal** (+1 max mana and +3 life).
+- **The Last Sigil quest:** take the sigil core from the sanctum back to Hesk. The hand-in is the ending: every sigil lit, the Hollow sealed. Afterwards the hub shows "The Hollow is sealed" and the mage keeps playing (rematches, trials, shops). "Explore the vale" is now "Explore the realm".
+- **Shop and relics:** Lastlight sells the best of every element, the late-species staples after the first seal, and the Hollow Lens (+1 draw a turn, 400 gold).
+- **Tuning** (AI vs AI, starter decks with no levels, perks or relics, 40 seeds):
+  - Cinders 7/40, Bells 5/40, Thorns 11/40, the Archon 9/40.
+  - The first draft (+1 max mana and +1 life on the knights, Archon with its extra draw) gave 1–9/40 and 0/40.
+  - A real mage arrives with perks, relics and a built-up collection, so human odds should be better than these numbers.
+
+**The main campaign is now playable end to end:**
+
+- **Content:** six regions; 24 main encounters plus 2 optional trials; six bosses (the last with three phases); six main quests; six shops.
+- **Collection:** all nine species and all five schools.
+
+**Still open for Cycle 9:**
+
+- **Region size:** regions are smaller than the pacing plan's 10–12 duels each.
+- **Not built yet:** bounties, optional encounters, the seasonal league, the Archon tower, New Game+, AI difficulty tiers, handicaps, and trials for the three launch schools.
+- **Not measured:** human playtime and win rates.
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.

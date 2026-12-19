@@ -29,7 +29,7 @@ export const PERKS: PerkDef[] = [
 ];
 
 export type RelicId =
-  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern' | 'rootCharm' | 'mossCharm' | 'stormFeather' | 'windChime';
+  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern' | 'rootCharm' | 'mossCharm' | 'stormFeather' | 'windChime' | 'archonSeal' | 'hollowLens';
 
 export interface RelicDef { id: RelicId; name: string; text: string; bonus: Bonus }
 
@@ -48,6 +48,8 @@ export const RELICS: RelicDef[] = [
   { id: 'mossCharm', name: 'Moss Charm', text: '+5 starting life.', bonus: { life: 5 } },
   { id: 'stormFeather', name: 'Storm Feather', text: 'Start each duel with 1 Gale and 1 Storm attunement.', bonus: { modifiers: { startingAttune: { gale: 1, storm: 1 } } } },
   { id: 'windChime', name: 'Wind Chime', text: 'Start each duel with 2 extra cards.', bonus: { modifiers: { extraStartingCards: 2 } } },
+  { id: 'archonSeal', name: 'Archon\'s Seal', text: 'Start each duel with +1 max mana and +3 life.', bonus: { life: 3, modifiers: { startingMaxMana: 1 } } },
+  { id: 'hollowLens', name: 'Hollow Lens', text: 'Draw an extra card each turn.', bonus: { modifiers: { extraDrawsPerTurn: 1 } } },
 ];
 
 /** Six sigils to pick a portrait from (drawn as text, no image assets). */
@@ -59,7 +61,7 @@ export const EQUIP_SLOTS = 2;
 
 export interface EncounterReward { xp: number; gold: number; cards?: CardId[]; relics?: RelicId[] }
 
-export type RegionId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow' | 'stormcrown';
+export type RegionId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow' | 'stormcrown' | 'hollow';
 export interface RegionDef { id: RegionId; name: string; blurb: string; /** Encounter cleared to open it. */ requires?: string }
 
 export const REGIONS: RegionDef[] = [
@@ -68,6 +70,7 @@ export const REGIONS: RegionDef[] = [
   { id: 'shoals', name: 'The Mistral Shoals', blurb: 'Tide, Gale and Storm: a haunted coast where the dead keep singing.', requires: 'hollows-forgemother' },
   { id: 'greenmarrow', name: 'The Greenmarrow', blurb: 'Stone and Tide: an old forest that grows back as fast as it falls.', requires: 'shoals-cantor' },
   { id: 'stormcrown', name: 'The Stormcrown Eyries', blurb: 'Gale and Storm: cliffs where the Drakes nest above the clouds.', requires: 'green-rootking' },
+  { id: 'hollow', name: 'The Hollow', blurb: 'All six elements: the sealed place where the Archon drinks the sigils dry.', requires: 'storm-vharra' },
 ];
 
 export interface EncounterDef {
@@ -81,12 +84,16 @@ export interface EncounterDef {
   bossScript?: string;
   /** The rival's life in this encounter, if not the rival catalog's (a boss trades life for its script). */
   rivalLife?: number;
+  /** The rival's modifiers in this encounter, replacing the catalog's (e.g. a boss trades a trait for its script). */
+  rivalModifiers?: SideModifiers;
   /** Slot terrain for this encounter's duel (one entry per slot). */
   terrain?: (Terrain | null)[];
   /** Granted once, the first time it is won (scrolls teach the cards). */
   firstWin: EncounterReward;
   /** Encounter that must be cleared first. */
   requires?: string;
+  /** The campaign's last encounter: winning it finishes the main story. */
+  final?: boolean;
 }
 
 /** Encounters, region by region, each opened by the one before. */
@@ -143,6 +150,17 @@ export const ENCOUNTERS: EncounterDef[] = [
     bossScript: 'vharra', rivalLife: 34, requires: 'storm-zephra',
     terrain: ['ley', null, null, null, null, 'ley'],
     firstWin: { xp: 120, gold: 180, cards: ['x_stormheart', 'dr4'], relics: ['stormFeather'] } },
+  // Region 6: the Hollow. Three Hollow Knights, then the Archon (the final encounter).
+  { id: 'hollow-cinders', region: 'hollow', rivalId: 'knight_flame', title: 'The first seal: the Knight of Cinders', tier: 6, requires: 'storm-vharra',
+    terrain: ['ruins', null, 'bog', 'bog', null, 'ruins'], firstWin: { xp: 0, gold: 60, cards: ['og3'] } },
+  { id: 'hollow-bells', region: 'hollow', rivalId: 'knight_tide', title: 'The second seal: the Knight of Drowned Bells', tier: 6, requires: 'hollow-cinders',
+    terrain: ['bog', 'ley', null, null, 'ley', 'bog'], firstWin: { xp: 0, gold: 60, cards: ['sp3'] } },
+  { id: 'hollow-thorns', region: 'hollow', rivalId: 'knight_root', title: 'The last seal: the Knight of Thorns', tier: 6, requires: 'hollow-bells',
+    terrain: ['ley', 'ruins', null, null, 'ruins', 'ley'], firstWin: { xp: 0, gold: 60, cards: ['vd4', 'dr4'] } },
+  { id: 'hollow-archon', region: 'hollow', rivalId: 'archon', title: 'Final: the Hollow Archon', tier: 7, boss: true, final: true,
+    bossScript: 'archon', rivalLife: 38, rivalModifiers: {}, requires: 'hollow-thorns',
+    terrain: ['ley', null, 'ruins', 'ruins', null, 'ley'],
+    firstWin: { xp: 200, gold: 300, cards: ['x_oblivion'], relics: ['archonSeal'] } },
 ];
 
 /** School trials: winning one lets the mage change to that school, once, for gold. */
@@ -209,7 +227,16 @@ export const STORM_SHOP_RELICS: { relic: RelicId; price: number; requires?: stri
   { relic: 'windChime', price: 280, requires: 'storm-vesper' },
   { relic: 'mossCharm', price: 220 },
 ];
-export type ShopId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow' | 'stormcrown';
+/** Lastlight camp's quartermaster (region 6): the best of every element, and the last relics. */
+export const HOLLOW_SHOP_CARDS: { card: CardId; requires?: string }[] = [
+  ...['e14', 'e15', 'e16', 't11', 'g10', 's11', 'f9', 'f10', 'w10', 'w11', 'or4', 'tf4', 'bs4', 'el3', 'dw3'].map(card => ({ card })),
+  ...['og2', 'sp2', 'vd2', 'dr2'].map(card => ({ card, requires: 'hollow-cinders' })),
+];
+export const HOLLOW_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
+  { relic: 'hollowLens', price: 400, requires: 'hollow-bells' },
+  { relic: 'windChime', price: 280 },
+];
+export type ShopId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow' | 'stormcrown' | 'hollow';
 
 export const VALE_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'ringOfVigor', price: 120 },
