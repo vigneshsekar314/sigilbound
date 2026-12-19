@@ -5,8 +5,10 @@
 import type { RegionId, ShopId, RelicId } from '../campaign/data';
 import type { CardId } from '../engine/types';
 
-export type MapId = 'town' | 'route' | 'grotto' | 'kettleby' | 'ashpass' | 'rimeforge' | 'saltmere' | 'strand' | 'choir';
-export type QuestId = 'dimmed' | 'forge' | 'bell';
+export type MapId =
+  | 'town' | 'route' | 'grotto' | 'kettleby' | 'ashpass' | 'rimeforge' | 'saltmere' | 'strand' | 'choir'
+  | 'mossford' | 'thornway' | 'heartgrove';
+export type QuestId = 'dimmed' | 'forge' | 'bell' | 'heart';
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
 export interface Exit { x: number; y: number; to: MapId; tx: number; ty: number; facing: Facing }
@@ -211,13 +213,15 @@ export const MAPS: Record<MapId, MapDef> = {
       '#...,,,,,,,,,,,....#',
       '<,,,,..........,,,,>',
       '#.....~~~....*.....#',
-      '#~~~~~~~~~~~~~~~~~~#',
-      '####################',
+      '#~~~~~~~~~=~~~~~~~~#',
+      '##########v#########',
     ],
     exits: [
       { x: 0, y: 5, to: 'kettleby', tx: 10, ty: 7, facing: 'up' },
       { x: 19, y: 5, to: 'strand', tx: 1, ty: 4, facing: 'right' },
+      { x: 10, y: 8, to: 'mossford', tx: 1, ty: 5, facing: 'right' },
     ],
+    gate: { flag: 'bell:done', closed: 'The causeway south is under the tide. Orla says the bell will call it back up.' },
     npcs: [
       { id: 'orla', name: 'Keeper Orla', glyph: 'K', x: 5, y: 3, facing: 'down', quest: 'bell', lines: [] },
       { id: 'fenn', name: 'Fenn the chandler', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'shoals',
@@ -273,6 +277,76 @@ export const MAPS: Record<MapId, MapDef> = {
         clearedAt: { x: 12, y: 2 }, lines: ['Take the bell. Ring it for us, now and then.'] },
     ],
   },
+  mossford: {
+    id: 'mossford', name: 'Mossford', region: 'greenmarrow',
+    rows: [
+      '####################',
+      '#TT.HHH.....HHH..TT#',
+      '#T..HHH.....HHH...T#',
+      '#..................#',
+      '#...,,,,,,,,,,,....#',
+      '<,,,,..........,,,,>',
+      '#..T..~~~....*..T..#',
+      '#TT..............TT#',
+      '####################',
+    ],
+    exits: [
+      { x: 0, y: 5, to: 'saltmere', tx: 10, ty: 7, facing: 'up' },
+      { x: 19, y: 5, to: 'thornway', tx: 1, ty: 4, facing: 'right' },
+    ],
+    npcs: [
+      { id: 'ivo', name: 'Grovekeeper Ivo', glyph: 'I', x: 5, y: 3, facing: 'down', quest: 'heart', lines: [] },
+      { id: 'hollis', name: 'Hollis the herbalist', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'greenmarrow',
+        lines: ['Roots, bark, a little moss for luck. And seeds, if Bramble has taken a liking to you.'] },
+      { id: 'pell', name: 'Pell', glyph: 'p', x: 9, y: 7, facing: 'up',
+        lines: ['Verdant things leave a Seedling when they fall. Clear the Seedlings too, or the line never empties.', 'The Rootking freezes your best fighter, then fills his own lanes with Seedlings. Hit hard before he roots in.'] },
+    ],
+  },
+  thornway: {
+    id: 'thornway', name: 'The Thornway', region: 'greenmarrow',
+    rows: [
+      '##########################',
+      '#~~~~TTTTTTTTTTTTTTTTTTTT#',
+      '#~~~...TTTTTT....TTTT~~~~#',
+      '#~~.....TTTT......TT.....#',
+      '<,,,,,,,,,,,,,,,,,,,,,,,=>',
+      '#~~.....TTTT......TT.....#',
+      '#~~~...TTTTTT....TTTT~~~~#',
+      '#~~~~TTTTTTTTTTTTTTTTTTTT#',
+      '##########################',
+    ],
+    exits: [
+      { x: 0, y: 4, to: 'mossford', tx: 18, ty: 5, facing: 'left' },
+      { x: 25, y: 4, to: 'heartgrove', tx: 1, ty: 3, facing: 'right' },
+    ],
+    gate: { encounter: 'green-sela', closed: 'A wall of thorns blocks the grove. Sela tends it.' },
+    npcs: [
+      { id: 'bramble', name: 'Bramble Oakhand', glyph: 'B', x: 5, y: 2, facing: 'down', encounter: 'green-bramble', sight: 4,
+        lines: ['The roots remember you. Another round?'] },
+      { id: 'brannoc', name: 'Brannoc Highcliff', glyph: 'R', x: 16, y: 6, facing: 'up', encounter: 'green-brannoc', sight: 4,
+        lines: ['My flock is far from home, and so are you. Again?'] },
+      { id: 'sela', name: 'Sela Brookstone', glyph: 'S', x: 23, y: 4, facing: 'left', encounter: 'green-sela', sight: 0,
+        clearedAt: { x: 23, y: 3 }, lines: ['The thorns are down. Tread softly in the grove.'] },
+    ],
+  },
+  heartgrove: {
+    id: 'heartgrove', name: 'The Heartgrove', region: 'greenmarrow',
+    rows: [
+      '################',
+      '#TT..........TT#',
+      '#T..TTTTTT....T#',
+      '<,,,,,,,,,,,,..#',
+      '#T..TTTTTT....T#',
+      '#TT..........TT#',
+      '################',
+    ],
+    exits: [{ x: 0, y: 3, to: 'thornway', tx: 24, ty: 4, facing: 'left' }],
+    chest: { x: 14, y: 3, flag: 'heartseed', text: 'Cradled in the roots of the oldest tree: the heartseed, green and faintly beating.' },
+    npcs: [
+      { id: 'rootking', name: 'The Rootking', glyph: 'K', x: 12, y: 3, facing: 'left', encounter: 'green-rootking', sight: 4,
+        clearedAt: { x: 12, y: 2 }, lines: ['Plant it well, little mage.'] },
+    ],
+  },
 };
 
 export const START = { map: 'town' as MapId, x: 9, y: 6, facing: 'down' as Facing };
@@ -281,6 +355,7 @@ export const RESPAWNS: Record<RegionId, { map: MapId; x: number; y: number; faci
   vale: { map: 'town', x: 5, y: 4, facing: 'down' },
   hollows: { map: 'kettleby', x: 5, y: 4, facing: 'down' },
   shoals: { map: 'saltmere', x: 5, y: 4, facing: 'down' },
+  greenmarrow: { map: 'mossford', x: 5, y: 4, facing: 'down' },
 };
 export const RESPAWN = RESPAWNS.vale;
 
@@ -326,18 +401,36 @@ export const QUESTS: Record<QuestId, QuestDef> = {
     lines: {
       offer: ['You came down the coast road? Then you are braver than the fishers.', 'Our tide-bell calls the boats home through the mist. The Drowned Cantor took it into her cave, and now the dead sing instead.', 'Walk the Gray Strand, get past Corra at the choir gate, and bring the bell back.'],
       hint: ['The bell is in the Drowned Choir, past Corra\'s mist gate at the end of the Gray Strand.'],
-      handIn: ['Listen... it still rings true.', 'The boats will find their way home tonight. Take these, from all of Saltmere.', 'The keepers say every region\'s sigil fails the same way. Something is draining them, all at once.'],
+      handIn: ['Listen... it still rings true.', 'The boats will find their way home tonight. Take these, from all of Saltmere.', 'Hear that? The causeway south is rising with the bell. The Greenmarrow lies beyond, and its keepers have gone quiet.'],
       thanks: ['Hear that? Every boat is home. Thank you, mage.'],
     },
     log: {
       todo: 'Speak with Keeper Orla in Saltmere.',
       accepted: 'The Silent Bell: take the tide-bell from the Drowned Choir, past Corra\'s gate.',
       item: 'The Silent Bell: bring the tide-bell back to Keeper Orla in Saltmere.',
-      done: 'The Silent Bell: complete. Saltmere\'s boats are home.',
+      done: 'The Silent Bell: complete. The causeway south to the Greenmarrow is open.',
+    },
+  },
+  heart: {
+    id: 'heart', name: 'The Withered Heart', flags: { accepted: 'heart:accepted', item: 'heartseed', done: 'heart:done' },
+    reward: { gold: 180, cards: ['s11', 'tf4'], relics: [] },
+    lines: {
+      offer: ['Ah, a traveller from the coast. Do you hear how quiet the forest is?', 'The Rootking drew the heartseed down into the Heartgrove, and the whole Greenmarrow is withering around it.', 'Walk the Thornway, get past Sela\'s thorns, and bring the heartseed home.'],
+      hint: ['The heartseed lies in the Heartgrove, past Sela\'s wall of thorns at the end of the Thornway.'],
+      handIn: ['It is still beating. Good, good.', 'Plant it by the stone... there. Feel the green come back? Take these, from every root and leaf.', 'Four sigils lit, and still something pulls at them. The keepers whisper of a hollow in the far north.'],
+      thanks: ['The birds are back. The Greenmarrow thanks you.'],
+    },
+    log: {
+      todo: 'Speak with Grovekeeper Ivo in Mossford.',
+      accepted: 'The Withered Heart: take the heartseed from the Heartgrove, past Sela\'s thorns.',
+      item: 'The Withered Heart: bring the heartseed back to Grovekeeper Ivo in Mossford.',
+      done: 'The Withered Heart: complete. The Greenmarrow is green again.',
     },
   },
 };
 
 /** Each region's main quest (its quest log line and the sigil stone it lights). */
-export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell' };
-export const STONE_NAME: Record<RegionId, string> = { vale: 'Sigil stone', hollows: 'Kettleby hearthstone', shoals: 'Saltmere sigil stone' };
+export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell', greenmarrow: 'heart' };
+export const STONE_NAME: Record<RegionId, string> = {
+  vale: 'Sigil stone', hollows: 'Kettleby hearthstone', shoals: 'Saltmere sigil stone', greenmarrow: 'Mossford sigil stone',
+};

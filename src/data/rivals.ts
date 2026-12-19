@@ -156,6 +156,30 @@ export const CAMPAIGN_RIVALS: RivalDef[] = [
     ai: { skill: 0.94, weights: { face: 1, life: 1, board: 1.1, hand: 1.1 } },
     lines: { greet: ["You are early. Or I am late. Shall we find out?"], big: ["Right on time.", "Again, from the top."], hurt: ["A lost second. I'll get it back."], winning: ["Time is on my side. Literally."], win: "Try again. You have all the time in the world.", lose: "You pass. Time is yours to borrow now." },
   },
+  {
+    id: "bramble", name: "Bramble Oakhand", short: "Bramble", title: "Warden of the Thornway",
+    els: ["stone", "tide"], life: 41, rare: "vd4", extraCards: { vd1: 2, vd2: 2, vd5: 1 },
+    trait: "rooted", traitText: "Rooted: every Verdant unit she loses grows back as a Seedling.",
+    modifiers: {},
+    ai: { skill: 0.95, weights: { face: 0.9, life: 1.1, board: 1.3, hand: 0.9 } },
+    lines: { greet: ["Mind the roots. They bite back."], big: ["Grow.", "The forest always comes back."], hurt: ["Pruning. Good for the soul."], winning: ["Can you feel the moss on your boots?"], win: "Rest here. The moss will keep you.", lose: "Take some seeds. Plant them somewhere kind." },
+  },
+  {
+    id: "sela", name: "Sela Brookstone", short: "Sela", title: "Keeper of the Heartgrove Gate",
+    els: ["tide", "stone"], life: 40, rare: "x_heartwood",
+    trait: "steadfast", traitText: "Steadfast: begins with a ready Pebble Golem in the middle.",
+    modifiers: { startingUnits: [{ slot: 3, card: "s1" }] },
+    ai: { skill: 0.92, weights: { face: 0.9, life: 1.2, board: 1.3, hand: 0.9 } },
+    lines: { greet: ["The Rootking sleeps below. I will not let you wake him."], big: ["Stand.", "Stone and water. Patience and weight."], hurt: ["The river bends. It does not break."], winning: ["You cannot hurry a river."], win: "Go home. Let him sleep.", lose: "Then go down, and be quick about it." },
+  },
+  {
+    id: "rootking", name: "The Rootking", short: "Rootking", title: "Heart of the Greenmarrow",
+    els: ["stone", "tide"], life: 46, rare: "x_verdantcrown", extraCards: { vd2: 2, vd3: 2, vd4: 1 },
+    trait: "evergreen", traitText: "Evergreen: the grove's Verdant march with him.",
+    modifiers: {},
+    ai: { skill: 0.98, weights: { face: 1, life: 1.1, board: 1.4, hand: 0.9 } },
+    lines: { greet: ["Small, quick thing. You will stand still soon enough."], big: ["Root.", "Everything returns to the soil."], hurt: ["Bark heals."], winning: ["Be still. Grow roots. Stay."], win: "Sleep in the soil, little mage.", lose: "The heart... is yours... to tend." },
+  },
 ];
 
 export function getRival(id: string): RivalDef {

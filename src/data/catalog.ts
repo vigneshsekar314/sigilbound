@@ -150,6 +150,14 @@ export const CARD_LIST: CardDef[] = [
   { id: "sp5", el: "gale", name: "Seance", cost: 2, type: "spell", target: "none", kw: [], text: "Return the last unit that fell on your side to your hand.", rarity: "extra", campaign: "Mistral Shoals" },
   { id: "x_mistveil", el: "gale", name: "Mistveil", cost: 3, type: "spell", target: "enemyUnit", kw: [], text: "Withdraw an enemy unit. Draw a card.", rarity: "rare", campaign: "Mistral Shoals" },
   { id: "x_tidewraith", el: "tide", name: "Tidewraith", cost: 6, type: "unit", target: "slot", kw: ["echo", "soar"], atk: 5, hp: 5, text: "Summon: withdraw the enemy unit across.", rarity: "rare", species: "spirit", campaign: "Mistral Shoals" },
+  // Verdant (Cycle 9): unlocked in the Greenmarrow. Seed: a Seedling grows where one falls.
+  { id: "vd1", el: "stone", name: "Thornling", cost: 1, type: "unit", target: "slot", kw: ["seed"], atk: 1, hp: 2, text: "", rarity: "extra", species: "verdant", campaign: "Greenmarrow" },
+  { id: "vd2", el: "stone", name: "Mossback", cost: 3, type: "unit", target: "slot", kw: ["seed", "regen"], atk: 2, hp: 4, text: "", rarity: "extra", species: "verdant", campaign: "Greenmarrow" },
+  { id: "vd3", el: "tide", name: "Bloomcaller", cost: 3, type: "unit", target: "slot", kw: ["seed"], atk: 2, hp: 3, text: "Summon: each of your Seedlings gains +1/+1.", rarity: "extra", species: "verdant", campaign: "Greenmarrow" },
+  { id: "vd4", el: "stone", name: "Elder Oak", cost: 6, type: "unit", target: "slot", kw: ["seed", "ward"], atk: 4, hp: 7, text: "", rarity: "extra", species: "verdant", campaign: "Greenmarrow" },
+  { id: "vd5", el: "tide", name: "Overgrowth", cost: 2, type: "spell", target: "none", kw: [], text: "Plant a Seedling in up to 2 of your empty slots.", rarity: "extra", campaign: "Greenmarrow" },
+  { id: "x_heartwood", el: "stone", name: "Heartwood", cost: 5, type: "unit", target: "slot", kw: ["seed"], atk: 3, hp: 6, text: "Summon: plant a Seedling in each empty slot beside it.", rarity: "rare", species: "verdant", campaign: "Greenmarrow" },
+  { id: "x_verdantcrown", el: "tide", name: "Verdant Crown", cost: 4, type: "spell", target: "none", kw: [], text: "Each of your Seedlings gains +2/+2. Draw a card.", rarity: "rare", campaign: "Greenmarrow" },
   { id: "e19", el: "ember", name: "Infighting", cost: 2, type: "spell", target: "none", kw: [], text: "Deal 3 damage to each enemy unit beside a unit of its own species.", rarity: "extra" },
   // ---------- schools (Cycle 5): cost charge (Summoning, Holy) or life (Shadow), never mana ----------
   // Summoning: +1 charge whenever any unit enters play
@@ -178,6 +186,7 @@ export const CARD_LIST: CardDef[] = [
   { id: "ch5", el: "storm", name: "Moment Unbound", cost: 5, type: "spell", target: "none", kw: [], text: "Your units strike right now, even those summoned this turn.", rarity: "extra", school: "chrono" },
   // tokens (made by effects only)
   { id: "tok_wisp", el: "gale", name: "Wispling", cost: 0, type: "unit", target: "slot", kw: ["soar"], atk: 1, hp: 1, text: "", rarity: "token" },
+  { id: "tok_seedling", el: "stone", name: "Seedling", cost: 0, type: "unit", target: "slot", kw: [], atk: 1, hp: 1, text: "", rarity: "token", species: "verdant" },
   { id: "tok_risen", el: "ember", name: "Risen", cost: 0, type: "unit", target: "slot", kw: [], atk: 3, hp: 3, text: "", rarity: "token" },
 ];
 

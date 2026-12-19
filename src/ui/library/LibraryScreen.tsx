@@ -17,9 +17,9 @@ interface Props {
   onClose: () => void;
 }
 
-const SPECIES: Species[] = ['dwarf', 'elf', 'orc', 'beast', 'tidefolk', 'ogre', 'spirit'];
+const SPECIES: Species[] = ['dwarf', 'elf', 'orc', 'beast', 'tidefolk', 'ogre', 'spirit', 'verdant'];
 /** Species the campaign will unlock later (Cycle 9): listed, but undiscovered. */
-export const FUTURE_SPECIES = ['Verdant', 'Drakes'];
+export const FUTURE_SPECIES = ['Drakes'];
 
 export function statusOf(id: string, owned: ReadonlySet<string>, seen: ReadonlySet<string>): CardStatus {
   return owned.has(id) ? 'owned' : seen.has(id) ? 'seen' : 'unseen';

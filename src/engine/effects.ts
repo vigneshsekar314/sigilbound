@@ -32,6 +32,7 @@ export interface CardEffect {
   canCast?: (s: DuelState, side: SideId) => boolean;
 }
 
+const hasEmptySlot = (s: DuelState, side: SideId): boolean => s[side].slots.some(u => !u);
 const hasAttune = (s: DuelState, side: SideId): boolean => Object.values(s[side].attune).some(n => n > 0);
 
 /** Ember's attunement trade: the caster and the foe each lose 1 attunement (see loseAttune). */
@@ -312,7 +313,15 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
 };
 
 /** Species cards (Cycle 5). */
+const seedlings = (ctx: Ctx, side: SideId): number[] => unitSlots(ctx, side).filter(i => ctx.s[side].slots[i]!.id === 'tok_seedling');
+const emptySlots = (ctx: Ctx, side: SideId): number[] => ctx.s[side].slots.flatMap((u, i) => (u ? [] : [i]));
+
 const SPECIES_EFFECTS: Record<CardId, CardEffect> = {
+  // Verdant
+  vd3: { summon: (ctx, s) => { for (const i of seedlings(ctx, s)) growUnit(ctx, s, i, 1, 1); } },
+  vd5: { canCast: hasEmptySlot, cast: (ctx, s) => { for (const i of emptySlots(ctx, s).slice(0, 2)) summonToken(ctx, s, i, 'tok_seedling'); } },
+  x_heartwood: { summon: (ctx, s, l) => { for (const i of [l - 1, l + 1]) if (inBoard(ctx, i)) summonToken(ctx, s, i, 'tok_seedling'); } },
+  x_verdantcrown: { cast: (ctx, s) => { for (const i of seedlings(ctx, s)) growUnit(ctx, s, i, 2, 2); drawFrom(ctx, s, 'x_verdantcrown', 1); } },
   // Spirits
   sp3: { summon: (ctx, s) => drawFrom(ctx, s, 'sp3', 1) },
   sp4: { summon: (ctx, s) => { for (const i of unitSlots(ctx, foe(s))) damageUnit(ctx, foe(s), i, 1); resolveDeaths(ctx); } },
@@ -385,7 +394,6 @@ function nearestEmpty(ctx: Ctx, side: SideId, from: number): number {
   return -1;
 }
 
-const hasEmptySlot = (s: DuelState, side: SideId): boolean => s[side].slots.some(u => !u);
 
 /** School cards (Cycle 5). Costs are paid in play.ts; Holy heals here give no charge (holyCasting). */
 const SCHOOL_EFFECTS: Record<CardId, CardEffect> = {
@@ -475,6 +483,8 @@ export function resolveDeaths(ctx: Ctx): void {
     const d = queue.shift()!;
     if (ctx.s.p.life <= 0 || ctx.s.e.life <= 0) { queue.length = 0; return; }
     feedHunger(ctx);
+    // Seed (Verdant): a Seedling grows in the fallen unit's slot
+    if (getCard(d.id).kw.includes('seed')) summonToken(ctx, d.side, d.slot, 'tok_seedling');
     withSource(ctx, { side: d.side }, () => effectOf(d.id).death?.(ctx, d.side, d.slot));
   }
 }

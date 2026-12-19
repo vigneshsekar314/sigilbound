@@ -29,7 +29,7 @@ export const PERKS: PerkDef[] = [
 ];
 
 export type RelicId =
-  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern';
+  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern' | 'rootCharm' | 'mossCharm';
 
 export interface RelicDef { id: RelicId; name: string; text: string; bonus: Bonus }
 
@@ -44,6 +44,8 @@ export const RELICS: RelicDef[] = [
   { id: 'ogreTooth', name: 'Ogre Tooth', text: 'Your units enter with +1 life.', bonus: { modifiers: { unitBonusHp: 1 } } },
   { id: 'tidebell', name: 'Tidebell', text: 'Start each duel with 1 Tide attunement and an extra card.', bonus: { modifiers: { startingAttune: { tide: 1 }, extraStartingCards: 1 } } },
   { id: 'ghostLantern', name: 'Ghost Lantern', text: 'Start each duel with +1 max mana.', bonus: { modifiers: { startingMaxMana: 1 } } },
+  { id: 'rootCharm', name: 'Root Charm', text: 'Begin each duel with a Seedling in your rightmost slot, and 1 Stone attunement.', bonus: { modifiers: { startingUnits: [{ slot: 5, card: 'tok_seedling' }], startingAttune: { stone: 1 } } } },
+  { id: 'mossCharm', name: 'Moss Charm', text: '+5 starting life.', bonus: { life: 5 } },
 ];
 
 /** Six sigils to pick a portrait from (drawn as text, no image assets). */
@@ -55,13 +57,14 @@ export const EQUIP_SLOTS = 2;
 
 export interface EncounterReward { xp: number; gold: number; cards?: CardId[]; relics?: RelicId[] }
 
-export type RegionId = 'vale' | 'hollows' | 'shoals';
+export type RegionId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow';
 export interface RegionDef { id: RegionId; name: string; blurb: string; /** Encounter cleared to open it. */ requires?: string }
 
 export const REGIONS: RegionDef[] = [
   { id: 'vale', name: 'The Kindling Vale', blurb: 'Ember and Gale country around Emberford.' },
   { id: 'hollows', name: 'The Rimeforge Hollows', blurb: 'Ember and Frost: the Ogres\' cold forge beyond the vale.', requires: 'vale-morrow' },
   { id: 'shoals', name: 'The Mistral Shoals', blurb: 'Tide, Gale and Storm: a haunted coast where the dead keep singing.', requires: 'hollows-forgemother' },
+  { id: 'greenmarrow', name: 'The Greenmarrow', blurb: 'Stone and Tide: an old forest that grows back as fast as it falls.', requires: 'shoals-cantor' },
 ];
 
 export interface EncounterDef {
@@ -113,6 +116,17 @@ export const ENCOUNTERS: EncounterDef[] = [
     bossScript: 'cantor', rivalLife: 28, requires: 'shoals-corra',
     terrain: [null, 'ruins', null, null, 'ruins', null],
     firstWin: { xp: 80, gold: 120, cards: ['x_tidewraith', 'sp4'], relics: ['tidebell'] } },
+  // Region 4: the Greenmarrow. Beating Bramble unlocks the Verdant.
+  { id: 'green-bramble', region: 'greenmarrow', rivalId: 'bramble', title: 'The warden of the Thornway', tier: 4, requires: 'shoals-cantor',
+    firstWin: { xp: 0, gold: 0, cards: ['vd1', 'vd2', 'vd5'] } },
+  { id: 'green-brannoc', region: 'greenmarrow', rivalId: 'brannoc', title: 'The shepherd in the clearing', tier: 4, requires: 'green-bramble',
+    terrain: ['ruins', 'ley', null, null, 'ley', 'ruins'], firstWin: { xp: 0, gold: 0, cards: ['x_cliff', 'vd3'] } },
+  { id: 'green-sela', region: 'greenmarrow', rivalId: 'sela', title: 'The keeper at the Heartgrove gate', tier: 4, requires: 'green-brannoc',
+    firstWin: { xp: 0, gold: 0, cards: ['x_heartwood'] } },
+  { id: 'green-rootking', region: 'greenmarrow', rivalId: 'rootking', title: 'Boss: the Heart of the Greenmarrow', tier: 5, boss: true,
+    bossScript: 'rootking', rivalLife: 28, requires: 'green-sela',
+    terrain: ['bog', null, null, null, null, 'bog'],
+    firstWin: { xp: 100, gold: 150, cards: ['x_verdantcrown', 'vd4'], relics: ['rootCharm'] } },
 ];
 
 /** School trials: winning one lets the mage change to that school, once, for gold. */
@@ -157,7 +171,17 @@ export const SHOALS_SHOP_RELICS: { relic: RelicId; price: number; requires?: str
   { relic: 'ghostLantern', price: 240, requires: 'shoals-nerissa' },
   { relic: 'ogreTooth', price: 180 },
 ];
-export type ShopId = 'vale' | 'hollows' | 'shoals';
+/** Mossford's herbalist (region 4): Stone and Tide extras, the Verdant once Bramble is beaten, and relics. */
+export const GREEN_SHOP_CARDS: { card: CardId; requires?: string }[] = [
+  ...['s8', 's9', 's11', 's14', 't9', 't14', 'dw1', 'dw3', 'bs1', 'bs4', 'tf1', 'el2'].map(card => ({ card })),
+  { card: 'vd1', requires: 'green-bramble' }, { card: 'vd2', requires: 'green-bramble' }, { card: 'vd5', requires: 'green-bramble' },
+  { card: 'vd3', requires: 'green-brannoc' },
+];
+export const GREEN_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
+  { relic: 'mossCharm', price: 220, requires: 'green-brannoc' },
+  { relic: 'ghostLantern', price: 240 },
+];
+export type ShopId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow';
 
 export const VALE_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'ringOfVigor', price: 120 },

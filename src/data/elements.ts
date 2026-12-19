@@ -13,7 +13,7 @@ export const BEATS: Record<Element, Element> = {
   tide: 'ember', ember: 'gale', gale: 'stone', stone: 'frost', frost: 'storm', storm: 'tide',
 };
 
-export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk', ogre: 'Ogre', spirit: 'Spirit' };
+export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk', ogre: 'Ogre', spirit: 'Spirit', verdant: 'Verdant' };
 
 export const SPECIES_STYLE: Record<Species, string> = {
   dwarf: 'Stone + Ember. Slow and tough: Shieldwall armour, and Dwarfs grow when you Attune.',
@@ -23,6 +23,7 @@ export const SPECIES_STYLE: Record<Species, string> = {
   tidefolk: 'Tide + Frost + Storm. Tricky: Current effects that switch between Flow and Ebb.',
   ogre: 'Ember + Frost. Few, huge, expensive: Hunger grows them whenever any unit dies, and each fallen Ogre makes the next cheaper.',
   spirit: 'Gale + Storm. Fragile but stubborn: Echo returns each Spirit to your hand the first time it dies.',
+  verdant: 'Stone + Tide. A board that refills itself: Seed leaves a Seedling wherever a Verdant unit falls.',
 };
 
 export const ELEMENT_STYLE: Record<Element, string> = {
@@ -47,6 +48,7 @@ export const KEYWORDS: Record<Keyword, { name: string; text: string }> = {
   current: { name: 'Current', text: 'Tidefolk: its effect changes between Flow (odd rounds) and Ebb (even rounds).' },
   hunger: { name: 'Hunger', text: 'Ogre: grows +1/+1 whenever any other unit dies, on either side.' },
   echo: { name: 'Echo', text: 'Spirit: the first time it dies, its Echo (the same card, without Echo) returns to your hand.' },
+  seed: { name: 'Seed', text: 'Verdant: when it dies, a 1/1 Seedling grows in its slot.' },
   reflect: { name: 'Reflect', text: 'Enemy damage to it bounces back by half (rounded up) to the unit or mage that dealt it.' },
 };
 

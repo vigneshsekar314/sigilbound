@@ -393,6 +393,30 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
   - Mage creation still offers only Summoning, Shadow and Holy. Chrono and Artifice are earned.
 - **Still to come:** the Artifice trial (region 4), and trials for the three launch schools (optional, paying a school relic).
 
+### Cycle 9 progress: region 4, the Greenmarrow (implemented)
+
+- **Region transition:** Saltmere's causeway (`=` gate, flag `bell:done`) leads to **the Greenmarrow** (Stone and Tide). Its maps:
+  - **Mossford**, the town: Grovekeeper Ivo gives the quest, Hollis the herbalist runs the shop, Pell gives hints.
+  - **The Thornway**, the route: same layout as the Ashen Pass, so the sight tests carry over.
+  - **The Heartgrove**, the dungeon: the Rootking guards the heartseed chest.
+- **Encounters** (all tier 4):
+  - Bramble Oakhand: her first win **unlocks the Verdant**.
+  - Brannoc: the ladder shepherd, on clearing terrain.
+  - Sela Brookstone: gatekeeper, Heartwood rare.
+  - **The Rootking** (boss, tier 5, 28 life, Bogs in the outer lanes):
+    - Phase 1: **Entangle** (Freeze and Slow the player's strongest unit) every other turn.
+    - Phase 2: **Overgrow** (Seedlings in each of his empty slots) alternating with Entangle every turn.
+- **Verdant:**
+  - **Seed:** a dying Verdant unit leaves a 1/1 Seedling in its slot. Seedlings leave nothing, so a lane is cleared by killing twice.
+  - **Cards:** Thornling, Mossback, Bloomcaller (Seedlings +1/+1), Elder Oak, Overgrowth (two Seedlings), Heartwood (rare: plants Seedlings beside it) and Verdant Crown (rare: Seedlings +2/+2, draw). All are campaign-only.
+- **The Withered Heart quest:** pays 180 gold, Elder Treant and Deepcurrent Oracle. Hand-in foreshadows the hollow in the north (region 6).
+- **Shop and relics:** Mossford sells Stone and Tide extras, the Verdant after Bramble and Brannoc, and the Moss Charm (+5 life). The boss drops the Root Charm (a Seedling in your rightmost slot, plus 1 Stone attunement).
+- **Tuning** (AI vs AI, starter decks, 40 seeds):
+  - Bramble 11/40, Brannoc 12/40.
+  - Sela at first: 4/40 with a ready Crag Sentry. She now starts with a Pebble Golem at 40 life and AI skill 0.92: 9/40.
+  - The Rootking without his script: 14/40 at 46 life. With the script: 6/40 at 30 life, 8/40 at 28 life (shipped).
+- **Still to come for region 4:** the Artifice trial (decided to sit in Mossford).
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.
