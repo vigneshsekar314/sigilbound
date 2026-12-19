@@ -5,7 +5,7 @@ import { RIVALS, type RivalDef } from '../data/rivals';
 import type { CardDef, CardId, Element, School } from '../engine/types';
 
 export const SCHOOLS: School[] = ['summoning', 'shadow', 'holy'];
-const SCHOOL_LABEL: Record<School, string> = { summoning: 'Summoning', shadow: 'Shadow', holy: 'Holy', chrono: 'Chrono' };
+const SCHOOL_LABEL: Record<School, string> = { summoning: 'Summoning', shadow: 'Shadow', holy: 'Holy', chrono: 'Chrono', artifice: 'Artifice' };
 import type { DeckCards, DeckValidation } from './index';
 import { DECK_MAX, DECK_MIN, MAX_COPIES, MAX_ELEMENTS } from './limits';
 import { budgetFor, cardPoints, elementMultiplier, rawPoints, totalPoints } from './points';

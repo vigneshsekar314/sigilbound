@@ -5,15 +5,42 @@ import { cardCost } from './cost';
 import { effectOf, resolveDeaths } from './effects';
 import { gainMana } from './primitives';
 import { canLeave } from './terrain';
-import { costKind, unitEntered } from './school';
-import { emit, foe, logLine, verb, withSource, type Ctx } from './state';
+import { HASTEN_COST, costKind, unitEntered } from './school';
+import { emit, foe, logLine, verb, whose, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target, Unit } from './types';
 
 export function makeUnit(s: DuelState, side: SideId, id: CardId): Unit {
   const d = getCard(id);
   const bonus = s.modifiers[side].unitBonusHp ?? 0;
   const hp = (d.hp ?? 1) + bonus;
-  return { uid: s.nextUid++, id, el: d.el, atk: d.atk ?? 0, hp, maxHp: hp, kw: [...d.kw], sick: true, frozen: 0 };
+  return { uid: s.nextUid++, id, el: d.el, atk: d.atk ?? 0, hp, maxHp: hp, kw: [...d.kw], sick: true, frozen: 0, ...(d.build ? { build: d.build } : {}) };
+}
+
+/** Artifice: a blueprint finishes; its Complete effect runs. */
+export function completeBlueprint(ctx: Ctx, side: SideId, slot: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u || u.build === undefined) return;
+  delete u.build;
+  logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} is complete.`);
+  emit(ctx, { type: 'complete', side, slot, cardId: u.id });
+  withSource(ctx, { side, slot }, () => effectOf(u.id).complete?.(ctx, side, slot));
+  resolveDeaths(ctx);
+}
+
+/** Artifice: one turn closer for a blueprint (completing it at 0). */
+export function advanceBlueprint(ctx: Ctx, side: SideId, slot: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u?.build) return;
+  u.build -= 1;
+  if (u.build <= 0) completeBlueprint(ctx, side, slot);
+}
+
+/** Pays HASTEN_COST mana to build an own blueprint a turn faster. */
+export function hastenBlueprint(ctx: Ctx, side: SideId, slot: number): void {
+  const me = ctx.s[side];
+  me.mana -= HASTEN_COST;
+  logLine(ctx, `${verb(ctx.s, side, 'hasten')} ${getCard(me.slots[slot]!.id).name}.`);
+  advanceBlueprint(ctx, side, slot);
 }
 
 /** Valid targets for a card, ignoring cost and turn. [null] for no-target cards, [] if none fit. */

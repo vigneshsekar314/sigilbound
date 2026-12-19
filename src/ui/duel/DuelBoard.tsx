@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME, KEYWORDS } from '../../data/elements';
-import { CHRONO_MAX, chargeMax, SCHOOL_NAME, TERRAIN_NAME, TERRAIN_TEXT, bossIntent, cardText, elementPower, laneTerrain, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
+import { CHRONO_MAX, HASTEN_COST, chargeMax, SCHOOL_NAME, TERRAIN_NAME, TERRAIN_TEXT, bossIntent, cardText, elementPower, laneTerrain, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
 import { ElementIcon } from '../shared/icons';
 import styles from './DuelScreen.module.css';
 
@@ -63,10 +63,11 @@ function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [],
           {duelist.school && (
             <div title={duelist.school === 'shadow' ? 'Shadow cards cost life (you must stay at 1 or more).'
               : duelist.school === 'holy' ? 'Holy: +1 charge per point you heal or prevent. Holy cards cost charge.'
+              : duelist.school === 'artifice' ? `Artifice: units enter as blueprints and complete after a few turns. Click your blueprint to hasten it (${HASTEN_COST} mana a turn).`
               : duelist.school === 'chrono' ? `Chrono: mana left unspent at the end of your turn becomes charge (max ${CHRONO_MAX}). Chrono cards cost charge.`
               : 'Summoning: +1 charge whenever any unit enters play. Summoning cards cost charge.'}>
               <dt>{SCHOOL_NAME[duelist.school]}</dt>
-              <dd>{duelist.school === 'shadow' ? 'life' : `${duelist.charge}/${chargeMax(duelist.school)}`}</dd>
+              <dd>{duelist.school === 'shadow' ? 'life' : duelist.school === 'artifice' ? 'mana' : `${duelist.charge}/${chargeMax(duelist.school)}`}</dd>
             </div>
           )}
         </dl>

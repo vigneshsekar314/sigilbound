@@ -13,6 +13,7 @@ describe('every card', () => {
       place(s, 'e', 2, 'g6');
       if (card.id === 'e16') s.p.attune.stone = 1;   // Ashfall needs attunement
       if (card.id === 'sp5') s.p.fallen = ['e7'];      // Seance needs a fallen unit
+      if (card.id === 'ar4') place(s, 'p', 4, 'ar1', { build: 2 });   // Tinker's Kit needs a blueprint
       if (card.school) { s.p.school = card.school; s.p.charge = 10; s.p.fallen = ['e7']; }
       const targets = targetsFor(s, 'p', 0);
       expect(targets.length).toBeGreaterThan(0);
@@ -20,10 +21,11 @@ describe('every card', () => {
         const r = applyAction(s, { type: 'play', handIndex: 0, target });
         expect(r.state.p.hand).not.toContain(card.id);
         const gain = ({ x_kindle: 2, w8: 3, g15: 1 } as Record<string, number | undefined>)[card.id] ?? 0;
-        const manaCost = card.school ? 0 : effectiveCost(s, 'p', card.id);
+        const paysMana = !card.school || card.school === 'artifice';
+        const manaCost = paysMana ? effectiveCost(s, 'p', card.id) : 0;
         expect(r.state.p.mana).toBe(Math.min(15, 15 - manaCost + gain));
         if (card.school === 'shadow') expect(r.state.p.life).toBeLessThanOrEqual(s.p.life - card.cost + 1);
-        if (card.school && card.school !== 'shadow') expect(r.state.p.charge).toBeLessThanOrEqual(10 - card.cost + 2);
+        if (card.school && card.school !== 'shadow' && card.school !== 'artifice') expect(r.state.p.charge).toBeLessThanOrEqual(10 - card.cost + 2);
         expect(r.steps[0]?.event).toEqual({ type: 'play', side: 'p', cardId: card.id });
         act(r.state, { type: 'endTurn' });
       }
@@ -36,7 +38,8 @@ describe('card effects', () => {
     const ids = new Set(CARD_LIST.map(c => c.id));
     for (const id of EFFECT_IDS) expect(ids.has(id), id).toBe(true);
     // an Echo card (id_echo) shares its original's effect
-    for (const c of CARD_LIST) if (c.text) expect(EFFECT_IDS.includes(c.id.replace(/_echo$/, '')), c.id).toBe(true);
+    // (an Artifice blueprint whose only text is "Blueprint N." needs no effect)
+    for (const c of CARD_LIST) if (c.text && !/^Blueprint \d\.$/.test(c.text)) expect(EFFECT_IDS.includes(c.id.replace(/_echo$/, '')), c.id).toBe(true);
     expect(effectOf('nope')).toEqual({});
   });
 

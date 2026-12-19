@@ -8,7 +8,7 @@ import {
   addDiscount, cleanse, damageMage, drawCards, overload, randomBolt, randomEnemySlot, slowUnit, damageUnit, drawFrom, freeze, gainAttune,
   gainMana, growUnit, healMage, healUnit, hit, inBoard, shieldUnit, kill, loseAttune, poisonUnit, pushUnit, scorchUnit, unitSlots, withdraw,
 } from './primitives';
-import { summonToken } from './play';
+import { advanceBlueprint, summonToken } from './play';
 import { ELF_HAND_CAP, speciesOf, stackedSlots } from './species';
 import { emit, foe, isFlow, logLine, random, shuffleInPlace, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target } from './types';
@@ -20,6 +20,8 @@ export interface CardEffect {
   cast?: (ctx: Ctx, side: SideId, t: Target | null) => void;
   /** Death: runs after the unit has left `slot` (now empty). Queued, see resolveDeaths. */
   death?: (ctx: Ctx, side: SideId, slot: number) => void;
+  /** Artifice: the blueprint finished building. */
+  complete?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** Start of its owner's turn, after Regen and before the draw. Runs for the unit in `slot`. */
   turnStart?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** End of its owner's turn, after all strikes. */
@@ -397,6 +399,16 @@ function nearestEmpty(ctx: Ctx, side: SideId, from: number): number {
 
 /** School cards (Cycle 5). Costs are paid in play.ts; Holy heals here give no charge (holyCasting). */
 const SCHOOL_EFFECTS: Record<CardId, CardEffect> = {
+  // Artifice
+  ar2: { complete: (ctx, s) => damageMage(ctx, foe(s), 3) },
+  ar4: {
+    canCast: (s, side) => s[side].slots.some(u => u?.build),
+    cast: (ctx, s) => {
+      for (const i of unitSlots(ctx, s)) if (ctx.s[s].slots[i]?.build) advanceBlueprint(ctx, s, i);
+      drawFrom(ctx, s, 'ar4', 1);
+    },
+  },
+  ar5: { complete: (ctx, s) => { for (const i of unitSlots(ctx, foe(s))) damageUnit(ctx, foe(s), i, 2); resolveDeaths(ctx); } },
   // Chrono
   ch1: {
     cast: (ctx, _s, t) => {

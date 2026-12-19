@@ -180,6 +180,14 @@ export const CAMPAIGN_RIVALS: RivalDef[] = [
     ai: { skill: 0.98, weights: { face: 1, life: 1.1, board: 1.4, hand: 0.9 } },
     lines: { greet: ["Small, quick thing. You will stand still soon enough."], big: ["Root.", "Everything returns to the soil."], hurt: ["Bark heals."], winning: ["Be still. Grow roots. Stay."], win: "Sleep in the soil, little mage.", lose: "The heart... is yours... to tend." },
   },
+  {
+    id: "orrin", name: "Orrin Gearwright", short: "Orrin", title: "Proctor of the Artifice Trial",
+    els: ["stone", "ember"], life: 40, rare: "s12", extraCards: { ar1: 2, ar2: 2, ar3: 1, ar4: 2, ar5: 1 },
+    trait: "methodical", traitText: "Methodical: an Artifice mage. His machines start slow and end loud.",
+    modifiers: {},
+    ai: { skill: 0.94, weights: { face: 1, life: 1, board: 1.2, hand: 1 } },
+    lines: { greet: ["Measure twice, duel once. Shall we?"], big: ["Click. Whirr. Done.", "Ahead of schedule."], hurt: ["A loose bolt. Nothing more."], winning: ["Every gear in place."], win: "Back to the drawing board for you.", lose: "Fine work. The workshop's tools are yours to use." },
+  },
 ];
 
 export function getRival(id: string): RivalDef {

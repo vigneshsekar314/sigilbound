@@ -15,7 +15,7 @@ export type Keyword =
 /** Creature species (ROADMAP §2.4b). Units without one are unaligned and fit any deck. */
 export type Species = 'dwarf' | 'elf' | 'orc' | 'beast' | 'tidefolk' | 'ogre' | 'spirit' | 'verdant';
 /** Specialised schools (ROADMAP §2.5). A mage has at most one; its school cards use the school's resource. */
-export type School = 'summoning' | 'shadow' | 'holy' | 'chrono';
+export type School = 'summoning' | 'shadow' | 'holy' | 'chrono' | 'artifice';
 export type CardType = 'unit' | 'spell';
 export type Rarity = 'core' | 'extra' | 'rare' | 'token';   // tokens are only made by effects, never in decks
 export type CardId = string;
@@ -53,6 +53,8 @@ export interface CardDef {
   school?: School;
   /** Campaign-only: where it is unlocked. Not in the ladder collection or in catalog rivals' decks. */
   campaign?: string;
+  /** Artifice: enters as a blueprint that completes after this many of its owner's turn starts. */
+  build?: number;
 }
 
 export interface Unit {
@@ -70,6 +72,7 @@ export interface Unit {
   scorch?: number;         // > 0: takes this much at the start of its owner's turn, then it rises by 1 (Ember; max 5)
   aim?: number;            // Volley: the enemy slot it strikes (kept until changed; falls back to straight across)
   shield?: boolean;        // Holy: the next damage to it is prevented entirely
+  build?: number;          // Artifice: > 0 while a blueprint (can't strike); counts down at its owner's turn start
 }
 
 export type Target =
@@ -202,11 +205,13 @@ export type Action =
   | { type: 'play'; handIndex: number; target: Target | null }
   | { type: 'attune'; handIndex: number }
   | { type: 'aim'; slot: number; target: number }               // point an own Volley unit at an enemy slot (free)
+  | { type: 'hasten'; slot: number }                             // Artifice: pay HASTEN_COST mana to build an own blueprint 1 turn faster
   | { type: 'endTurn' };
 
 /** One visible thing that happened, for animation, sound and log. */
 export type DuelEvent =
   | { type: 'turnStart'; side: SideId; round: number }
+  | { type: 'complete'; side: SideId; slot: number; cardId: CardId }   // an Artifice blueprint finished
   | { type: 'draw'; side: SideId; cardId: CardId }
   | { type: 'burn'; side: SideId; cardId: CardId }          // drawn into a full hand
   | { type: 'fatigue'; side: SideId; amount: number }

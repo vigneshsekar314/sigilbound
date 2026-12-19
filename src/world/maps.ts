@@ -298,6 +298,8 @@ export const MAPS: Record<MapId, MapDef> = {
       { id: 'ivo', name: 'Grovekeeper Ivo', glyph: 'I', x: 5, y: 3, facing: 'down', quest: 'heart', lines: [] },
       { id: 'hollis', name: 'Hollis the herbalist', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'greenmarrow',
         lines: ['Roots, bark, a little moss for luck. And seeds, if Bramble has taken a liking to you.'] },
+      { id: 'orrin', name: 'Orrin Gearwright', glyph: 'o', x: 15, y: 7, facing: 'up', encounter: 'green-trial-artifice', sight: 0,
+        lines: ['The workshop is open. Come back with a better design any time.'] },
       { id: 'pell', name: 'Pell', glyph: 'p', x: 9, y: 7, facing: 'up',
         lines: ['Verdant things leave a Seedling when they fall. Clear the Seedlings too, or the line never empties.', 'The Rootking freezes your best fighter, then fills his own lanes with Seedlings. Hit hard before he roots in.'] },
     ],

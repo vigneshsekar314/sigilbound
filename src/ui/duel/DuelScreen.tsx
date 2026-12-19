@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { aimTargets, bossIntent, bossPhase, mirrorAction, mirrorEvent, mirrorState, mulliganSide, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type DuelState, type SideId, type Target } from '../../engine';
+import { HASTEN_COST, aimTargets, bossIntent, hastenSlots, bossPhase, mirrorAction, mirrorEvent, mirrorState, mulliganSide, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type DuelState, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -53,6 +53,7 @@ export function DuelScreen({ setup, initial, title, goal, onSeen, onComplete, on
   const aimable = yourTurn && handIndex === null
     ? state.p.slots.flatMap((_, slot) => (aimTargets(state, 'p', slot).length > 0 ? [slot] : []))
     : [];
+  const hastenable = yourTurn && handIndex === null && aimFrom === null ? hastenSlots(state, 'p') : [];
   const aiming = yourTurn && aimFrom !== null ? { slot: aimFrom, targets: aimTargets(state, 'p', aimFrom) } : null;
 
   useEffect(() => {
@@ -113,6 +114,10 @@ export function DuelScreen({ setup, initial, title, goal, onSeen, onComplete, on
       setAimFrom(slot);
       return;
     }
+    if (side === 'p' && handIndex === null && hastenable.includes(slot)) {
+      act({ type: 'hasten', slot });
+      return;
+    }
     if (side === 'p' && moveFrom === slot) {
       setMoveFrom(null);
       return;
@@ -161,7 +166,7 @@ export function DuelScreen({ setup, initial, title, goal, onSeen, onComplete, on
       {goal && <p className={styles.goal}><strong>Goal:</strong> {goal}</p>}
       {intent && <p className={styles.banner} role="note" aria-label="Boss telegraph"><strong>⚠ Next turn</strong> {intent.text}</p>}
       <div ref={board}><DuelBoard state={state} event={event} targets={boardTargets}
-        moveFrom={moveFrom} aiming={aiming} aimable={aimable} onSlot={pickSlot} onMage={pickMage} /></div>
+        moveFrom={moveFrom} aiming={aiming} aimable={[...aimable, ...hastenable]} onSlot={pickSlot} onMage={pickMage} /></div>
       <p className={styles.legend}>Element stats show Attunement / power.</p>
 
       {curtain ? (
@@ -207,7 +212,7 @@ export function DuelScreen({ setup, initial, title, goal, onSeen, onComplete, on
                     )}
                   </>
                 ) : aiming ? <span>Choose an enemy unit for {getCard(state.p.slots[aiming.slot]!.id).name} to Volley. Esc cancels.</span>
-                  : <span>{yourTurn ? `Select a card to play or Attune.${aimable.length ? ' Click a Volley unit to aim it.' : ''}` : 'Waiting for resolution.'}</span>}
+                  : <span>{yourTurn ? `Select a card to play or Attune.${aimable.length ? ' Click a Volley unit to aim it.' : ''}${hastenable.length ? ` Click a blueprint to hasten it (${HASTEN_COST} mana).` : ''}` : 'Waiting for resolution.'}</span>}
               </div>
               <button type="button" className={`${styles.button} ${styles.primary}`} disabled={!yourTurn}
                 onClick={() => act({ type: 'endTurn' })}>End turn</button>

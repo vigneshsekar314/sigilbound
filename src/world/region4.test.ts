@@ -89,7 +89,7 @@ describe('the Greenmarrow', () => {
     expect(m.learned).toEqual(expect.arrayContaining(['vd1', 'vd2', 'vd5']));
     expect(campaignSetup(m, 'green-rootking', 1).rival).toMatchObject({ boss: 'rootking', life: 28 });
     for (const item of greenShop()) if (item.card) expect(getCard(item.card).id).toBe(item.card);
-    expect(ENCOUNTERS.filter(e => e.region === 'greenmarrow')).toHaveLength(4);
+    expect(ENCOUNTERS.filter(e => e.region === 'greenmarrow')).toHaveLength(5);   // 4 + the Artifice trial
   });
 
   it("Saltmere's causeway opens with the Silent Bell done, and leads to Mossford", () => {

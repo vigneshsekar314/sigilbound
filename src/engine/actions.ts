@@ -1,9 +1,9 @@
 // The duel lifecycle: creating a duel, validating and applying actions, listing legal actions.
 import { getCard } from '../data/catalog';
 import { cardCost } from './cost';
-import { canPay, schoolOfDeck } from './school';
+import { HASTEN_COST, canPay, schoolOfDeck } from './school';
 import { DEFAULT_RULES } from './config';
-import { aimUnit, cardTargets, attuneCard, makeUnit, playCard, sameTarget } from './play';
+import { aimUnit, cardTargets, attuneCard, hastenBlueprint, makeUnit, playCard, sameTarget } from './play';
 import { cloneState, emptyAttune, liveCtx, logLine, shuffleInPlace, type Ctx } from './state';
 import { checkEnd, endTurn, mulligan, startTurn, wantsRedraw } from './turn';
 import { drawCards } from './primitives';
@@ -119,6 +119,12 @@ export function aimActions(s: DuelState, side: SideId): Action[] {
   return out;
 }
 
+/** Hastens open to the side: each own blueprint, if it can pay HASTEN_COST mana. */
+export function hastenActions(s: DuelState, side: SideId): Action[] {
+  if (!inMain(s, side) || s[side].mana < HASTEN_COST) return [];
+  return s[side].slots.flatMap((u, slot) => (u?.build ? [{ type: 'hasten' as const, slot }] : []));
+}
+
 export function legalActions(s: DuelState): Action[] {
   if (s.phase === 'over') return [];
   if (s.phase === 'mulligan') return [{ type: 'mulligan', redraw: false }, { type: 'mulligan', redraw: true }];
@@ -128,6 +134,7 @@ export function legalActions(s: DuelState): Action[] {
   });
   if (canAttune(s, side)) s[side].hand.forEach((_, i) => out.push({ type: 'attune', handIndex: i }));
   out.push(...aimActions(s, side));
+  out.push(...hastenActions(s, side));
   out.push({ type: 'endTurn' });
   return out;
 }
@@ -151,6 +158,9 @@ function validate(s: DuelState, a: Action): void {
     const u = s[side].slots[a.slot];
     if (!u?.kw.includes('volley')) fail('not a Volley unit');
     if (!s[side === 'p' ? 'e' : 'p'].slots[a.target]) fail('no enemy unit there');
+  } else if (a.type === 'hasten') {
+    if (!s[side].slots[a.slot]?.build) fail('not a blueprint');
+    if (s[side].mana < HASTEN_COST) fail('not enough mana');
   }
 }
 
@@ -175,6 +185,10 @@ export function runAction(ctx: Ctx, a: Action): void {
       break;
     case 'aim':
       aimUnit(ctx, s.turn, a.slot, a.target);
+      break;
+    case 'hasten':
+      hastenBlueprint(ctx, s.turn, a.slot);
+      checkEnd(ctx);
       break;
     case 'endTurn':
       endTurn(ctx, s.turn);

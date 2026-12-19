@@ -31,7 +31,7 @@ export function sanitizeMage(raw: unknown): Mage | null {
     cleared: strings(m.cleared), claimed: strings(m.claimed),
     decks: sanitizeStore(m.decks),
   };
-  if (m.school === 'summoning' || m.school === 'shadow' || m.school === 'holy' || m.school === 'chrono') mage.school = m.school;
+  if (m.school === 'summoning' || m.school === 'shadow' || m.school === 'holy' || m.school === 'chrono' || m.school === 'artifice') mage.school = m.school;
   if (m.schoolChanged === true) mage.schoolChanged = true;
   const world = sanitizeWorld(m.world);
   if (world) mage.world = world;

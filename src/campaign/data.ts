@@ -123,6 +123,8 @@ export const ENCOUNTERS: EncounterDef[] = [
     terrain: ['ruins', 'ley', null, null, 'ley', 'ruins'], firstWin: { xp: 0, gold: 0, cards: ['x_cliff', 'vd3'] } },
   { id: 'green-sela', region: 'greenmarrow', rivalId: 'sela', title: 'The keeper at the Heartgrove gate', tier: 4, requires: 'green-brannoc',
     firstWin: { xp: 0, gold: 0, cards: ['x_heartwood'] } },
+  { id: 'green-trial-artifice', region: 'greenmarrow', rivalId: 'orrin', title: 'Trial: the Artifice school (optional)', tier: 4, requires: 'shoals-cantor',
+    firstWin: { xp: 40, gold: 0, cards: ['ar1', 'ar2', 'ar3'] } },
   { id: 'green-rootking', region: 'greenmarrow', rivalId: 'rootking', title: 'Boss: the Heart of the Greenmarrow', tier: 5, boss: true,
     bossScript: 'rootking', rivalLife: 28, requires: 'green-sela',
     terrain: ['bog', null, null, null, null, 'bog'],
@@ -130,7 +132,7 @@ export const ENCOUNTERS: EncounterDef[] = [
 ];
 
 /** School trials: winning one lets the mage change to that school, once, for gold. */
-export const SCHOOL_TRIALS: Partial<Record<School, string>> = { chrono: 'shoals-trial-chrono' };
+export const SCHOOL_TRIALS: Partial<Record<School, string>> = { chrono: 'shoals-trial-chrono', artifice: 'green-trial-artifice' };
 export const SCHOOL_CHANGE_COST = 150;
 
 /** XP and gold for a duel result (before perks); a repeat win pays half. */
@@ -176,6 +178,8 @@ export const GREEN_SHOP_CARDS: { card: CardId; requires?: string }[] = [
   ...['s8', 's9', 's11', 's14', 't9', 't14', 'dw1', 'dw3', 'bs1', 'bs4', 'tf1', 'el2'].map(card => ({ card })),
   { card: 'vd1', requires: 'green-bramble' }, { card: 'vd2', requires: 'green-bramble' }, { card: 'vd5', requires: 'green-bramble' },
   { card: 'vd3', requires: 'green-brannoc' },
+  // Artifice cards beyond the trial's three (only an Artifice mage sees them)
+  { card: 'ar4', requires: 'green-trial-artifice' }, { card: 'ar5', requires: 'green-trial-artifice' },
 ];
 export const GREEN_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'mossCharm', price: 220, requires: 'green-brannoc' },

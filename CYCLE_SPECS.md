@@ -417,6 +417,28 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
   - The Rootking without his script: 14/40 at 46 life. With the script: 6/40 at 30 life, 8/40 at 28 life (shipped).
 - **Still to come for region 4:** the Artifice trial (decided to sit in Mossford).
 
+### Cycle 9 progress: the Artifice school and its trial (implemented)
+
+- **Artifice** (the fifth school):
+  - **Cost:** Artifice cards cost **mana**, unlike the other schools.
+  - **Blueprints:** Artifice units enter as blueprints (`CardDef.build`, `Unit.build`). A blueprint takes hits and blocks, Ward included, but **can't strike** until complete.
+  - **Building:** a blueprint counts down 1 at each of its owner's turn starts. At 0 it completes, and its Complete effect runs.
+  - **Hasten** (`{ type: 'hasten', slot }`): pay **2 mana** to build an own blueprint one turn faster. Repeatable while mana lasts, so mana does speed construction, as the roadmap says. In the duel, click your blueprint to hasten it.
+  - **School rule:** only the matching school can play a school card, including Artifice's mana-cost cards.
+- **Cards:**
+  - Clockwork Sentry (2): 3/4, Blueprint 2.
+  - Spark Engine (3): 2/5, Blueprint 2. Complete: 3 damage to the enemy mage.
+  - Iron Colossus (5): 7/9 Ward, Blueprint 3.
+  - Tinker's Kit (1): every blueprint 1 turn closer, draw.
+  - Arc Turret (4): 4/4, Blueprint 2. Complete: 2 damage to each enemy unit.
+  - **Balance:** they are above curve for their mana because they are delayed and can be removed before they complete.
+- **AI:** spends leftover mana hastening the blueprint closest to completion. In AI playtests Orrin plays about 2.4 Artifice cards, hastens about 2.2 times and completes about 1.6 blueprints per duel.
+- **The trial:** Orrin Gearwright, an optional rival in Mossford (region 4).
+  - **First win:** teaches Clockwork Sentry, Spark Engine and Iron Colossus, and opens the one-time school change (150 gold).
+  - **Shop:** Mossford then sells Tinker's Kit and Arc Turret to Artifice mages.
+  - **Difficulty:** a starter-deck mage wins 17/40 in AI playtests.
+- **All five schools now exist.** Trials for Summoning, Shadow and Holy (optional, paying a school relic) are still to come.
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.

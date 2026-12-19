@@ -184,6 +184,12 @@ export const CARD_LIST: CardDef[] = [
   { id: "ch3", el: "storm", name: "Glimpse Ahead", cost: 2, type: "spell", target: "none", kw: [], text: "Draw 2 cards. (Draws once a turn.)", rarity: "extra", school: "chrono" },
   { id: "ch4", el: "storm", name: "Stasis", cost: 3, type: "spell", target: "enemyUnit", kw: [], text: "Freeze an enemy unit and Slow it.", rarity: "extra", school: "chrono" },
   { id: "ch5", el: "storm", name: "Moment Unbound", cost: 5, type: "spell", target: "none", kw: [], text: "Your units strike right now, even those summoned this turn.", rarity: "extra", school: "chrono" },
+  // Artifice school (Cycle 9): learned at the Artifice trial in the Greenmarrow. Costs mana; units enter as blueprints.
+  { id: "ar1", el: "stone", name: "Clockwork Sentry", cost: 2, type: "unit", target: "slot", kw: [], atk: 3, hp: 4, build: 2, text: "Blueprint 2.", rarity: "extra", school: "artifice" },
+  { id: "ar2", el: "stone", name: "Spark Engine", cost: 3, type: "unit", target: "slot", kw: [], atk: 2, hp: 5, build: 2, text: "Blueprint 2. Complete: deal 3 damage to the enemy mage.", rarity: "extra", school: "artifice" },
+  { id: "ar3", el: "stone", name: "Iron Colossus", cost: 5, type: "unit", target: "slot", kw: ["ward"], atk: 7, hp: 9, build: 3, text: "Blueprint 3.", rarity: "extra", school: "artifice" },
+  { id: "ar4", el: "stone", name: "Tinker's Kit", cost: 1, type: "spell", target: "none", kw: [], text: "Each of your blueprints is 1 turn closer to complete. Draw a card. (Draws once a turn.)", rarity: "extra", school: "artifice" },
+  { id: "ar5", el: "stone", name: "Arc Turret", cost: 4, type: "unit", target: "slot", kw: [], atk: 4, hp: 4, build: 2, text: "Blueprint 2. Complete: deal 2 damage to each enemy unit.", rarity: "extra", school: "artifice" },
   // tokens (made by effects only)
   { id: "tok_wisp", el: "gale", name: "Wispling", cost: 0, type: "unit", target: "slot", kw: ["soar"], atk: 1, hp: 1, text: "", rarity: "token" },
   { id: "tok_seedling", el: "stone", name: "Seedling", cost: 0, type: "unit", target: "slot", kw: [], atk: 1, hp: 1, text: "", rarity: "token", species: "verdant" },

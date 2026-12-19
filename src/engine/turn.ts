@@ -5,6 +5,7 @@ import { effectOf, resolveDeaths } from './effects';
 import { holyGain } from './school';
 import { announce, castIntent, checkPhase } from './boss';
 import { bankTime } from './school';
+import { advanceBlueprint } from './play';
 import { leyTick } from './terrain';
 import { drawCards, healMage, healUnit, tickStatuses } from './primitives';
 import { emit, foe, logLine, shuffleInPlace, verb, who, withSource, type Ctx } from './state';
@@ -31,6 +32,7 @@ export function startTurn(ctx: Ctx, side: SideId): void {
   me.slots.forEach((u, slot) => { if (u?.kw.includes('regen')) healUnit(ctx, side, slot, 2); });
   if (mods.lifePerTurn) healMage(ctx, side, mods.lifePerTurn);
   runUnitTriggers(ctx, side, 'turnStart');
+  for (let slot = 0; slot < s.rules.slots && !someoneDead(ctx); slot++) if (me.slots[slot]?.build) advanceBlueprint(ctx, side, slot);
   drawCards(ctx, side, s.rules.drawsPerTurn + (mods.extraDrawsPerTurn ?? 0));
 }
 

@@ -49,7 +49,7 @@ export function elementPower(state: DuelState, side: SideId, el: Element): numbe
 
 /** What the card's cost is paid in: mana, or (school cards) charge or life. */
 export function costKind(cardId: CardId): 'mana' | 'charge' | 'life' { return kindOf(cardId); }
-export { SCHOOL_NAME, CHARGE_MAX, CHRONO_MAX, chargeMax } from './school';
+export { SCHOOL_NAME, CHARGE_MAX, CHRONO_MAX, HASTEN_COST, chargeMax } from './school';
 
 /** Ebb and flow (Tide cards): odd rounds flow, even rounds ebb. */
 export function tidePhase(state: DuelState): 'flow' | 'ebb' { return isFlow(state) ? 'flow' : 'ebb'; }
@@ -62,6 +62,7 @@ export function unitConditions(unit: Unit): string[] {
   if (unit.scorch) out.push(`Scorch ${unit.scorch}`);
   if (unit.poison) out.push(`Poison ${unit.poison}`);
   if (unit.aim !== undefined && unit.kw.includes('volley')) out.push(`Aim ${unit.aim + 1}`);
+  if (unit.build) out.push(`Blueprint ${unit.build}`);
   return out;
 }
 
@@ -74,6 +75,11 @@ export function unitView(state: DuelState, side: SideId, slot: number): { atk: n
   if (!u) return null;
   const warband = warbandBonuses(state, side, false)[slot] ?? 0;
   return { atk: u.atk + attackBonus(state, side, slot) + warband, armour: armourOf(state, side, slot), strikes: strikeTargetOf(state, side, slot) };
+}
+
+/** Own slots whose blueprint can be hastened now (Artifice). */
+export function hastenSlots(state: DuelState, side: SideId): number[] {
+  return actions.hastenActions(state, side).flatMap(a => (a.type === 'hasten' ? [a.slot] : []));
 }
 
 /** Enemy slots the Volley unit in `slot` can be aimed at now ([] if it can't aim). */

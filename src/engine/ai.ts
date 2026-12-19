@@ -10,6 +10,7 @@ import { effectOf } from './effects';
 import { attuneCard, cardTargets, playCard } from './play';
 import { cloneState, foe, rngStep, simCtx } from './state';
 import { wantsRedraw } from './turn';
+import { hastenActions } from './actions';
 import type { Action, AiProfile, CardId, DuelState, SideId, SideState, Target, Unit } from './types';
 
 type Weights = AiProfile['weights'];
@@ -156,6 +157,14 @@ export function aimChoice(state: DuelState): Action | null {
   return b ? { type: 'aim', slot: b.slot, target: b.target } : null;
 }
 
+/** Artifice: spend leftover mana building the blueprint closest to complete. */
+function hastenChoice(state: DuelState): Action | null {
+  const options = hastenActions(state, state.turn) as { type: 'hasten'; slot: number }[];
+  if (!options.length) return null;
+  const me = state[state.turn].slots;
+  return [...options].sort((a, b) => (me[a.slot]!.build! - me[b.slot]!.build!) || a.slot - b.slot)[0]!;
+}
+
 export function chooseAiAction(state: DuelState): Action {
   if (state.phase === 'mulligan') return { type: 'mulligan', redraw: wantsRedraw(state.p.hand) };
   if (state.phase === 'over') throw new Error('The duel is over');
@@ -163,7 +172,7 @@ export function chooseAiAction(state: DuelState): Action {
   const attune = attuneChoice(state, moves);
   if (attune !== null) return { type: 'attune', handIndex: attune };
   const first = moves[0];
-  if (!first) return aimChoice(state) ?? { type: 'endTurn' };
+  if (!first) return aimChoice(state) ?? hastenChoice(state) ?? { type: 'endTurn' };
   const m = moves.length > 1 && coin(state) > state.ai.skill ? moves[1]! : first;
   return { type: 'play', handIndex: m.handIndex, target: m.target };
 }

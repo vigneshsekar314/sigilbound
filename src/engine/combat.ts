@@ -33,7 +33,7 @@ export const strikeTarget = (ctx: Ctx, side: SideId, slot: number): number => st
  */
 export function attackSlot(ctx: Ctx, side: SideId, slot: number, force = false, warband = 0): boolean {
   const u = ctx.s[side].slots[slot];
-  if (!u) return false;
+  if (!u || u.build) return false;   // an Artifice blueprint can't strike until complete
   if (u.frozen) {
     if (!force) {
       u.frozen = 0;
