@@ -17,9 +17,9 @@ interface Props {
   onClose: () => void;
 }
 
-const SPECIES: Species[] = ['dwarf', 'elf', 'orc', 'beast', 'tidefolk'];
+const SPECIES: Species[] = ['dwarf', 'elf', 'orc', 'beast', 'tidefolk', 'ogre'];
 /** Species the campaign will unlock later (Cycle 9): listed, but undiscovered. */
-export const FUTURE_SPECIES = ['Ogres', 'Verdant', 'Spirits', 'Drakes'];
+export const FUTURE_SPECIES = ['Verdant', 'Spirits', 'Drakes'];
 
 export function statusOf(id: string, owned: ReadonlySet<string>, seen: ReadonlySet<string>): CardStatus {
   return owned.has(id) ? 'owned' : seen.has(id) ? 'seen' : 'unseen';
@@ -27,6 +27,7 @@ export function statusOf(id: string, owned: ReadonlySet<string>, seen: ReadonlyS
 
 /** Where a locked card comes from, in a few words. */
 export function sourceOf(card: CardDef): string {
+  if (card.campaign) return `Campaign only: found in ${card.campaign}.`;
   if (card.rarity === 'rare') {
     const rival = RIVALS.find(r => r.rare === card.id);
     return rival ? `First win against ${rival.name} on the ladder, or a campaign scroll.` : 'A campaign reward.';

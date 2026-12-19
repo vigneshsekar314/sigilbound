@@ -5,7 +5,7 @@ import { useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../../data/elements';
 import { getRival } from '../../data/rivals';
-import { ENCOUNTERS, EQUIP_SLOTS, PERKS, PORTRAITS, RELICS, type RelicId } from '../../campaign/data';
+import { ENCOUNTERS, EQUIP_SLOTS, PERKS, PORTRAITS, REGIONS, RELICS, type RelicId, type ShopItem } from '../../campaign/data';
 import { deckBudgetOf, isUnlocked, xpToNext, NAME_MAX, type Mage, type NewMage } from '../../campaign/mage';
 import { buy, equip, shopFor, type GrantReport } from '../../campaign/rewards';
 import type { DeckValidation } from '../../decks';
@@ -124,19 +124,27 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
 
       <div className={ladder.layout}>
         <section className={ladder.rivals} aria-labelledby="route-title">
-          <div className={ladder.sectionHead}><h2 id="route-title">The Kindling Vale</h2><span>{mage.cleared.length}/{ENCOUNTERS.length} cleared</span></div>
-          <ul className={styles.list}>
-            {ENCOUNTERS.map(e => {
-              const rival = getRival(e.rivalId), open = isUnlocked(mage, e), done = mage.cleared.includes(e.id);
-              return (
-                <li key={e.id} className={`${styles.row} ${open ? '' : styles.locked}`}>
-                  <span>{rival.name}{done ? ' ✓' : ''}<small>{e.title}{done ? '' : ` · first win: ${e.firstWin.cards?.map(id => getCard(id).name).join(', ') ?? ''}${e.firstWin.relics?.length ? `, ${e.firstWin.relics.map(id => relicDef(id)?.name).join(', ')}` : ''}`}</small></span>
-                  <button type="button" className={`${ladder.button} ${ladder.primary}`} disabled={!open || !validation.ok || !!offer}
-                    onClick={() => onStart(e.id)}>{open ? done ? 'Duel again' : 'Duel' : 'Locked'}</button>
-                </li>
-              );
-            })}
-          </ul>
+          <div className={ladder.sectionHead}><h2 id="route-title">Campaign</h2><span>{mage.cleared.length}/{ENCOUNTERS.length} cleared</span></div>
+          {REGIONS.filter(r => !r.requires || mage.cleared.includes(r.requires) || r.id === 'vale').map(region => (
+            <div key={region.id}>
+              <h3 className={styles.region}>{region.name}</h3>
+              <ul className={styles.list} aria-label={region.name}>
+                {ENCOUNTERS.filter(e => e.region === region.id).map(e => {
+                  const rival = getRival(e.rivalId), open = isUnlocked(mage, e), done = mage.cleared.includes(e.id);
+                  return (
+                    <li key={e.id} className={`${styles.row} ${open ? '' : styles.locked}`}>
+                      <span>{rival.name}{done ? ' ✓' : ''}<small>{e.title}{done ? '' : ` · first win: ${e.firstWin.cards?.map(id => getCard(id).name).join(', ') ?? ''}${e.firstWin.relics?.length ? `, ${e.firstWin.relics.map(id => relicDef(id)?.name).join(', ')}` : ''}`}</small></span>
+                      <button type="button" className={`${ladder.button} ${ladder.primary}`} disabled={!open || !validation.ok || !!offer}
+                        onClick={() => onStart(e.id)}>{open ? done ? 'Duel again' : 'Duel' : 'Locked'}</button>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          ))}
+          {REGIONS.filter(r => r.requires && !mage.cleared.includes(r.requires)).map(r => (
+            <p key={r.id} className={ladder.subtitle}>{r.name}: opens when you beat {getRival(ENCOUNTERS.find(e => e.id === r.requires)!.rivalId).name}.</p>
+          ))}
         </section>
 
         <div className={ladder.detail}>
@@ -171,9 +179,9 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
 }
 
 /** The market: buys go through the campaign's purchase rules; failures leave the mage unchanged. */
-export function MarketPanel({ mage, onChange, title = 'Market' }: { mage: Mage; onChange: (mage: Mage) => void; title?: string }) {
+export function MarketPanel({ mage, onChange, title = 'Market', shop: items }: { mage: Mage; onChange: (mage: Mage) => void; title?: string; shop?: ShopItem[] }) {
   const [shopNote, setShopNote] = useState<string | null>(null);
-  const shop = shopFor(mage).filter(item => !item.card || !mage.learned.includes(item.card));
+  const shop = shopFor(mage, items).filter(item => !item.card || !mage.learned.includes(item.card));
   return (
     <section className={ladder.deck} aria-labelledby="shop-title">
             <div className={ladder.sectionHead}><h2 id="shop-title">{title}</h2><span className={styles.gold}>{mage.gold} gold</span></div>
@@ -189,7 +197,7 @@ export function MarketPanel({ mage, onChange, title = 'Market' }: { mage: Mage; 
                     <span>{label}<small>{sub}{locked ? ' · not yet available' : ''}</small></span>
                     <button type="button" className={ladder.button} disabled={!!owned} aria-label={`Buy ${label} for ${item.price} gold`}
                       onClick={() => {
-                        const r = buy(mage, item.id);
+                        const r = buy(mage, item.id, items);
                         setShopNote(r.ok ? `Bought ${label}.` : r.error);
                         if (r.ok) onChange(r.mage);
                       }}>{owned ? 'Owned' : `${item.price} g`}</button>

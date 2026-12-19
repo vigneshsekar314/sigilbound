@@ -61,16 +61,16 @@ class WorldScene extends Phaser.Scene {
     layer.add(g);
     map.rows.forEach((row, y) => [...row].forEach((_, x) => {
       let t = tile(map, x, y);
-      if (t === '=' && gateOpen(map, mage)) t = ',';
+      if (t === '=' && gateOpen(map, mage, world)) t = ',';
       const px = x * T, py = y * T;
       g.fillStyle(COLORS[t] ?? 0x3c5a34).fillRect(px, py, T, T);
       if (t === 'T') g.fillStyle(0x2f7a45).fillCircle(px + T / 2, py + T / 2, T * 0.38);
       if (t === 'H') g.fillStyle(0x9a3b2f).fillTriangle(px, py + T / 2, px + T / 2, py + 2, px + T, py + T / 2);
       if (t === '~') g.fillStyle(0x2b6a96).fillRect(px + 4, py + 10, T - 8, 3);
-      if (t === '*') g.fillStyle(world.flags.includes('quest:done') ? 0xffd36b : 0x8a8a99).fillCircle(px + T / 2, py + T / 2, T * 0.3);
+      if (t === '*') g.fillStyle(world.flags.includes(map.region === 'vale' ? 'quest:done' : 'forge:done') ? 0xffd36b : 0x8a8a99).fillCircle(px + T / 2, py + T / 2, T * 0.3);
       if (t === '=') g.fillStyle(0x3b2a14).fillRect(px + 4, py + 2, 4, T - 4).fillRect(px + T - 8, py + 2, 4, T - 4);
     }));
-    if (map.chest && !chestOpen(world)) g.fillStyle(0xb8862e).fillRect(map.chest.x * T + 6, map.chest.y * T + 10, T - 12, T - 16);
+    if (map.chest && !chestOpen(world, map)) g.fillStyle(0xb8862e).fillRect(map.chest.x * T + 6, map.chest.y * T + 10, T - 12, T - 16);
     for (const npc of map.npcs) {
       const p = npcPos(npc, mage);
       const beaten = npc.encounter && mage.cleared.includes(npc.encounter);

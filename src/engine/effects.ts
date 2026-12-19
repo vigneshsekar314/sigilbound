@@ -313,6 +313,25 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
 
 /** Species cards (Cycle 5). */
 const SPECIES_EFFECTS: Record<CardId, CardEffect> = {
+  // Ogres
+  og2: { summon: (ctx, s, l) => freeze(ctx, foe(s), l) },
+  og3: { summon: (ctx, s, l) => { if (ctx.s[foe(s)].slots[l]) damageUnit(ctx, foe(s), l, 2); resolveDeaths(ctx); } },
+  og4: {
+    cast: (ctx, s, t) => {
+      if (!t || t.kind !== 'slot') throw new Error('Feast needs one of your units');
+      kill(ctx, s, t.slot);
+      resolveDeaths(ctx);
+      drawFrom(ctx, s, 'og4', 2);
+    },
+  },
+  x_rimeheart: { summon: (ctx, s, l) => { for (const i of [l - 1, l, l + 1]) if (ctx.s[foe(s)].slots[i]) freeze(ctx, foe(s), i); } },
+  x_forgeheart: {
+    cast: (ctx, s) => {
+      for (const i of unitSlots(ctx, foe(s))) damageUnit(ctx, foe(s), i, 3);
+      for (const i of unitSlots(ctx, s)) if (ctx.s[s].slots[i]?.kw.includes('hunger')) growUnit(ctx, s, i, 1, 1);
+      resolveDeaths(ctx);
+    },
+  },
   dw3: { attune: (ctx, s, l) => growUnit(ctx, s, l, 1, 1) },
   dw4: { summon: (ctx, s, l) => { for (const i of unitSlots(ctx, s)) if (i !== l && speciesOf(ctx.s[s].slots[i]) === 'dwarf') growUnit(ctx, s, i, 1, 0); } },
   el3: {},
@@ -404,11 +423,19 @@ export const EFFECT_IDS: readonly CardId[] = [...Object.keys(EFFECTS), ...Object
  * the back of the queue. Effects pick their targets when they run, so a target that is already gone
  * is skipped or never chosen. Stops once a mage has fallen.
  */
+/** Hunger (Ogres): every living Hunger unit, on either side, grows +1/+1 for a death. */
+function feedHunger(ctx: Ctx): void {
+  for (const side of ['p', 'e'] as const) {
+    ctx.s[side].slots.forEach((u, slot) => { if (u?.kw.includes('hunger')) growUnit(ctx, side, slot, 1, 1); });
+  }
+}
+
 export function resolveDeaths(ctx: Ctx): void {
   const queue = ctx.deaths;
   while (queue && queue.length > 0) {
     const d = queue.shift()!;
     if (ctx.s.p.life <= 0 || ctx.s.e.life <= 0) { queue.length = 0; return; }
+    feedHunger(ctx);
     withSource(ctx, { side: d.side }, () => effectOf(d.id).death?.(ctx, d.side, d.slot));
   }
 }

@@ -268,6 +268,84 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
 - [ ] A campaign playthrough reaches every released region and final encounter, earns the later species and schools, and resumes correctly across region transitions.
 - [ ] Each selected side or endgame mode has a reachable entry point, an end condition, and verified progression or reward handling. Record measured campaign length against the playtime target.
 
+### Cycle 9 progress: region 2 slice (implemented) and scope decisions
+
+**Built in this slice**
+
+- **Region transition:** Emberford's south gate opens once the Dimmed Sigil is done and leads to region 2, **the Rimeforge Hollows** (Ember and Frost):
+  - **Kettleby**, the town: Smith Hagan gives the quest, Brannt runs the smithy shop, Wenna gives hints.
+  - **The Ashen Pass**, the route: Mok and Grudge watch every crossing, and Ysolde holds the forge gate.
+  - **The Rimeforge**, the dungeon: the Forgemother guards the forge-ember chest.
+- **Plumbing:** gates, chests, quests, shops and respawns are now data (`MapDef.gate`, `chest`, `QUESTS`, `NpcDef.shop`, `RESPAWNS`). A loss wakes the mage in the region's own town, and saves resume on any region's map. Old saves keep working: the Dimmed Sigil keeps its flag names and reward key.
+- **Encounters:** they now belong to regions (`REGIONS`), and the hub lists them by region. The Hollows open after the vale boss.
+  - Mok, the Ogre: his first win **unlocks the Ogres**, teaching the Ogre Chieftain and Ogre Glutton.
+  - Grudge, on slag-field terrain: Ruins and Bogs.
+  - Ysolde, Rimeheart Golem rare: her first win also teaches the Rime Ogre.
+  - **The Forgemother** (boss, tier 3, 30 life):
+    - Phase 1: **Ember Rain** (1 damage to each of your units) every other turn.
+    - Phase 2: **Devour** (destroys the named unit if it has ≤ 3 life and heals her by its attack) alternating with Ember Rain every turn.
+- **Campaign rivals:** `CAMPAIGN_RIVALS` are never on the ladder. `RivalDef.extraCards` lets them field campaign-only cards.
+- **Ogres**, the first late species:
+  - **Hunger:** every living Ogre on either side grows +1/+1 whenever another unit dies.
+  - **Discount:** an Ogre in hand costs 1 less for each of your own fallen Ogres (max 3).
+  - **Cards:** Ogre Glutton, Rime Ogre, Ogre Chieftain (rare), Feast (destroy your unit, draw 2), plus the rares Rimeheart Golem and Forgeheart.
+  - **Campaign-only:** cards carry `CardDef.campaign`, which keeps them out of the ladder collection and out of catalog rivals' decks. The library shows where they are found, and the bestiary lists Ogres.
+- **Quest: the Cold Forge.** It pays 120 gold, Permafrost Titan and Smoldering Wyrm (once only), and lights Kettleby's hearthstone.
+- **Shop:** Kettleby's smithy sells Ember and Frost extras, the Ogres once Mok is beaten, and the Ogre Tooth relic after Grudge.
+- **Tuning** (AI vs AI, starter decks, 40 seeds each):
+  - Region 2 regulars: 10/40 each.
+  - The Forgemother as first drafted (Swift trait, six Ogres): 1/40 even without her script.
+  - After removing Swift and thinning to three Ogres: 11/40 without the script at 44 life, and 8/40 with the script at 30 life (shipped).
+
+**Measured pacing and the content plan**
+
+- **What was measured:** AI duels run 10–14 rounds. A starter-deck mage wins 15–35% of first attempts against region rivals.
+- **Estimate:** at an estimated 6–10 minutes per human duel and 2–3 attempts per encounter, a region's critical path (4 encounters, 1 quest) takes about **1–1.5 hours**. Both regions together are roughly 3 hours, plus puzzles and rematches.
+- **Gap to the target:** the 80-hour target (35 hours of main campaign) needs about 6 hours per region. Each later region therefore needs about **10–12 duels** (the roadmap's ~10, plus a mini-boss and a boss), two quests and optional duels, not 4 encounters. Regions 3–6 should be built at that size.
+- **Not measured yet:** human duel time. Measuring it is the first task of the next pass.
+
+**Scope decisions for the rest of Cycle 9** (to build next)
+
+- **Regions 3–6:**
+  - Region 3: Tide and Gale, the Elf and Spirit faction. It unlocks **Spirits** (Echo: returns to hand the first time it dies) and holds the **Chrono trial**.
+  - Region 4: Stone and Tide, Verdant. It unlocks **Verdant** (Seed: on death, plants a 1/1 sapling) and holds the **Artifice trial**.
+  - Region 5: Gale and Storm, the Drake eyries. It unlocks **Drakes** (Hoard: costs 1 less per other Drake in hand).
+  - Region 6: all elements, the Archon's domain, with the final encounter.
+  - Each region follows the region 2 template: town, route, dungeon, regulars, mini-boss, boss, one main quest and one side quest.
+- **Trial arcs:** the six proposed arcs map onto the five schools as one trial per school, plus a sixth, school-less **Archon trial** that opens the endgame.
+  - The Chrono and Artifice trials unlock those schools.
+  - Because a mage's school is fixed at creation, passing any school's trial allows a **one-time school change** at that trial (paid in gold). The other three trials are optional and pay a school relic.
+  - **Chrono:** unspent mana at the end of your turn becomes charge (up to 5).
+  - **Artifice:** blueprints that complete after N turns, faster for extra mana.
+- **Bounties:**
+  - **Eligibility:** from region 2 onward. A rival you have already beaten reappears with a modifier.
+  - **End condition:** one duel.
+  - **Rewards:** gold ×1.5 and a bounty mark (5 marks buy a relic). It refreshes every 3 campaign duels. A loss costs nothing.
+- **Optional encounters:** off-path rivals with special rules (terrain, puzzle-like objectives). They pay a scroll on their first win and never block progress.
+- **Seasonal league:**
+  - **Eligibility:** after region 2.
+  - **Format:** a 7-round Swiss league against catalog and campaign rivals, using the tournament rules (level life, no traits).
+  - **Ranks:** Bronze, Silver, Gold or Archon by points. A season ends after 7 rounds.
+  - **Rewards:** gold by rank, and a cosmetic sigil for Gold and above. It never grants cards that are only found elsewhere.
+- **Archon tower:**
+  - **Eligibility:** after the region 6 boss.
+  - **Format:** 10 floors, each a duel with an added modifier (terrain, a boss script or a rival trait stack). A loss ends the climb.
+  - **Progress carried:** the best floor reached.
+  - **Rewards:** a relic at floors 5 and 10, gold per floor.
+- **New Game+:**
+  - **Eligibility:** after the final encounter.
+  - **Carried forward:** learned cards, relics and level. Reset: world flags, cleared encounters and gold.
+  - **Changes:** rivals use the next AI tier and gain +10 life. First-win rewards become gold.
+- **AI difficulty tiers:**
+  - **Apprentice:** skill 0.8, no lookahead.
+  - **Adept:** skill 0.9.
+  - **Master:** skill 1.0, plus one ply of lookahead on its best 3 plays.
+  - **Archon:** Master plus a rival trait stack.
+  - Campaign regions 1–2 are Apprentice/Adept, 3–4 Adept/Master, 5–6 Master, and NG+ moves up one tier.
+- **Optional handicaps:** start at −5 life, no relics, or no Attune. Each adds +25% gold (at most +50%) and never more XP or cards, so they reward challenge without gating content.
+
+**Acceptance status:** not yet. Regions 3–6, the later species and schools, and the side and endgame modes are still to build. This slice proves the region template, campaign-only unlocks, region transition and resume.
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.

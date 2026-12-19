@@ -12,6 +12,8 @@ export interface RivalDef {
   life: number;
   /** Their rare card: added to their deck, and to your collection once you beat them. */
   rare: string;
+  /** Cards added on top of the element pool (campaign rivals field campaign-only cards this way). */
+  extraCards?: Record<string, number>;
   /** The rival's school, if any: one of each of its school cards joins the deck. */
   school?: School;
   trait: string;
@@ -96,8 +98,36 @@ export const RIVALS: RivalDef[] = [
   },
 ];
 
+/** Rivals met only in the campaign (never on the ladder). Region 2: the Rimeforge Hollows. */
+export const CAMPAIGN_RIVALS: RivalDef[] = [
+  {
+    id: "mok", name: "Mok the Hungry", short: "Mok", title: "Ogre of the Ashen Pass",
+    els: ["ember", "frost"], life: 40, rare: "og3", extraCards: { og1: 2, og2: 2, og4: 1 },
+    trait: "ravenous", traitText: "Ravenous: a big appetite and a bigger deck of Ogres.",
+    modifiers: {},
+    ai: { skill: 0.9, weights: { face: 1.2, life: 0.8, board: 1.3, hand: 0.6 } },
+    lines: { greet: ["You look crunchy. Mok is very hungry."], big: ["MOK SMASH.", "More! MORE!"], hurt: ["Ow. Mok remembers that."], winning: ["Mok is growing. Mok likes this part."], win: "Mok is full. Go home, little snack.", lose: "...Mok will follow you. Mok wants more of that." },
+  },
+  {
+    id: "ysolde", name: "Ysolde Rimeheart", short: "Ysolde", title: "Keeper of the Cold Forge",
+    els: ["frost", "ember"], life: 40, rare: "x_rimeheart",
+    trait: "patient", traitText: "Patient: begins with a ready Glacier Guard in the middle.",
+    modifiers: { startingUnits: [{ slot: 2, card: "f5" }] },
+    ai: { skill: 0.94, weights: { face: 0.9, life: 1.1, board: 1.3, hand: 0.9 } },
+    lines: { greet: ["The forge went cold when the Forgemother woke. You will not warm it."], big: ["Hold still.", "Ice remembers everything."], hurt: ["A crack. Nothing more."], winning: ["Stillness wins. It always does."], win: "Go back to your warm little vale.", lose: "Then go. Wake the forge, if you can." },
+  },
+  {
+    id: "forgemother", name: "The Forgemother", short: "Forgemother", title: "Matriarch of the Rimeforge",
+    els: ["ember", "frost"], life: 44, rare: "x_forgeheart", extraCards: { og1: 1, og2: 1, og3: 1 },
+    trait: "matriarch", traitText: "Matriarch: her brood follows her into every duel.",
+    modifiers: {},
+    ai: { skill: 0.96, weights: { face: 1.1, life: 1, board: 1.4, hand: 0.7 } },
+    lines: { greet: ["A mage from the vale. Small. Warm. Edible."], big: ["Feed, my children!", "The forge burns for me."], hurt: ["You bite. Good."], winning: ["Every death makes us stronger."], win: "Into the forge with you.", lose: "The forge... is yours. For now." },
+  },
+];
+
 export function getRival(id: string): RivalDef {
-  const rival = RIVALS.find(r => r.id === id);
+  const rival = RIVALS.find(r => r.id === id) ?? CAMPAIGN_RIVALS.find(r => r.id === id);
   if (!rival) throw new Error(`Unknown rival: ${id}`);
   return rival;
 }

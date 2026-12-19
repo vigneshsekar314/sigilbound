@@ -106,9 +106,10 @@ describe('validateDeck', () => {
 });
 
 describe('collection', () => {
-  it('holds every core and extra card, and no rares, at the start', () => {
+  it('holds every core and extra card, and no rares or campaign-only cards, at the start', () => {
     const col = playerCollection([]);
-    expect(col.length).toBe(CARD_LIST.filter(c => c.rarity === 'core' || c.rarity === 'extra').length);
+    expect(col.length).toBe(CARD_LIST.filter(c => (c.rarity === 'core' || c.rarity === 'extra') && !c.campaign).length);
+    expect(col).not.toContain('og1');
     expect(col.some(id => getCard(id).rarity === 'rare')).toBe(false);
   });
   it('adds the rare of each beaten rival', () => {

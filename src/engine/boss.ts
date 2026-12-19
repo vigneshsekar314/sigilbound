@@ -7,7 +7,7 @@
 // its draw, whatever stands in the lane by then. Phases change once, when the boss's life first
 // drops to the threshold (checked after every action); a phase may apply a lasting effect.
 import { getCard } from '../data/catalog';
-import { damageMage, damageUnit, healMage } from './primitives';
+import { damageMage, damageUnit, healMage, kill } from './primitives';
 import { emit, foe, logLine, who, withSource, type Ctx } from './state';
 import type { BossSpell, DuelState, SideId, Telegraph } from './types';
 
@@ -25,8 +25,8 @@ export interface BossPhase {
 
 export interface BossDef { id: string; phases: BossPhase[] }
 
-export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3 } as const;
-export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer' };
+export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3, emberRain: 1, devour: 3 } as const;
+export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer', emberRain: 'Ember Rain', devour: 'Devour' };
 
 export const BOSSES: Record<string, BossDef> = {
   morrow: {
@@ -36,6 +36,13 @@ export const BOSSES: Record<string, BossDef> = {
       {
         atOrBelow: 0.5, line: 'The Still Tide rises! It will not wait for you now.', rotation: ['undertow', 'stillPrayer', 'tidalCrash'], every: 1,
       },
+    ],
+  },
+  forgemother: {
+    id: 'forgemother',
+    phases: [
+      { atOrBelow: 1, line: 'Come closer. The forge is hungry.', rotation: ['emberRain'], every: 2 },
+      { atOrBelow: 0.5, line: 'Enough! I will eat your little army whole.', rotation: ['devour', 'emberRain'], every: 1 },
     ],
   },
 };
@@ -53,6 +60,8 @@ export function telegraphText(t: Telegraph): string {
     case 'tidalCrash': return `Tidal Crash: ${SPELL_NUMBERS.tidalCrash} damage to whichever of your units stands in ${lane}.`;
     case 'undertow': return `Undertow: if your ${lane} is empty, you take ${SPELL_NUMBERS.undertow} damage.`;
     case 'stillPrayer': return `Still Prayer: heals ${SPELL_NUMBERS.stillPrayer} life.`;
+    case 'emberRain': return `Ember Rain: ${SPELL_NUMBERS.emberRain} damage to each of your units.`;
+    case 'devour': return `Devour: destroys your unit in ${lane} if it has ${SPELL_NUMBERS.devour} life or less, and heals the boss by its attack.`;
   }
 }
 
@@ -60,6 +69,13 @@ export function telegraphText(t: Telegraph): string {
 function laneFor(s: DuelState, side: SideId, spell: BossSpell): number | null | undefined {
   const mine = s[side].slots, theirs = s[foe(side)].slots;
   if (spell === 'stillPrayer') return null;
+  if (spell === 'emberRain') return theirs.some(Boolean) ? null : undefined;
+  if (spell === 'devour') {
+    // the weakest unit it could eat now (lowest life, leftmost)
+    let best: number | undefined, low = Infinity;
+    theirs.forEach((u, slot) => { if (u && u.hp <= SPELL_NUMBERS.devour && u.hp < low) { best = slot; low = u.hp; } });
+    return best;
+  }
   if (spell === 'tidalCrash') {
     // the player's strongest unit (attack + life), leftmost on ties
     let best: number | undefined, score = -1;
@@ -102,6 +118,15 @@ export function castIntent(ctx: Ctx, side: SideId): void {
   emit(ctx, { type: 'bossSpell', side, intent: { ...intent } });
   withSource(ctx, { side }, () => {
     if (intent.spell === 'stillPrayer') healMage(ctx, side, SPELL_NUMBERS.stillPrayer);
+    else if (intent.spell === 'emberRain') {
+      ctx.s[o].slots.forEach((u, slot) => { if (u) damageUnit(ctx, o, slot, SPELL_NUMBERS.emberRain); });
+    } else if (intent.spell === 'devour' && intent.lane !== null) {
+      const u = ctx.s[o].slots[intent.lane];
+      if (u && u.hp <= SPELL_NUMBERS.devour) {
+        kill(ctx, o, intent.lane);
+        healMage(ctx, side, u.atk);
+      } else logLine(ctx, u ? `${getCard(u.id).name} is too big to devour.` : 'Nothing left to devour.');
+    }
     else if (intent.spell === 'tidalCrash' && intent.lane !== null) {
       const u = ctx.s[o].slots[intent.lane];
       if (u) damageUnit(ctx, o, intent.lane, SPELL_NUMBERS.tidalCrash);

@@ -270,9 +270,9 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 23 | NPCs and dialogue; rivals who challenge you on sight | §3b — done for region 1 (Cycle 7) | 🔨 |
 | 24 | Shops and card purchases (gold economy) | §3b — town trader (Cycles 6–7) | 🔨 |
 | 25 | Quests | §3b — first quest, the Dimmed Sigil (Cycle 7) | 🔨 |
-| 26 | Story and region progression | §3b — intro, ridge gate, boss (Cycle 7) | 🔨 |
+| 26 | Story and region progression | §3b — region 1 (Cycle 7); region 2 and the transition (Cycle 9) | 🔨 |
 | 27 | Duel as a self-contained screen (setup in, result out) | §3b — used by 6 modes | ✅ |
-| 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — launch 5 done (Cycle 5) | 🔨 |
+| 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — launch 5 (Cycle 5); Ogres unlocked in region 2 (Cycle 9) | 🔨 |
 | 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — done in Cycle 4; Gale and Frost tuning open | ✅ |
 | 17 | Relics | §3 — inventory, 2 slots, 6 relics (Cycle 6) | 🔨 |
 | 18 | Puzzle duels | §3 — 3 puzzles, win-this-turn objective, solver-verified (Cycle 8) | 🔨 |

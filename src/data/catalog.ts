@@ -135,6 +135,13 @@ export const CARD_LIST: CardDef[] = [
   { id: "tf4", el: "tide", name: "Deepcurrent Oracle", cost: 5, type: "unit", target: "slot", kw: ["current"], atk: 3, hp: 5, text: "Start of your turn: Flow: heal your mage 2. Ebb: gain 1 mana this turn.", rarity: "extra", species: "tidefolk" },
   // Counters to species stacking
   { id: "w12", el: "storm", name: "Fracture", cost: 3, type: "spell", target: "none", kw: [], text: "Deal 2 damage to each enemy unit that shares a species with another enemy unit.", rarity: "extra" },
+  // Ogres (Cycle 9): unlocked in the Rimeforge Hollows. In hand, an Ogre costs 1 less for each of your Ogres that has fallen (max 3).
+  { id: "og1", el: "ember", name: "Ogre Glutton", cost: 4, type: "unit", target: "slot", kw: ["hunger"], atk: 3, hp: 5, text: "", rarity: "extra", species: "ogre", campaign: "Rimeforge Hollows" },
+  { id: "og2", el: "frost", name: "Rime Ogre", cost: 5, type: "unit", target: "slot", kw: ["hunger"], atk: 4, hp: 6, text: "Summon: freeze the enemy unit across.", rarity: "extra", species: "ogre", campaign: "Rimeforge Hollows" },
+  { id: "og3", el: "ember", name: "Ogre Chieftain", cost: 7, type: "unit", target: "slot", kw: ["hunger"], atk: 6, hp: 8, text: "Summon: deal 2 damage to the enemy unit across.", rarity: "rare", species: "ogre", campaign: "Rimeforge Hollows" },
+  { id: "og4", el: "ember", name: "Feast", cost: 2, type: "spell", target: "ownUnit", kw: [], text: "Destroy one of your units. Draw 2 cards.", rarity: "extra", campaign: "Rimeforge Hollows" },
+  { id: "x_rimeheart", el: "frost", name: "Rimeheart Golem", cost: 5, type: "unit", target: "slot", kw: ["ward"], atk: 3, hp: 7, text: "Summon: freeze the enemy unit across and the ones beside it.", rarity: "rare", campaign: "Rimeforge Hollows" },
+  { id: "x_forgeheart", el: "ember", name: "Forgeheart", cost: 6, type: "spell", target: "none", kw: [], text: "Deal 3 damage to every enemy unit. Each of your Hunger units grows +1/+1.", rarity: "rare", campaign: "Rimeforge Hollows" },
   { id: "e19", el: "ember", name: "Infighting", cost: 2, type: "spell", target: "none", kw: [], text: "Deal 3 damage to each enemy unit beside a unit of its own species.", rarity: "extra" },
   // ---------- schools (Cycle 5): cost charge (Summoning, Holy) or life (Shadow), never mana ----------
   // Summoning: +1 charge whenever any unit enters play

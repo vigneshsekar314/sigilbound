@@ -9,11 +9,11 @@
 
 export type Element = 'ember' | 'tide' | 'gale' | 'stone' | 'frost' | 'storm';
 export type Keyword =
-  | 'swift' | 'soar' | 'ward' | 'regen' | 'pierce' | 'reflect'
+  | 'swift' | 'soar' | 'ward' | 'regen' | 'pierce' | 'reflect' | 'hunger'
   // species signatures (one per species)
   | 'shieldwall' | 'volley' | 'warband' | 'pack' | 'current';
 /** Creature species (ROADMAP §2.4b). Units without one are unaligned and fit any deck. */
-export type Species = 'dwarf' | 'elf' | 'orc' | 'beast' | 'tidefolk';
+export type Species = 'dwarf' | 'elf' | 'orc' | 'beast' | 'tidefolk' | 'ogre';
 /** Specialised schools (ROADMAP §2.5). A mage has at most one; its school cards use the school's resource. */
 export type School = 'summoning' | 'shadow' | 'holy';
 export type CardType = 'unit' | 'spell';
@@ -51,6 +51,8 @@ export interface CardDef {
   species?: Species;       // units only
   /** School card: costs charge (Summoning, Holy) or life (Shadow) instead of mana; `el` is only its colour and wheel side. */
   school?: School;
+  /** Campaign-only: where it is unlocked. Not in the ladder collection or in catalog rivals' decks. */
+  campaign?: string;
 }
 
 export interface Unit {
@@ -143,7 +145,7 @@ export interface DuelistSetup {
 export type Terrain = 'ley' | 'ruins' | 'bog';
 
 /** A boss spell, announced a turn ahead (telegraphed) and cast at the start of the boss's next turn. */
-export type BossSpell = 'tidalCrash' | 'undertow' | 'stillPrayer';
+export type BossSpell = 'tidalCrash' | 'undertow' | 'stillPrayer' | 'emberRain' | 'devour';
 export interface Telegraph { spell: BossSpell; lane: number | null }
 export interface BossState {
   id: string;

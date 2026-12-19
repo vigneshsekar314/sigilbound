@@ -2,6 +2,12 @@
 import { getCard } from '../data/catalog';
 import type { CardId, DuelState, SideId } from './types';
 
+/** Ogres in hand cost 1 less for each of the side's own Ogres that has fallen (max 3). */
+export function ogreDiscount(s: DuelState, side: SideId, id: CardId): number {
+  if (getCard(id).species !== 'ogre') return 0;
+  return Math.min(3, s[side].fallen.filter(f => getCard(f).species === 'ogre').length);
+}
+
 /**
  * Mana cards: base cost minus the side's discount (at most rules.maxDiscount), never below rules.costFloor.
  * A card whose base cost is already under the floor keeps it.
@@ -9,6 +15,6 @@ import type { CardId, DuelState, SideId } from './types';
 export function cardCost(s: DuelState, side: SideId, id: CardId): number {
   const card = getCard(id), base = card.cost;
   if (card.school) return base;   // school costs (charge, life) are never discounted
-  const discount = Math.min(s[side].discount, s.rules.maxDiscount);
+  const discount = Math.min(s[side].discount, s.rules.maxDiscount) + ogreDiscount(s, side, id);
   return Math.max(Math.min(base, s.rules.costFloor), base - discount);
 }

@@ -4,7 +4,7 @@
 import { CARDS, getCard } from '../data/catalog';
 import type { CardId, DuelResult } from '../engine/types';
 import {
-  EQUIP_SLOTS, RELICS, VALE_SHOP_CARDS, VALE_SHOP_RELICS, duelPay, type EncounterReward, type RelicId, type ShopItem,
+  EQUIP_SLOTS, HOLLOWS_SHOP_CARDS, HOLLOWS_SHOP_RELICS, RELICS, VALE_SHOP_CARDS, VALE_SHOP_RELICS, duelPay, type EncounterReward, type RelicId, type ShopId, type ShopItem,
 } from './data';
 import { addXp, encounter, goldPercentOf, type Mage } from './mage';
 
@@ -76,6 +76,14 @@ export function valeShop(): ShopItem[] {
   const relics = VALE_SHOP_RELICS.map(r => ({ id: `relic:${r.relic}`, relic: r.relic, price: r.price, ...(r.requires ? { requires: r.requires } : {}) }));
   return [...cards, ...relics];
 }
+
+export function hollowsShop(): ShopItem[] {
+  const cards = HOLLOWS_SHOP_CARDS.map(c => ({ id: `card:${c.card}`, card: c.card, price: priceOfCard(c.card) ?? 0, ...(c.requires ? { requires: c.requires } : {}) }));
+  const relics = HOLLOWS_SHOP_RELICS.map(r => ({ id: `relic:${r.relic}`, relic: r.relic, price: r.price, ...(r.requires ? { requires: r.requires } : {}) }));
+  return [...cards, ...relics];
+}
+
+export const SHOPS: Record<ShopId, () => ShopItem[]> = { vale: valeShop, hollows: hollowsShop };
 
 export type BuyResult = { ok: true; mage: Mage } | { ok: false; mage: Mage; error: string };
 

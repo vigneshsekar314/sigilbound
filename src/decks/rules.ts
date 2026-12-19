@@ -19,7 +19,8 @@ export function beatenRivals(beatenRivalIds: string[]): string[] {
 
 export function collectionFor(beatenRivalIds: string[]): CardId[] {
   const rares = new Set(RIVALS.filter(r => beatenRivals(beatenRivalIds).includes(r.id)).map(r => r.rare));
-  return CARD_LIST.filter(c => c.rarity !== 'token' && (c.rarity !== 'rare' || rares.has(c.id))).map(c => c.id);
+  // campaign-only cards (Ogres and others unlocked in later regions) never join the ladder collection
+  return CARD_LIST.filter(c => c.rarity !== 'token' && !c.campaign && (c.rarity !== 'rare' || rares.has(c.id))).map(c => c.id);
 }
 
 export function budgetForRivals(beatenRivalIds: string[]): number {
@@ -94,7 +95,7 @@ export function rivalCards(rival: RivalDef): DeckCards {
   const wide = rival.els.length > 2;
   const cards: DeckCards = {};
   for (const c of CARD_LIST) {
-    if (!rival.els.includes(c.el) || c.rarity === 'rare' || c.rarity === 'token' || c.school) continue;
+    if (!rival.els.includes(c.el) || c.rarity === 'rare' || c.rarity === 'token' || c.school || c.campaign) continue;
     if (wide && c.rarity !== 'core') continue;
     cards[c.id] = c.rarity === 'core' && !wide ? 2 : 1;
   }
@@ -113,6 +114,7 @@ export function rivalCards(rival: RivalDef): DeckCards {
       delete cards[id];
     }
   }
+  for (const [id, n] of Object.entries(rival.extraCards ?? {})) cards[id] = n;
   if (CARDS[rival.rare]) cards[rival.rare] = 2;
   if (rival.school) for (const c of CARD_LIST) if (c.school === rival.school) cards[c.id] = 1;
   return cards;

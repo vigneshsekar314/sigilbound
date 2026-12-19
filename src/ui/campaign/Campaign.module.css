@@ -19,3 +19,4 @@
 .offer button { text-align: left; }
 .shop { max-height: 320px; overflow: auto; }
 .gold { color: var(--accent); }
+.region { font-family: Georgia, serif; font-size: 1rem; margin: 12px 0 0; }

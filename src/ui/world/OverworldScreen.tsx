@@ -4,7 +4,9 @@
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import type { Mage } from '../../campaign/mage';
 import { MAPS, type Facing } from '../../world/maps';
-import { INTRO, interact, newWorld, step, type WorldEvent, type WorldState } from '../../world/world';
+import { INTRO, interact, newWorld, questLog, step, type WorldEvent, type WorldState } from '../../world/world';
+import { SHOPS } from '../../campaign/rewards';
+import type { ShopId } from '../../campaign/data';
 import { MarketPanel } from '../campaign/CampaignScreen';
 import ladder from '../ladder/Ladder.module.css';
 import { PhaserView } from './PhaserView';
@@ -28,18 +30,12 @@ const KEYS: Record<string, Facing> = {
   ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right',
 };
 
-function questText(w: WorldState): string {
-  if (w.flags.includes('quest:done')) return 'The Dimmed Sigil: complete. The stone glows again.';
-  if (w.flags.includes('shard')) return 'The Dimmed Sigil: bring the shard back to Elder Hesk in Emberford.';
-  if (w.flags.includes('quest:accepted')) return 'The Dimmed Sigil: find the shard in the Still Grotto, past the ridge gate.';
-  return 'Speak with Elder Hesk in Emberford.';
-}
 
 export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onSheet, onClose }: Props) {
   const world = mage.world ?? newWorld();
   const [talk, setTalk] = useState<Talk | null>(() =>
     world.flags.includes('intro') ? null : { speaker: 'Sigilbound', lines: INTRO, index: 0 });
-  const [shop, setShop] = useState(false);
+  const [shop, setShop] = useState<{ id: ShopId; name: string } | null>(null);
   const [choice, setChoice] = useState<WorldEvent | null>(null);
   const stage = useRef<HTMLDivElement>(null);
   useEffect(() => { stage.current?.focus(); }, []);
@@ -57,7 +53,7 @@ export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onShe
       }
       onDuel(event.encounter, world);
     } else if (event.kind === 'rematch') setChoice(event);
-    else if (event.kind === 'shop') setShop(true);
+    else if (event.kind === 'shop') setShop({ id: event.shop, name: event.speaker });
   }
 
   function show(event: WorldEvent | undefined) {
@@ -90,7 +86,7 @@ export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onShe
     const dir = KEYS[e.key];
     if (dir) { e.preventDefault(); move(dir); }
     else if (e.key === ' ' || e.key === 'Enter' || e.key === 'e') { e.preventDefault(); act(); }
-    else if (e.key === 'Escape') { setShop(false); setChoice(null); }
+    else if (e.key === 'Escape') { setShop(null); setChoice(null); }
   }
 
   const line = talk?.lines[talk.index];
@@ -133,7 +129,7 @@ export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onShe
         )}
       </div>
       <div className={styles.controls}>
-        <p className={styles.quest} aria-label="Quest"><b>{questText(world)}</b></p>
+        <p className={styles.quest} aria-label="Quest"><b>{questLog(world)}</b></p>
         <div className={styles.pad} aria-label="Movement">
           <span />
           <button type="button" aria-label="Move up" onClick={() => move('up')}>▲</button>
@@ -145,8 +141,8 @@ export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onShe
       </div>
       {shop && (
         <div>
-          <MarketPanel mage={mage} onChange={m => onChange({ ...m, world })} title="Tamsin's stall" />
-          <button type="button" className={ladder.button} onClick={() => { setShop(false); stage.current?.focus(); }}>Leave the stall</button>
+          <MarketPanel mage={mage} shop={SHOPS[shop.id]()} onChange={m => onChange({ ...m, world })} title={`${shop.name}'s stall`} />
+          <button type="button" className={ladder.button} onClick={() => { setShop(null); stage.current?.focus(); }}>Leave the stall</button>
         </div>
       )}
     </main>

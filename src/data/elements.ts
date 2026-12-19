@@ -13,7 +13,7 @@ export const BEATS: Record<Element, Element> = {
   tide: 'ember', ember: 'gale', gale: 'stone', stone: 'frost', frost: 'storm', storm: 'tide',
 };
 
-export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk' };
+export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk', ogre: 'Ogre' };
 
 export const SPECIES_STYLE: Record<Species, string> = {
   dwarf: 'Stone + Ember. Slow and tough: Shieldwall armour, and Dwarfs grow when you Attune.',
@@ -21,6 +21,7 @@ export const SPECIES_STYLE: Record<Species, string> = {
   orc: 'Ember + Storm. Swarm: Warband attack for each Orc striking together; stronger when hurt.',
   beast: 'Gale + Stone + Frost. Midrange: Pack attack beside another Beast.',
   tidefolk: 'Tide + Frost + Storm. Tricky: Current effects that switch between Flow and Ebb.',
+  ogre: 'Ember + Frost. Few, huge, expensive: Hunger grows them whenever any unit dies, and each fallen Ogre makes the next cheaper.',
 };
 
 export const ELEMENT_STYLE: Record<Element, string> = {
@@ -43,6 +44,7 @@ export const KEYWORDS: Record<Keyword, { name: string; text: string }> = {
   warband: { name: 'Warband', text: 'Orc: +1 attack for each other Orc striking this turn (max +3).' },
   pack: { name: 'Pack', text: 'Beast: +1 attack while beside another Beast.' },
   current: { name: 'Current', text: 'Tidefolk: its effect changes between Flow (odd rounds) and Ebb (even rounds).' },
+  hunger: { name: 'Hunger', text: 'Ogre: grows +1/+1 whenever any other unit dies, on either side.' },
   reflect: { name: 'Reflect', text: 'Enemy damage to it bounces back by half (rounded up) to the unit or mage that dealt it.' },
 };
 

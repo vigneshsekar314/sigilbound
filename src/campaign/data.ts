@@ -28,7 +28,7 @@ export const PERKS: PerkDef[] = [
   { id: 'bountyHunter', name: 'Bounty Hunter', text: '+50% gold from duels.', bonus: { goldPercent: 50 } },
 ];
 
-export type RelicId = 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm';
+export type RelicId = 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth';
 
 export interface RelicDef { id: RelicId; name: string; text: string; bonus: Bonus }
 
@@ -39,6 +39,8 @@ export const RELICS: RelicDef[] = [
   { id: 'heartstone', name: 'Heartstone', text: 'Heal 1 at the start of each of your turns.', bonus: { modifiers: { lifePerTurn: 1 } } },
   { id: 'golemCore', name: 'Golem Core', text: 'Begin each duel with a ready Pebble Golem in your leftmost slot.', bonus: { modifiers: { startingUnits: [{ slot: 0, card: 's1' }] } } },
   { id: 'emberCharm', name: 'Ember Charm', text: 'Start each duel with 1 Ember attunement.', bonus: { modifiers: { startingAttune: { ember: 1 } } } },
+  { id: 'forgeBrand', name: 'Forge Brand', text: 'Start each duel with 1 Frost attunement and +2 life.', bonus: { life: 2, modifiers: { startingAttune: { frost: 1 } } } },
+  { id: 'ogreTooth', name: 'Ogre Tooth', text: 'Your units enter with +1 life.', bonus: { modifiers: { unitBonusHp: 1 } } },
 ];
 
 /** Six sigils to pick a portrait from (drawn as text, no image assets). */
@@ -50,8 +52,17 @@ export const EQUIP_SLOTS = 2;
 
 export interface EncounterReward { xp: number; gold: number; cards?: CardId[]; relics?: RelicId[] }
 
+export type RegionId = 'vale' | 'hollows';
+export interface RegionDef { id: RegionId; name: string; blurb: string; /** Encounter cleared to open it. */ requires?: string }
+
+export const REGIONS: RegionDef[] = [
+  { id: 'vale', name: 'The Kindling Vale', blurb: 'Ember and Gale country around Emberford.' },
+  { id: 'hollows', name: 'The Rimeforge Hollows', blurb: 'Ember and Frost: the Ogres\' cold forge beyond the vale.', requires: 'vale-morrow' },
+];
+
 export interface EncounterDef {
   id: string;
+  region: RegionId;
   rivalId: string;          // deck, AI, traits and lines come from the rival catalog
   title: string;
   tier: number;             // 1 regular, 2 boss
@@ -68,13 +79,23 @@ export interface EncounterDef {
   requires?: string;
 }
 
-/** Region 1, the Kindling Vale: a stand-in route until the overworld (Cycle 7). */
+/** Encounters, region by region, each opened by the one before. */
 export const ENCOUNTERS: EncounterDef[] = [
-  { id: 'vale-pip', rivalId: 'pip', title: 'The apprentice at the bridge', tier: 1, firstWin: { xp: 0, gold: 0, cards: ['x_kindle', 'e8'] } },
-  { id: 'vale-marrow', rivalId: 'marrow', title: 'The hermit of the cairn', tier: 1, requires: 'vale-pip',
+  { id: 'vale-pip', region: 'vale', rivalId: 'pip', title: 'The apprentice at the bridge', tier: 1, firstWin: { xp: 0, gold: 0, cards: ['x_kindle', 'e8'] } },
+  { id: 'vale-marrow', region: 'vale', rivalId: 'marrow', title: 'The hermit of the cairn', tier: 1, requires: 'vale-pip',
     terrain: [null, 'ley', 'ruins', 'ruins', 'bog', null], firstWin: { xp: 0, gold: 0, cards: ['x_shell', 's8'] } },
-  { id: 'vale-sable', rivalId: 'sable', title: 'The duelist on the ridge', tier: 1, requires: 'vale-marrow', firstWin: { xp: 0, gold: 0, cards: ['x_skyblade', 'g8'], relics: ['swiftBoots'] } },
-  { id: 'vale-morrow', rivalId: 'morrow', title: 'Boss: the Abbess of the Still Tide', tier: 2, boss: true, bossScript: 'morrow', rivalLife: 28, requires: 'vale-sable', firstWin: { xp: 40, gold: 60, cards: ['x_stillwaters'], relics: ['heartstone'] } },
+  { id: 'vale-sable', region: 'vale', rivalId: 'sable', title: 'The duelist on the ridge', tier: 1, requires: 'vale-marrow', firstWin: { xp: 0, gold: 0, cards: ['x_skyblade', 'g8'], relics: ['swiftBoots'] } },
+  { id: 'vale-morrow', region: 'vale', rivalId: 'morrow', title: 'Boss: the Abbess of the Still Tide', tier: 2, boss: true, bossScript: 'morrow', rivalLife: 28, requires: 'vale-sable', firstWin: { xp: 40, gold: 60, cards: ['x_stillwaters'], relics: ['heartstone'] } },
+  // Region 2: the Rimeforge Hollows. Beating Mok unlocks the Ogres.
+  { id: 'hollows-mok', region: 'hollows', rivalId: 'mok', title: 'The Ogre on the Ashen Pass', tier: 2, requires: 'vale-morrow',
+    firstWin: { xp: 0, gold: 0, cards: ['og3', 'og1'] } },
+  { id: 'hollows-grudge', region: 'hollows', rivalId: 'grudge', title: 'The warden in the slag fields', tier: 2, requires: 'hollows-mok',
+    terrain: ['ruins', null, 'bog', 'bog', null, 'ruins'], firstWin: { xp: 0, gold: 0, cards: ['x_brute'] } },
+  { id: 'hollows-ysolde', region: 'hollows', rivalId: 'ysolde', title: 'The keeper at the forge gate', tier: 2, requires: 'hollows-grudge',
+    firstWin: { xp: 0, gold: 0, cards: ['x_rimeheart', 'og2'] } },
+  { id: 'hollows-forgemother', region: 'hollows', rivalId: 'forgemother', title: 'Boss: the Matriarch of the Rimeforge', tier: 3, boss: true,
+    bossScript: 'forgemother', rivalLife: 30, requires: 'hollows-ysolde',
+    firstWin: { xp: 60, gold: 90, cards: ['x_forgeheart'], relics: ['forgeBrand'] } },
 ];
 
 /** XP and gold for a duel result (before perks); a repeat win pays half. */
@@ -94,6 +115,17 @@ export const VALE_SHOP_CARDS: CardId[] = [
   // school cards (each mage only sees its own school's)
   'su1', 'su2', 'su3', 'su4', 'su5', 'sh1', 'sh2', 'sh3', 'sh4', 'sh5', 'ho1', 'ho2', 'ho3', 'ho4', 'ho5',
 ];
+/** Kettleby's smithy (region 2): Ember and Frost extras, the Ogres once Mok is beaten, and relics. */
+export const HOLLOWS_SHOP_CARDS: { card: CardId; requires?: string }[] = [
+  ...['e12', 'e13', 'e14', 'e15', 'e16', 'e17', 'e18', 'f5', 'f7', 'f8', 'f9', 'f10', 'f11', 'bs2', 'tf2'].map(card => ({ card })),
+  { card: 'og1', requires: 'hollows-mok' }, { card: 'og2', requires: 'hollows-mok' }, { card: 'og4', requires: 'hollows-mok' },
+];
+export const HOLLOWS_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
+  { relic: 'ogreTooth', price: 180, requires: 'hollows-grudge' },
+  { relic: 'ringOfVigor', price: 120 },
+];
+export type ShopId = 'vale' | 'hollows';
+
 export const VALE_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'ringOfVigor', price: 120 },
   { relic: 'sageLens', price: 160, requires: 'vale-marrow' },
