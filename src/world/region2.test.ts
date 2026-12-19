@@ -99,7 +99,7 @@ describe('the Rimeforge Hollows', () => {
     expect(campaignSetup(m, 'hollows-forgemother', 1).rival).toMatchObject({ boss: 'forgemother', life: 30 });
     expect(campaignSetup(m, 'hollows-grudge', 1).terrain).toHaveLength(6);
     for (const item of hollowsShop()) if (item.card) expect(getCard(item.card).id).toBe(item.card);
-    expect(REGIONS.map(r => r.id)).toEqual(['vale', 'hollows']);
+    expect(REGIONS.map(r => r.id)).toEqual(['vale', 'hollows', 'shoals']);
     expect(ENCOUNTERS.filter(e => e.region === 'hollows')).toHaveLength(4);
   });
 

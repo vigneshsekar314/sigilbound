@@ -1,5 +1,5 @@
 // Rules primitives: damage, heal, freeze, withdraw, draw. Every visible change emits one event.
-import { getCard } from '../data/catalog';
+import { echoId, getCard } from '../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../data/elements';
 import { armourOf } from './species';
 import { holyGain } from './school';
@@ -157,6 +157,11 @@ export function kill(ctx: Ctx, side: SideId, slot: number): void {
   logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} falls.`);
   emit(ctx, { type: 'die', side, slot, cardId: u.id });
   (ctx.deaths ??= []).push({ side, slot, id: u.id });
+  // Echo (Spirits): the first death sends its Echo (the same card, without Echo) back to hand
+  if (u.kw.includes('echo') && ctx.s[side].hand.length < ctx.s.rules.handMax) {
+    ctx.s[side].hand.push(echoId(u.id));
+    logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} echoes back to hand.`);
+  }
 }
 
 /** Spendable mana never exceeds the mana cap, whatever the source (Attune, Kindle, Geode). */

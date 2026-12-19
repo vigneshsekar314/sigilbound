@@ -142,6 +142,14 @@ export const CARD_LIST: CardDef[] = [
   { id: "og4", el: "ember", name: "Feast", cost: 2, type: "spell", target: "ownUnit", kw: [], text: "Destroy one of your units. Draw 2 cards.", rarity: "extra", campaign: "Rimeforge Hollows" },
   { id: "x_rimeheart", el: "frost", name: "Rimeheart Golem", cost: 5, type: "unit", target: "slot", kw: ["ward"], atk: 3, hp: 7, text: "Summon: freeze the enemy unit across and the ones beside it.", rarity: "rare", campaign: "Rimeforge Hollows" },
   { id: "x_forgeheart", el: "ember", name: "Forgeheart", cost: 6, type: "spell", target: "none", kw: [], text: "Deal 3 damage to every enemy unit. Each of your Hunger units grows +1/+1.", rarity: "rare", campaign: "Rimeforge Hollows" },
+  // Spirits (Cycle 9): unlocked in the Mistral Shoals. Echo: the first time one dies it returns to your hand as its Echo.
+  { id: "sp1", el: "gale", name: "Drifting Wisp", cost: 2, type: "unit", target: "slot", kw: ["echo", "soar"], atk: 2, hp: 1, text: "", rarity: "extra", species: "spirit", campaign: "Mistral Shoals" },
+  { id: "sp2", el: "storm", name: "Storm Shade", cost: 3, type: "unit", target: "slot", kw: ["echo", "swift"], atk: 3, hp: 2, text: "", rarity: "extra", species: "spirit", campaign: "Mistral Shoals" },
+  { id: "sp3", el: "gale", name: "Mourning Gale", cost: 4, type: "unit", target: "slot", kw: ["echo", "soar"], atk: 3, hp: 3, text: "Summon: draw a card. (Draws once a turn.)", rarity: "extra", species: "spirit", campaign: "Mistral Shoals" },
+  { id: "sp4", el: "storm", name: "Banshee Squall", cost: 5, type: "unit", target: "slot", kw: ["echo"], atk: 4, hp: 3, text: "Summon: deal 1 damage to each enemy unit.", rarity: "extra", species: "spirit", campaign: "Mistral Shoals" },
+  { id: "sp5", el: "gale", name: "Seance", cost: 2, type: "spell", target: "none", kw: [], text: "Return the last unit that fell on your side to your hand.", rarity: "extra", campaign: "Mistral Shoals" },
+  { id: "x_mistveil", el: "gale", name: "Mistveil", cost: 3, type: "spell", target: "enemyUnit", kw: [], text: "Withdraw an enemy unit. Draw a card.", rarity: "rare", campaign: "Mistral Shoals" },
+  { id: "x_tidewraith", el: "tide", name: "Tidewraith", cost: 6, type: "unit", target: "slot", kw: ["echo", "soar"], atk: 5, hp: 5, text: "Summon: withdraw the enemy unit across.", rarity: "rare", species: "spirit", campaign: "Mistral Shoals" },
   { id: "e19", el: "ember", name: "Infighting", cost: 2, type: "spell", target: "none", kw: [], text: "Deal 3 damage to each enemy unit beside a unit of its own species.", rarity: "extra" },
   // ---------- schools (Cycle 5): cost charge (Summoning, Holy) or life (Shadow), never mana ----------
   // Summoning: +1 charge whenever any unit enters play
@@ -166,6 +174,13 @@ export const CARD_LIST: CardDef[] = [
   { id: "tok_wisp", el: "gale", name: "Wispling", cost: 0, type: "unit", target: "slot", kw: ["soar"], atk: 1, hp: 1, text: "", rarity: "token" },
   { id: "tok_risen", el: "ember", name: "Risen", cost: 0, type: "unit", target: "slot", kw: [], atk: 3, hp: 3, text: "", rarity: "token" },
 ];
+
+/** Echo cards: what an Echo unit leaves in your hand the first time it dies (the same card without Echo). */
+export const echoId = (id: string): string => `${id}_echo`;
+for (const c of [...CARD_LIST]) {
+  if (!c.kw.includes('echo')) continue;
+  CARD_LIST.push({ ...c, id: echoId(c.id), name: `${c.name} (Echo)`, kw: c.kw.filter(k => k !== 'echo'), rarity: 'token' });
+}
 
 export const CARDS: Readonly<Record<string, CardDef>> = Object.fromEntries(CARD_LIST.map(c => [c.id, c]));
 

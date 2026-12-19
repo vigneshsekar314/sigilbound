@@ -7,7 +7,7 @@
 // its draw, whatever stands in the lane by then. Phases change once, when the boss's life first
 // drops to the threshold (checked after every action); a phase may apply a lasting effect.
 import { getCard } from '../data/catalog';
-import { damageMage, damageUnit, healMage, kill } from './primitives';
+import { damageMage, damageUnit, healMage, kill, withdraw } from './primitives';
 import { emit, foe, logLine, who, withSource, type Ctx } from './state';
 import type { BossSpell, DuelState, SideId, Telegraph } from './types';
 
@@ -25,8 +25,8 @@ export interface BossPhase {
 
 export interface BossDef { id: string; phases: BossPhase[] }
 
-export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3, emberRain: 1, devour: 3 } as const;
-export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer', emberRain: 'Ember Rain', devour: 'Devour' };
+export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3, emberRain: 1, devour: 3, drown: 4 } as const;
+export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer', emberRain: 'Ember Rain', devour: 'Devour', squall: 'Squall', drown: 'Drown' };
 
 export const BOSSES: Record<string, BossDef> = {
   morrow: {
@@ -43,6 +43,13 @@ export const BOSSES: Record<string, BossDef> = {
     phases: [
       { atOrBelow: 1, line: 'Come closer. The forge is hungry.', rotation: ['emberRain'], every: 2 },
       { atOrBelow: 0.5, line: 'Enough! I will eat your little army whole.', rotation: ['devour', 'emberRain'], every: 1 },
+    ],
+  },
+  cantor: {
+    id: 'cantor',
+    phases: [
+      { atOrBelow: 1, line: 'Sing with me. The sea remembers every voice.', rotation: ['squall'], every: 2 },
+      { atOrBelow: 0.5, line: 'Then drown in the chorus!', rotation: ['drown', 'squall'], every: 1 },
     ],
   },
 };
@@ -62,6 +69,8 @@ export function telegraphText(t: Telegraph): string {
     case 'stillPrayer': return `Still Prayer: heals ${SPELL_NUMBERS.stillPrayer} life.`;
     case 'emberRain': return `Ember Rain: ${SPELL_NUMBERS.emberRain} damage to each of your units.`;
     case 'devour': return `Devour: destroys your unit in ${lane} if it has ${SPELL_NUMBERS.devour} life or less, and heals the boss by its attack.`;
+    case 'squall': return `Squall: blows whichever of your units stands in ${lane} back to your hand.`;
+    case 'drown': return `Drown: you take 1 damage for each of your empty slots (max ${SPELL_NUMBERS.drown}).`;
   }
 }
 
@@ -69,6 +78,7 @@ export function telegraphText(t: Telegraph): string {
 function laneFor(s: DuelState, side: SideId, spell: BossSpell): number | null | undefined {
   const mine = s[side].slots, theirs = s[foe(side)].slots;
   if (spell === 'stillPrayer') return null;
+  if (spell === 'drown') return theirs.some(u => !u) ? null : undefined;
   if (spell === 'emberRain') return theirs.some(Boolean) ? null : undefined;
   if (spell === 'devour') {
     // the weakest unit it could eat now (lowest life, leftmost)
@@ -76,7 +86,7 @@ function laneFor(s: DuelState, side: SideId, spell: BossSpell): number | null | 
     theirs.forEach((u, slot) => { if (u && u.hp <= SPELL_NUMBERS.devour && u.hp < low) { best = slot; low = u.hp; } });
     return best;
   }
-  if (spell === 'tidalCrash') {
+  if (spell === 'tidalCrash' || spell === 'squall') {
     // the player's strongest unit (attack + life), leftmost on ties
     let best: number | undefined, score = -1;
     theirs.forEach((u, slot) => { if (u && u.atk + u.hp > score) { best = slot; score = u.atk + u.hp; } });
@@ -126,6 +136,13 @@ export function castIntent(ctx: Ctx, side: SideId): void {
         kill(ctx, o, intent.lane);
         healMage(ctx, side, u.atk);
       } else logLine(ctx, u ? `${getCard(u.id).name} is too big to devour.` : 'Nothing left to devour.');
+    }
+    else if (intent.spell === 'squall' && intent.lane !== null) {
+      if (ctx.s[o].slots[intent.lane]) withdraw(ctx, o, intent.lane);
+      else logLine(ctx, 'The squall howls through an empty lane.');
+    } else if (intent.spell === 'drown') {
+      const empty = ctx.s[o].slots.filter(u => !u).length;
+      if (empty) damageMage(ctx, o, Math.min(SPELL_NUMBERS.drown, empty));
     }
     else if (intent.spell === 'tidalCrash' && intent.lane !== null) {
       const u = ctx.s[o].slots[intent.lane];

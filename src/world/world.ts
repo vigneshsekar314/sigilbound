@@ -4,7 +4,7 @@
 import type { DuelResult } from '../engine/types';
 import type { Mage } from '../campaign/mage';
 import { grant, type GrantReport } from '../campaign/rewards';
-import { MAPS, QUESTS, RESPAWNS, START, type Facing, type MapDef, type MapId, type NpcDef, type QuestDef } from './maps';
+import { MAPS, QUESTS, REGION_QUEST, RESPAWNS, START, STONE_NAME, type Facing, type MapDef, type MapId, type NpcDef, type QuestDef } from './maps';
 import type { ShopId } from '../campaign/data';
 
 export interface WorldState {
@@ -116,8 +116,8 @@ export function interact(w: WorldState, mage: Mage): { world: WorldState; mage: 
     return { world: withFlag(w, map.chest.flag), mage, event: { kind: 'dialogue', speaker: 'Chest', lines: [map.chest.text] } };
   }
   if (tile(map, x, y) === '*') {
-    const lit = map.region === 'vale' ? has(w, 'quest:done') : has(w, 'forge:done');
-    const name = map.region === 'vale' ? 'Sigil stone' : 'Kettleby hearthstone';
+    const lit = has(w, QUESTS[REGION_QUEST[map.region]].flags.done);
+    const name = STONE_NAME[map.region];
     return { world: w, mage, event: { kind: 'dialogue', speaker: name, lines: [lit ? 'The stone glows again, warm as a hearth.' : 'Cold, grey and dark. Something that kept it warm is missing.'] } };
   }
   if (tile(map, x, y) === '=' && map.gate && !gateOpen(map, mage, w)) {
@@ -139,7 +139,7 @@ function questTalk(w: WorldState, mage: Mage, q: QuestDef, speaker: string): { w
 
 /** The quest-log line for the region the mage is in. */
 export function questLog(w: WorldState): string {
-  const q = MAPS[w.map].region === 'vale' ? QUESTS.dimmed : QUESTS.forge;
+  const q = QUESTS[REGION_QUEST[MAPS[w.map].region]];
   if (has(w, q.flags.done)) return q.log.done;
   if (has(w, q.flags.item)) return q.log.item;
   if (has(w, q.flags.accepted)) return q.log.accepted;

@@ -5,7 +5,7 @@ import { useEffect, useRef } from 'react';
 import Phaser from 'phaser';
 import { PORTRAITS } from '../../campaign/data';
 import type { Mage } from '../../campaign/mage';
-import { MAPS, type MapDef } from '../../world/maps';
+import { MAPS, QUESTS, REGION_QUEST, type MapDef } from '../../world/maps';
 import { chestOpen, gateOpen, npcPos, tile, type WorldState } from '../../world/world';
 
 const T = 32;
@@ -67,7 +67,7 @@ class WorldScene extends Phaser.Scene {
       if (t === 'T') g.fillStyle(0x2f7a45).fillCircle(px + T / 2, py + T / 2, T * 0.38);
       if (t === 'H') g.fillStyle(0x9a3b2f).fillTriangle(px, py + T / 2, px + T / 2, py + 2, px + T, py + T / 2);
       if (t === '~') g.fillStyle(0x2b6a96).fillRect(px + 4, py + 10, T - 8, 3);
-      if (t === '*') g.fillStyle(world.flags.includes(map.region === 'vale' ? 'quest:done' : 'forge:done') ? 0xffd36b : 0x8a8a99).fillCircle(px + T / 2, py + T / 2, T * 0.3);
+      if (t === '*') g.fillStyle(world.flags.includes(QUESTS[REGION_QUEST[map.region]].flags.done) ? 0xffd36b : 0x8a8a99).fillCircle(px + T / 2, py + T / 2, T * 0.3);
       if (t === '=') g.fillStyle(0x3b2a14).fillRect(px + 4, py + 2, 4, T - 4).fillRect(px + T - 8, py + 2, 4, T - 4);
     }));
     if (map.chest && !chestOpen(world, map)) g.fillStyle(0xb8862e).fillRect(map.chest.x * T + 6, map.chest.y * T + 10, T - 12, T - 16);

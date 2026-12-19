@@ -346,6 +346,31 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
 
 **Acceptance status:** not yet. Regions 3–6, the later species and schools, and the side and endgame modes are still to build. This slice proves the region template, campaign-only unlocks, region transition and resume.
 
+### Cycle 9 progress: region 3, the Mistral Shoals (implemented)
+
+- **Region transition:** Kettleby's south coast road (`=` gate, flag `forge:done`) leads to **the Mistral Shoals** (Tide, Gale and Storm). Its maps:
+  - **Saltmere**, the town: Keeper Orla gives the quest, Fenn the chandler runs the shop, Old Gull gives hints.
+  - **The Gray Strand**, the route: Lisle and Nerissa watch every crossing, and Corra holds the mist gate. It uses the Ashen Pass layout, so the sight test covers it the same way.
+  - **The Drowned Choir**, the dungeon: the Cantor guards the bell chest.
+- **Encounters** (all tier 3):
+  - Lisle Fogwhistle: her first win **unlocks the Spirits**.
+  - Nerissa: the ladder corsair, on tidal terrain (Bogs at the edges, Ley lines inside).
+  - Corra Saltglass: Mistveil rare.
+  - **The Drowned Cantor** (boss, tier 4, 28 life, Ruins in lanes 2 and 5):
+    - Phase 1: **Squall** (the player's strongest unit goes back to hand) every other turn.
+    - Phase 2: **Drown** (1 damage to the player for each empty slot, max 4) alternating with Squall every turn.
+    - Squall empties lanes and Drown punishes empty lanes, so the answer is to keep the board full and cheap.
+- **Spirits:**
+  - **Echo:** the first time a Spirit dies, its Echo card returns to its owner's hand. The Echo is the same card without Echo, so it dies for good.
+  - **How Echo cards work:** they are generated from the catalog (`<id>_echo`, token rarity, never deckable) and share the original's effects through `effectOf`.
+  - **Cards:** Drifting Wisp, Storm Shade, Mourning Gale, Banshee Squall, Seance (return your last fallen unit to hand), Mistveil (rare) and Tidewraith (rare). All are campaign-only.
+- **The Silent Bell quest:** pays 150 gold, Fracture and Deepcurrent Oracle (once only), and lights Saltmere's sigil stone. Each region now has its quest and stone looked up in `REGION_QUEST` and `STONE_NAME`.
+- **Shop:** Saltmere sells Tide, Gale and Storm extras, the Spirits once Lisle is beaten (Mourning Gale after Nerissa), and the Ghost Lantern relic (+1 max mana). The boss drops the Tidebell (1 Tide attunement and an extra card).
+- **Tuning** (AI vs AI, starter decks, 40 seeds):
+  - Regulars: Lisle 15/40, Nerissa 9/40, Corra 12/40.
+  - The Cantor without her script at 44 life: 2/40. With the script: 5/40 at 32 life, 7/40 at 28 life (shipped, in line with Morrow and the Forgemother).
+- **Still small:** the region is sized like region 2 (4 encounters, 1 quest), not the 10–12 duels the pacing plan calls for. Mini-bosses, side quests and optional duels per region are still to build.
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.

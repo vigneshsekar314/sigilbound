@@ -313,6 +313,24 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
 
 /** Species cards (Cycle 5). */
 const SPECIES_EFFECTS: Record<CardId, CardEffect> = {
+  // Spirits
+  sp3: { summon: (ctx, s) => drawFrom(ctx, s, 'sp3', 1) },
+  sp4: { summon: (ctx, s) => { for (const i of unitSlots(ctx, foe(s))) damageUnit(ctx, foe(s), i, 1); resolveDeaths(ctx); } },
+  sp5: {
+    canCast: (s, side) => s[side].fallen.length > 0 && s[side].hand.length < s.rules.handMax,
+    cast: (ctx, s) => {
+      const id = ctx.s[s].fallen.pop();
+      if (id) { ctx.s[s].hand.push(id); logLine(ctx, `${getCard(id).name} returns from beyond.`); }
+    },
+  },
+  x_mistveil: {
+    cast: (ctx, s, t) => {
+      if (!t || t.kind !== 'slot') throw new Error('Mistveil needs an enemy unit');
+      withdraw(ctx, t.side, t.slot);
+      drawFrom(ctx, s, 'x_mistveil', 1);
+    },
+  },
+  x_tidewraith: { summon: (ctx, s, l) => { if (ctx.s[foe(s)].slots[l]) withdraw(ctx, foe(s), l); } },
   // Ogres
   og2: { summon: (ctx, s, l) => freeze(ctx, foe(s), l) },
   og3: { summon: (ctx, s, l) => { if (ctx.s[foe(s)].slots[l]) damageUnit(ctx, foe(s), l, 2); resolveDeaths(ctx); } },
@@ -412,7 +430,12 @@ const SCHOOL_EFFECTS: Record<CardId, CardEffect> = {
   },
 };
 
-export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? SPECIES_EFFECTS[id] ?? SCHOOL_EFFECTS[id] ?? {};
+const baseOf = (id: CardId): CardId => (id.endsWith('_echo') ? id.slice(0, -5) : id);
+/** A card's behaviour (an Echo card behaves like its original). */
+export const effectOf = (id: CardId): CardEffect => {
+  const b = baseOf(id);
+  return EFFECTS[b] ?? SPECIES_EFFECTS[b] ?? SCHOOL_EFFECTS[b] ?? {};
+};
 
 /** Every card id with behaviour (for checks). */
 export const EFFECT_IDS: readonly CardId[] = [...Object.keys(EFFECTS), ...Object.keys(SPECIES_EFFECTS), ...Object.keys(SCHOOL_EFFECTS)];

@@ -1,12 +1,12 @@
-// The Kindling Vale as tile maps: a town, a route and a grotto (dungeon slice). Pure data.
+// The campaign's tile maps, region by region: each a town, a route and a dungeon. Pure data.
 //
 // Tiles:  # wall/rock   T tree   ~ water   H house   . ground   , path   = gate (closed until its flag)
 //         > < ^ v  exits (see `exits`)   * sigil stone (decoration)
 import type { RegionId, ShopId, RelicId } from '../campaign/data';
 import type { CardId } from '../engine/types';
 
-export type MapId = 'town' | 'route' | 'grotto' | 'kettleby' | 'ashpass' | 'rimeforge';
-export type QuestId = 'dimmed' | 'forge';
+export type MapId = 'town' | 'route' | 'grotto' | 'kettleby' | 'ashpass' | 'rimeforge' | 'saltmere' | 'strand' | 'choir';
+export type QuestId = 'dimmed' | 'forge' | 'bell';
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
 export interface Exit { x: number; y: number; to: MapId; tx: number; ty: number; facing: Facing }
@@ -139,13 +139,15 @@ export const MAPS: Record<MapId, MapDef> = {
       '#...,,,,,,,,,,,....#',
       '<,,,,..........,,,,>',
       '#.....~~~....*.....#',
-      '#.....~~~..........#',
-      '####################',
+      '#.....~~~.=........#',
+      '##########v#########',
     ],
     exits: [
       { x: 0, y: 5, to: 'town', tx: 10, ty: 7, facing: 'up' },
       { x: 19, y: 5, to: 'ashpass', tx: 1, ty: 4, facing: 'right' },
+      { x: 10, y: 8, to: 'saltmere', tx: 1, ty: 5, facing: 'right' },
     ],
+    gate: { flag: 'forge:done', closed: 'The coast road is snowed in. Hagan says it will clear once the forges burn again.' },
     npcs: [
       { id: 'hagan', name: 'Smith Hagan', glyph: 'H', x: 5, y: 3, facing: 'down', quest: 'forge', lines: [] },
       { id: 'brannt', name: 'Brannt the smith', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'hollows',
@@ -199,6 +201,76 @@ export const MAPS: Record<MapId, MapDef> = {
         clearedAt: { x: 12, y: 2 }, lines: ['Take the ember. My children will remember your taste.'] },
     ],
   },
+  saltmere: {
+    id: 'saltmere', name: 'Saltmere', region: 'shoals',
+    rows: [
+      '####################',
+      '#T..HHH.....HHH...T#',
+      '#...HHH.....HHH....#',
+      '#..................#',
+      '#...,,,,,,,,,,,....#',
+      '<,,,,..........,,,,>',
+      '#.....~~~....*.....#',
+      '#~~~~~~~~~~~~~~~~~~#',
+      '####################',
+    ],
+    exits: [
+      { x: 0, y: 5, to: 'kettleby', tx: 10, ty: 7, facing: 'up' },
+      { x: 19, y: 5, to: 'strand', tx: 1, ty: 4, facing: 'right' },
+    ],
+    npcs: [
+      { id: 'orla', name: 'Keeper Orla', glyph: 'K', x: 5, y: 3, facing: 'down', quest: 'bell', lines: [] },
+      { id: 'fenn', name: 'Fenn the chandler', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'shoals',
+        lines: ['Rope, salt, storm-glass. And a few charms the drowned folk leave on the tideline.'] },
+      { id: 'gull', name: 'Old Gull', glyph: 'g', x: 16, y: 6, facing: 'left',
+        lines: ['Spirits come back once. Kill one twice and it stays down.', 'The Cantor blows your creatures off the field, then drowns whoever left their lanes empty. Keep your slots full.'] },
+    ],
+  },
+  strand: {
+    id: 'strand', name: 'The Gray Strand', region: 'shoals',
+    rows: [
+      '##########################',
+      '#~~~~#####################',
+      '#~~~...######....####~~~~#',
+      '#~~.....####......##.....#',
+      '<,,,,,,,,,,,,,,,,,,,,,,,=>',
+      '#~~.....####......##.....#',
+      '#~~~...######....####~~~~#',
+      '#~~~~#####################',
+      '##########################',
+    ],
+    exits: [
+      { x: 0, y: 4, to: 'saltmere', tx: 18, ty: 5, facing: 'left' },
+      { x: 25, y: 4, to: 'choir', tx: 1, ty: 3, facing: 'right' },
+    ],
+    gate: { encounter: 'shoals-corra', closed: 'A wall of sea-mist bars the cave mouth. Corra holds it.' },
+    npcs: [
+      { id: 'lisle', name: 'Lisle Fogwhistle', glyph: 'L', x: 5, y: 2, facing: 'down', encounter: 'shoals-lisle', sight: 4,
+        lines: ['They miss you already. Play again?'] },
+      { id: 'nerissa', name: 'Nerissa Saltwind', glyph: 'N', x: 16, y: 6, facing: 'up', encounter: 'shoals-nerissa', sight: 4,
+        lines: ['Fair winds, mage. I still want a rematch.'] },
+      { id: 'corra', name: 'Corra Saltglass', glyph: 'C', x: 23, y: 4, facing: 'left', encounter: 'shoals-corra', sight: 0,
+        clearedAt: { x: 23, y: 3 }, lines: ['The mist is down. Mind the singing.'] },
+    ],
+  },
+  choir: {
+    id: 'choir', name: 'The Drowned Choir', region: 'shoals',
+    rows: [
+      '################',
+      '#~~..........~~#',
+      '#~..######....~#',
+      '<,,,,,,,,,,,,..#',
+      '#~..######....~#',
+      '#~~..........~~#',
+      '################',
+    ],
+    exits: [{ x: 0, y: 3, to: 'strand', tx: 24, ty: 4, facing: 'left' }],
+    chest: { x: 14, y: 3, flag: 'bell', text: 'Under the Cantor\'s stone pulpit, crusted with salt: the tide-bell of Saltmere.' },
+    npcs: [
+      { id: 'cantor', name: 'The Drowned Cantor', glyph: 'D', x: 12, y: 3, facing: 'left', encounter: 'shoals-cantor', sight: 4,
+        clearedAt: { x: 12, y: 2 }, lines: ['Take the bell. Ring it for us, now and then.'] },
+    ],
+  },
 };
 
 export const START = { map: 'town' as MapId, x: 9, y: 6, facing: 'down' as Facing };
@@ -206,6 +278,7 @@ export const START = { map: 'town' as MapId, x: 9, y: 6, facing: 'down' as Facin
 export const RESPAWNS: Record<RegionId, { map: MapId; x: number; y: number; facing: Facing }> = {
   vale: { map: 'town', x: 5, y: 4, facing: 'down' },
   hollows: { map: 'kettleby', x: 5, y: 4, facing: 'down' },
+  shoals: { map: 'saltmere', x: 5, y: 4, facing: 'down' },
 };
 export const RESPAWN = RESPAWNS.vale;
 
@@ -234,14 +307,35 @@ export const QUESTS: Record<QuestId, QuestDef> = {
     lines: {
       offer: ['Vale folk? Good. We need warm hands.', 'The Forgemother woke in the Rimeforge and swallowed the forge-ember. Every hearth in Kettleby is going cold.', 'Cross the Ashen Pass, get past Ysolde at the forge gate, and take the ember back from that old Ogre.'],
       hint: ['The forge-ember is in the Rimeforge, past Ysolde\'s gate at the end of the Ashen Pass.'],
-      handIn: ['You... actually did it. Feel that heat!', 'Kettleby\'s hearths will burn tonight. Take these, and my hammer\'s thanks.', 'Word is the other sigil stones are failing too. The road beyond is not finished yet.'],
+      handIn: ['You... actually did it. Feel that heat!', 'Kettleby\'s hearths will burn tonight. Take these, and my hammer\'s thanks.', 'The snow on the coast road will melt now. Saltmere, down south, has been ringing for help for weeks.'],
       thanks: ['Every forge in town is singing. Come back any time.'],
     },
     log: {
       todo: 'Speak with Smith Hagan in Kettleby.',
       accepted: 'The Cold Forge: take the forge-ember from the Rimeforge, past Ysolde\'s gate.',
       item: 'The Cold Forge: bring the forge-ember back to Smith Hagan in Kettleby.',
-      done: 'The Cold Forge: complete. Kettleby is warm again.',
+      done: 'The Cold Forge: complete. The coast road south of Kettleby is open.',
+    },
+  },
+  bell: {
+    id: 'bell', name: 'The Silent Bell',
+    flags: { accepted: 'bell:accepted', item: 'bell', done: 'bell:done' },
+    reward: { gold: 150, cards: ['w12', 'tf4'], relics: [] },
+    lines: {
+      offer: ['You came down the coast road? Then you are braver than the fishers.', 'Our tide-bell calls the boats home through the mist. The Drowned Cantor took it into her cave, and now the dead sing instead.', 'Walk the Gray Strand, get past Corra at the choir gate, and bring the bell back.'],
+      hint: ['The bell is in the Drowned Choir, past Corra\'s mist gate at the end of the Gray Strand.'],
+      handIn: ['Listen... it still rings true.', 'The boats will find their way home tonight. Take these, from all of Saltmere.', 'The keepers say every region\'s sigil fails the same way. Something is draining them, all at once.'],
+      thanks: ['Hear that? Every boat is home. Thank you, mage.'],
+    },
+    log: {
+      todo: 'Speak with Keeper Orla in Saltmere.',
+      accepted: 'The Silent Bell: take the tide-bell from the Drowned Choir, past Corra\'s gate.',
+      item: 'The Silent Bell: bring the tide-bell back to Keeper Orla in Saltmere.',
+      done: 'The Silent Bell: complete. Saltmere\'s boats are home.',
     },
   },
 };
+
+/** Each region's main quest (its quest log line and the sigil stone it lights). */
+export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell' };
+export const STONE_NAME: Record<RegionId, string> = { vale: 'Sigil stone', hollows: 'Kettleby hearthstone', shoals: 'Saltmere sigil stone' };

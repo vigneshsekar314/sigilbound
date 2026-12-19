@@ -98,7 +98,7 @@ export const RIVALS: RivalDef[] = [
   },
 ];
 
-/** Rivals met only in the campaign (never on the ladder). Region 2: the Rimeforge Hollows. */
+/** Rivals met only in the campaign (never on the ladder). Region 2: the Rimeforge Hollows; region 3: the Mistral Shoals. */
 export const CAMPAIGN_RIVALS: RivalDef[] = [
   {
     id: "mok", name: "Mok the Hungry", short: "Mok", title: "Ogre of the Ashen Pass",
@@ -123,6 +123,30 @@ export const CAMPAIGN_RIVALS: RivalDef[] = [
     modifiers: {},
     ai: { skill: 0.96, weights: { face: 1.1, life: 1, board: 1.4, hand: 0.7 } },
     lines: { greet: ["A mage from the vale. Small. Warm. Edible."], big: ["Feed, my children!", "The forge burns for me."], hurt: ["You bite. Good."], winning: ["Every death makes us stronger."], win: "Into the forge with you.", lose: "The forge... is yours. For now." },
+  },
+  {
+    id: "lisle", name: "Lisle Fogwhistle", short: "Lisle", title: "Spirit-caller of the Gray Strand",
+    els: ["gale", "storm"], life: 40, rare: "sp3", extraCards: { sp1: 2, sp2: 2, sp5: 1 },
+    trait: "haunted", traitText: "Haunted: her Spirits keep coming back.",
+    modifiers: {},
+    ai: { skill: 0.92, weights: { face: 1.1, life: 0.9, board: 1.2, hand: 0.9 } },
+    lines: { greet: ["Shh. Can you hear them? They want to play."], big: ["Again! Again!", "Nothing stays gone on the strand."], hurt: ["That only makes them louder."], winning: ["They like you. They'll keep you."], win: "Stay a while. Everyone does.", lose: "Take a few of them with you. They're bored of me." },
+  },
+  {
+    id: "corra", name: "Corra Saltglass", short: "Corra", title: "Warden of the Choir Gate",
+    els: ["tide", "gale"], life: 40, rare: "x_mistveil",
+    trait: "undertow", traitText: "Undertow: starts with an extra card and 1 Tide attunement.",
+    modifiers: { extraStartingCards: 1, startingAttune: { tide: 1 } },
+    ai: { skill: 0.95, weights: { face: 0.9, life: 1.1, board: 1.2, hand: 1 } },
+    lines: { greet: ["The Cantor sings below. Nobody listens and comes back up."], big: ["The tide turns.", "Gone, like foam."], hurt: ["Salt in the wound. Fair."], winning: ["Feel the pull?"], win: "Back to your forges, smith-friend.", lose: "Then go down. Mind the singing." },
+  },
+  {
+    id: "cantor", name: "The Drowned Cantor", short: "Cantor", title: "Voice of the Drowned Choir",
+    els: ["tide", "storm"], life: 44, rare: "x_tidewraith", extraCards: { sp2: 2, sp4: 1 },
+    trait: "chorus", traitText: "Chorus: the choir's Spirits sing beside her.",
+    modifiers: {},
+    ai: { skill: 0.97, weights: { face: 1, life: 1.1, board: 1.3, hand: 0.9 } },
+    lines: { greet: ["A new voice for the choir. How lovely."], big: ["Sing!", "The sea takes back what it gives."], hurt: ["A sour note."], winning: ["Hush now. Listen to the water."], win: "Your voice joins ours. Forever.", lose: "The choir... falls quiet... at last." },
   },
 ];
 

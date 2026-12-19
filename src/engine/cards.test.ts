@@ -12,6 +12,7 @@ describe('every card', () => {
       place(s, 'e', 1, 'e1', card.target === 'frozenUnit' ? { frozen: 1 } : {});
       place(s, 'e', 2, 'g6');
       if (card.id === 'e16') s.p.attune.stone = 1;   // Ashfall needs attunement
+      if (card.id === 'sp5') s.p.fallen = ['e7'];      // Seance needs a fallen unit
       if (card.school) { s.p.school = card.school; s.p.charge = 10; s.p.fallen = ['e7']; }
       const targets = targetsFor(s, 'p', 0);
       expect(targets.length).toBeGreaterThan(0);
@@ -34,7 +35,8 @@ describe('card effects', () => {
   it('every effect belongs to a card, and every card with rules text has an effect', () => {
     const ids = new Set(CARD_LIST.map(c => c.id));
     for (const id of EFFECT_IDS) expect(ids.has(id), id).toBe(true);
-    for (const c of CARD_LIST) if (c.text) expect(EFFECT_IDS.includes(c.id), c.id).toBe(true);
+    // an Echo card (id_echo) shares its original's effect
+    for (const c of CARD_LIST) if (c.text) expect(EFFECT_IDS.includes(c.id.replace(/_echo$/, '')), c.id).toBe(true);
     expect(effectOf('nope')).toEqual({});
   });
 

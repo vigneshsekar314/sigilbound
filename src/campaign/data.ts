@@ -28,7 +28,8 @@ export const PERKS: PerkDef[] = [
   { id: 'bountyHunter', name: 'Bounty Hunter', text: '+50% gold from duels.', bonus: { goldPercent: 50 } },
 ];
 
-export type RelicId = 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth';
+export type RelicId =
+  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern';
 
 export interface RelicDef { id: RelicId; name: string; text: string; bonus: Bonus }
 
@@ -41,6 +42,8 @@ export const RELICS: RelicDef[] = [
   { id: 'emberCharm', name: 'Ember Charm', text: 'Start each duel with 1 Ember attunement.', bonus: { modifiers: { startingAttune: { ember: 1 } } } },
   { id: 'forgeBrand', name: 'Forge Brand', text: 'Start each duel with 1 Frost attunement and +2 life.', bonus: { life: 2, modifiers: { startingAttune: { frost: 1 } } } },
   { id: 'ogreTooth', name: 'Ogre Tooth', text: 'Your units enter with +1 life.', bonus: { modifiers: { unitBonusHp: 1 } } },
+  { id: 'tidebell', name: 'Tidebell', text: 'Start each duel with 1 Tide attunement and an extra card.', bonus: { modifiers: { startingAttune: { tide: 1 }, extraStartingCards: 1 } } },
+  { id: 'ghostLantern', name: 'Ghost Lantern', text: 'Start each duel with +1 max mana.', bonus: { modifiers: { startingMaxMana: 1 } } },
 ];
 
 /** Six sigils to pick a portrait from (drawn as text, no image assets). */
@@ -52,12 +55,13 @@ export const EQUIP_SLOTS = 2;
 
 export interface EncounterReward { xp: number; gold: number; cards?: CardId[]; relics?: RelicId[] }
 
-export type RegionId = 'vale' | 'hollows';
+export type RegionId = 'vale' | 'hollows' | 'shoals';
 export interface RegionDef { id: RegionId; name: string; blurb: string; /** Encounter cleared to open it. */ requires?: string }
 
 export const REGIONS: RegionDef[] = [
   { id: 'vale', name: 'The Kindling Vale', blurb: 'Ember and Gale country around Emberford.' },
   { id: 'hollows', name: 'The Rimeforge Hollows', blurb: 'Ember and Frost: the Ogres\' cold forge beyond the vale.', requires: 'vale-morrow' },
+  { id: 'shoals', name: 'The Mistral Shoals', blurb: 'Tide, Gale and Storm: a haunted coast where the dead keep singing.', requires: 'hollows-forgemother' },
 ];
 
 export interface EncounterDef {
@@ -96,6 +100,17 @@ export const ENCOUNTERS: EncounterDef[] = [
   { id: 'hollows-forgemother', region: 'hollows', rivalId: 'forgemother', title: 'Boss: the Matriarch of the Rimeforge', tier: 3, boss: true,
     bossScript: 'forgemother', rivalLife: 30, requires: 'hollows-ysolde',
     firstWin: { xp: 60, gold: 90, cards: ['x_forgeheart'], relics: ['forgeBrand'] } },
+  // Region 3: the Mistral Shoals. Beating Lisle unlocks the Spirits.
+  { id: 'shoals-lisle', region: 'shoals', rivalId: 'lisle', title: 'The spirit-caller on the strand', tier: 3, requires: 'hollows-forgemother',
+    firstWin: { xp: 0, gold: 0, cards: ['sp1', 'sp2', 'sp5'] } },
+  { id: 'shoals-nerissa', region: 'shoals', rivalId: 'nerissa', title: 'The corsair at low tide', tier: 3, requires: 'shoals-lisle',
+    terrain: ['bog', 'ley', null, null, 'ley', 'bog'], firstWin: { xp: 0, gold: 0, cards: ['x_squall', 'sp3'] } },
+  { id: 'shoals-corra', region: 'shoals', rivalId: 'corra', title: 'The warden at the choir gate', tier: 3, requires: 'shoals-nerissa',
+    firstWin: { xp: 0, gold: 0, cards: ['x_mistveil'] } },
+  { id: 'shoals-cantor', region: 'shoals', rivalId: 'cantor', title: 'Boss: the Voice of the Drowned Choir', tier: 4, boss: true,
+    bossScript: 'cantor', rivalLife: 28, requires: 'shoals-corra',
+    terrain: [null, 'ruins', null, null, 'ruins', null],
+    firstWin: { xp: 80, gold: 120, cards: ['x_tidewraith', 'sp4'], relics: ['tidebell'] } },
 ];
 
 /** XP and gold for a duel result (before perks); a repeat win pays half. */
@@ -124,7 +139,17 @@ export const HOLLOWS_SHOP_RELICS: { relic: RelicId; price: number; requires?: st
   { relic: 'ogreTooth', price: 180, requires: 'hollows-grudge' },
   { relic: 'ringOfVigor', price: 120 },
 ];
-export type ShopId = 'vale' | 'hollows';
+/** Saltmere's chandlery (region 3): Tide, Gale and Storm extras, the Spirits once Lisle is beaten, and relics. */
+export const SHOALS_SHOP_CARDS: { card: CardId; requires?: string }[] = [
+  ...['t8', 't10', 't11', 't12', 't16', 'g8', 'g10', 'g11', 'g12', 'w9', 'w10', 'w11', 'el2', 'el4', 'tf3', 'tf4', 'or2'].map(card => ({ card })),
+  { card: 'sp1', requires: 'shoals-lisle' }, { card: 'sp2', requires: 'shoals-lisle' }, { card: 'sp3', requires: 'shoals-nerissa' },
+  { card: 'sp5', requires: 'shoals-lisle' },
+];
+export const SHOALS_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
+  { relic: 'ghostLantern', price: 240, requires: 'shoals-nerissa' },
+  { relic: 'ogreTooth', price: 180 },
+];
+export type ShopId = 'vale' | 'hollows' | 'shoals';
 
 export const VALE_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'ringOfVigor', price: 120 },
