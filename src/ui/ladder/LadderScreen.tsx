@@ -20,12 +20,13 @@ interface Props {
   onTournament: () => void;
   onCampaign?: () => void;
   onPuzzles?: () => void;
+  onMore?: (view: 'library' | 'history' | 'hotseat') => void;
   muted: boolean;
   onToggleMute: () => void;
 }
 
 export function LadderScreen({
-  selected, rival, beaten, store, validation, onSelectRival, onSelectDeck, onBuildDeck, onStart, onTournament, onCampaign, onPuzzles, muted, onToggleMute,
+  selected, rival, beaten, store, validation, onSelectRival, onSelectDeck, onBuildDeck, onStart, onTournament, onCampaign, onPuzzles, onMore, muted, onToggleMute,
 }: Props) {
   const deck = store.slots[store.active];
   const cleared = beaten.includes(rival.id);
@@ -38,6 +39,9 @@ export function LadderScreen({
           {onCampaign && <button type="button" className={styles.button} onClick={onCampaign}>Campaign</button>}
           <button type="button" className={styles.button} onClick={onTournament}>Tournament</button>
           {onPuzzles && <button type="button" className={styles.button} onClick={onPuzzles}>Puzzles</button>}
+          {onMore && <button type="button" className={styles.button} onClick={() => onMore('hotseat')}>Hotseat</button>}
+          {onMore && <button type="button" className={styles.button} onClick={() => onMore('library')}>Library</button>}
+          {onMore && <button type="button" className={styles.button} onClick={() => onMore('history')}>History</button>}
           <button type="button" className={styles.button} onClick={onToggleMute}>{muted ? 'Sound off' : 'Sound on'}</button>
           {canLeave() && <button type="button" className={styles.button} onClick={leaveGame}>Leave</button>}
         </div>

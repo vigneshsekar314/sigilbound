@@ -163,6 +163,8 @@ export interface DuelSetup {
   rules?: Partial<RuleConfig>;
   /** One entry per slot index (null = plain). */
   terrain?: (Terrain | null)[];
+  /** Two people on one device: the rival side is a person too (its own opening-hand choice, no AI). */
+  hotseat?: boolean;
   /** Free-form tag for the caller (e.g. 'ladder', 'tournament'); the engine ignores it. */
   context?: string;
 }
@@ -190,6 +192,7 @@ export interface DuelState {
   terrain?: (Terrain | null)[];          // per lane; never changes during a duel
   boss?: BossState;                      // the rival is a boss
   objective?: Objective;                 // a puzzle duel
+  hotseat?: boolean;                     // both sides are people; names.p is the first player's name
 }
 
 export type Action =

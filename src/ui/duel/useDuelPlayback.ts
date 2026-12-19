@@ -39,7 +39,7 @@ function eventDuration(event: DuelEvent): number {
 export function useDuelPlayback(setup: DuelSetup | undefined, initial?: DuelState) {
   const [frame, setFrame] = useState(() => settled(initial ?? createDuel(setup!)));
   const { event, remaining, state } = frame;
-  const rivalTurn = state.phase === 'main' && state.turn === 'e';
+  const rivalTurn = state.phase === 'main' && state.turn === 'e' && !state.hotseat;   // hotseat: a person plays it
   const busy = event !== null || rivalTurn;
 
   useEffect(() => {

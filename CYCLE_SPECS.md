@@ -276,7 +276,28 @@ Roadmap items #13–#15. This cycle can run independently of region production o
 - Record duel results and derived match stats in a versioned history. Decide which modes contribute records and which fields the history shows.
 - Add local two-player hotseat using the duel engine. Support both players’ opening-hand choices and legal actions, and hide the outgoing player’s hand during turn handoff.
 
+### Cycle 10 decisions (implemented)
+
+- **Card library** (Library button):
+  - **Seen:** a card becomes **seen** when it is owned, or when it shows itself in any duel. That means in your own hand, on either board, or played, attuned, killed or withdrawn by either side. The rival's draws stay hidden, and a hotseat hand counts only once its curtain is lifted. Seen ids are saved under `seen`.
+  - **Owned:** the ladder collection plus the campaign mage's learned cards, worked out live, never stored.
+  - **Locked entries:** a seen-but-locked card shows its full face, greyed, with "Locked" and how to get it (the ladder rival whose first win teaches a rare, a school, or the campaign market). An unseen card shows only element, type and cost, its text can't be searched, and tokens appear only once seen.
+  - **Filters:** search (name, rules text, keyword, species, school), element, type (unit or spell) and status (owned, seen-locked, unseen). Sorted by element, then cost, then name.
+  - **Bestiary tab:** the five species with how many of their cards you've seen, and each species' style once you've met one. Ogres, Verdant, Spirits and Drakes are listed as undiscovered until Cycle 9.
+- **Match history** (History button). Stored as `history` `{ v: 1, records }`, newest first, capped at 200, with junk entries dropped on load.
+  - **Who records:** ladder, tournament (the player's own games), campaign and hotseat. Puzzles keep their solved list instead.
+  - **Record fields:** time, mode, the two names, rival id, result, rounds and both lives.
+  - **Derived stats:** played, won, drawn, lost, win %, average rounds, current streak, and per-opponent W/D/L.
+  - **What the screen shows:** a mode filter, the totals, the by-opponent table and the latest 30 duels.
+- **Hotseat** (Hotseat button):
+  - **Setup:** two names (they must differ) and two decks from your saved decks, validated with your ladder collection and budget.
+  - **Engine:** `DuelSetup.hotseat` skips the rival's automatic opening hand, so both players choose (first player, then second) before turn 1. `mulliganSide` says who decides. Log lines use both players' names ("Bo redraws").
+  - **Second player's view:** the screen shows the duel mirrored (`mirrorState`, `mirrorAction` and `mirrorEvent` swap the sides), so every existing control works from either chair.
+  - **Handoff:** a curtain (`I'm <name>: show my hand`) appears before the first opening hand and at every change of chair. The outgoing player watches their own turn resolve, then the hand disappears before the device changes hands.
+  - **Results:** shown on the hotseat screen and written to history only. Ladder, tournament and campaign progress are untouched, as tested.
+- Roadmap #27 (the duel as a self-contained screen) is done in practice. Ladder, tournament, campaign, overworld, puzzles and hotseat all call the same `DuelScreen` with a setup (or a ready state) and get a result back.
+
 **Acceptance criteria**
 
-- [ ] The library distinguishes owned from seen-but-locked entries and can find cards by the agreed filters. Match history displays accurate results after reload.
-- [ ] Two players can finish a hotseat duel on one device. Each sees only their own hand during their turn, and the match leaves ladder and campaign progression untouched.
+- [x] The library distinguishes owned from seen-but-locked entries and can find cards by the agreed filters. Match history displays accurate results after reload.
+- [x] Two players can finish a hotseat duel on one device. Each sees only their own hand during their turn, and the match leaves ladder and campaign progression untouched.

@@ -263,15 +263,15 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 10 | Spell learning / shop / rewards | §3 — grant and purchase rules done (Cycle 6) | 🔨 |
 | 11 | Specialised schools | §2.5 — Summoning, Shadow, Holy done (Cycle 5); Chrono, Artifice later | 🔨 |
 | 12 | 2D overworld: tile maps, movement, regions | §3b — Phaser region 1 (Cycle 7) | 🔨 |
-| 13 | Hotseat 2-player | Two players on one screen | ⬜ |
-| 14 | Card library / bestiary | All cards seen, including locked ones | ⬜ |
-| 15 | Duel stats and match history | | ⬜ |
+| 13 | Hotseat 2-player | Two players on one screen (Cycle 10) | ✅ |
+| 14 | Card library / bestiary | All cards seen, including locked ones (Cycle 10) | ✅ |
+| 15 | Duel stats and match history | Cycle 10 | ✅ |
 | 16 | Elements 5 and 6 (Frost, Storm) | §2.4; merged into #21 | ✅ |
 | 23 | NPCs and dialogue; rivals who challenge you on sight | §3b — done for region 1 (Cycle 7) | 🔨 |
 | 24 | Shops and card purchases (gold economy) | §3b — town trader (Cycles 6–7) | 🔨 |
 | 25 | Quests | §3b — first quest, the Dimmed Sigil (Cycle 7) | 🔨 |
 | 26 | Story and region progression | §3b — intro, ridge gate, boss (Cycle 7) | 🔨 |
-| 27 | Duel as a self-contained screen (setup in, result out) | §3b; do during block 1 | ⬜ |
+| 27 | Duel as a self-contained screen (setup in, result out) | §3b — used by 6 modes | ✅ |
 | 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — launch 5 done (Cycle 5) | 🔨 |
 | 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — done in Cycle 4; Gale and Frost tuning open | ✅ |
 | 17 | Relics | §3 — inventory, 2 slots, 6 relics (Cycle 6) | 🔨 |

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { aimTargets, bossIntent, bossPhase, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type DuelState, type SideId, type Target } from '../../engine';
+import { aimTargets, bossIntent, bossPhase, mirrorAction, mirrorEvent, mirrorState, mulliganSide, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type DuelState, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -16,6 +16,8 @@ interface Props {
   title?: string;
   /** A puzzle's objective, shown above the board. */
   goal?: string;
+  /** Cards that showed themselves (for the library): own hand, both boards, anything played. */
+  onSeen?: (ids: string[]) => void;
   onComplete: (result: DuelResult) => void;
   onLeave: () => void;
   muted: boolean;
@@ -23,16 +25,25 @@ interface Props {
   greeting?: string;
 }
 
-export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, muted, onToggleMute, greeting }: Props) {
-  const { state, event, busy, submit } = useDuelPlayback(setup, initial);
+export function DuelScreen({ setup, initial, title, goal, onSeen, onComplete, onLeave, muted, onToggleMute, greeting }: Props) {
+  const { state: real, event: realEvent, busy, submit } = useDuelPlayback(setup, initial);
+  // Hotseat: whose chair the screen faces. It changes only after the handoff curtain, so the
+  // outgoing player watches their own turn resolve and never sees the next hand.
+  const hotseat = !!real.hotseat;
+  const due: SideId = !hotseat ? 'p' : real.phase === 'mulligan' ? mulliganSide(real) : real.turn;
+  const [chair, setChair] = useState<SideId | null>(hotseat ? null : 'p');   // hotseat starts behind the curtain
+  const curtain = hotseat && !busy && real.phase !== 'over' && due !== chair;
+  const mirrored = chair === 'e';
+  const state = mirrored ? mirrorState(real) : real;
+  const event = mirrored && realEvent ? mirrorEvent(realEvent) : realEvent;
   const intent = bossIntent(state), phase = bossPhase(state);
   const [handIndex, setHandIndex] = useState<number | null>(null);
   const [moveFrom, setMoveFrom] = useState<number | null>(null);
   const [aimFrom, setAimFrom] = useState<number | null>(null);
   const resultReported = useRef(false);
   const board = useRef<HTMLDivElement>(null);
-  const choosingOpening = state.phase === 'mulligan';
-  const yourTurn = !busy && state.phase === 'main' && state.turn === 'p';
+  const choosingOpening = state.phase === 'mulligan' && !curtain;
+  const yourTurn = !busy && !curtain && state.phase === 'main' && state.turn === 'p';
   const selectedId = handIndex === null ? undefined : state.p.hand[handIndex];
   const selected = selectedId ? getCard(selectedId) : undefined;
   const playable = yourTurn && handIndex !== null && canPlay(state, 'p', handIndex);
@@ -46,12 +57,20 @@ export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, m
 
   useEffect(() => {
     if (busy || resultReported.current) return;
-    const result = duelResult(state);
+    const result = duelResult(real);
     if (result) {
       resultReported.current = true;
       onComplete(result);
     }
-  }, [busy, onComplete, state]);
+  }, [busy, onComplete, real]);
+
+  useEffect(() => {
+    if (!onSeen) return;
+    const ids = [...state.p.slots, ...state.e.slots].flatMap(u => (u ? [u.id] : []));
+    if (!curtain) ids.push(...state.p.hand);
+    if (realEvent && 'cardId' in realEvent && (realEvent.type !== 'draw' && realEvent.type !== 'burn')) ids.push(realEvent.cardId);
+    onSeen(ids);
+  }, [curtain, onSeen, realEvent, state]);
 
   useEffect(() => {
     if (event?.type === 'attack') noise(.06, .12, 1250);
@@ -77,7 +96,7 @@ export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, m
 
   function act(action: Action) {
     clearSelection();
-    submit(action);
+    submit(mirrored ? mirrorAction(action) : action);
   }
 
   function play(target: Target | null) {
@@ -118,8 +137,9 @@ export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, m
   let status = state.phase === 'over' ? 'Duel complete' : 'Resolving…';
   if (!busy && choosingOpening) status = 'Opening hand';
   const tide = tidePhase(state) === 'flow' ? 'Flow' : 'Ebb';
-  if (!busy && yourTurn) status = `Round ${state.round} · ${tide} · Your turn`;
+  if (!busy && yourTurn) status = `Round ${state.round} · ${tide} · ${hotseat ? `${state.names.p}’s turn` : 'Your turn'}`;
   if (state.phase === 'main' && state.turn === 'e') status = `Round ${state.round} · ${tide} · ${state.names.e}’s turn`;
+  if (curtain) status = `Pass the device to ${real.names[due]}`;
 
   return (
     <main className={styles.screen} onKeyDown={key => {
@@ -127,7 +147,7 @@ export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, m
     }}>
       <header className={styles.header}>
         <div>
-          <h1>{title ?? setup?.rival.name ?? state.names.e}{phase && phase.phase > 1 ? ` · phase ${phase.phase}` : ''}</h1>
+          <h1>{hotseat ? `${real.names.p} vs ${real.names.e}` : title ?? setup?.rival.name ?? state.names.e}{phase && phase.phase > 1 ? ` · phase ${phase.phase}` : ''}</h1>
           <p className={styles.turn} role="status">{status}</p>
         </div>
         <div className={styles.actions}>
@@ -144,6 +164,16 @@ export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, m
         moveFrom={moveFrom} aiming={aiming} aimable={aimable} onSlot={pickSlot} onMage={pickMage} /></div>
       <p className={styles.legend}>Element stats show Attunement / power.</p>
 
+      {curtain ? (
+        <section className={styles.playerControls} aria-label="Handoff">
+          <div className={styles.controls}>
+            <span>{real.phase === 'mulligan' ? 'Opening hands.' : 'Turn over.'} {real.names[due]}, take the device. Your hand stays hidden until you are ready.</span>
+            <button type="button" className={`${styles.button} ${styles.primary}`} autoFocus onClick={() => { clearSelection(); setChair(due); }}>
+              I'm {real.names[due]}: show my hand
+            </button>
+          </div>
+        </section>
+      ) : (
       <section className={styles.playerControls} aria-label="Play your turn">
         <div className={styles.controls}>
           {choosingOpening ? (
@@ -201,6 +231,7 @@ export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, m
           {state.p.hand.length === 0 && <p className={styles.legend}>Your hand is empty.</p>}
         </div>
       </section>
+      )}
 
       <details className={styles.log}>
         <summary>Combat log</summary>

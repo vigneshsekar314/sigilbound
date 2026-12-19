@@ -122,3 +122,38 @@ export function bossIntent(state: DuelState): { text: string; lane: number | nul
 export function bossPhase(state: DuelState): { phase: number; of: number } | null {
   return state.boss ? { phase: state.boss.phase + 1, of: bossDef(state.boss.id).phases.length } : null;
 }
+
+// ---------- Cycle 10: hotseat ----------
+export { mulliganSide } from './actions';
+
+const flip = (side: SideId): SideId => (side === 'p' ? 'e' : 'p');
+
+/**
+ * The same duel seen from the other chair: sides swapped, so the second player's side reads as 'p'.
+ * Lets every 'p'-based screen and helper serve the second hotseat player. Display only: never apply
+ * actions to a mirrored state (mirror them back with mirrorAction).
+ */
+export function mirrorState(s: DuelState): DuelState {
+  return {
+    ...s,
+    p: s.e, e: s.p,
+    names: { p: s.names.e, e: s.names.p },
+    modifiers: { p: s.modifiers.e, e: s.modifiers.p },
+    mulligan: { p: s.mulligan.e, e: s.mulligan.p },
+    turn: flip(s.turn),
+    winner: s.winner === 'p' || s.winner === 'e' ? flip(s.winner) : s.winner,
+  };
+}
+
+/** An action chosen on a mirrored state, translated back to the real one. */
+export function mirrorAction(a: Action): Action {
+  if (a.type !== 'play' || !a.target) return a;
+  return { ...a, target: { ...a.target, side: flip(a.target.side) } };
+}
+
+/** An event, as seen from the other chair. */
+export function mirrorEvent(e: import('./types').DuelEvent): import('./types').DuelEvent {
+  if (e.type === 'duelEnd') return { ...e, winner: e.winner === 'draw' ? 'draw' : flip(e.winner) };
+  if (e.type === 'attack') return { ...e, side: flip(e.side), target: { ...e.target, side: flip(e.target.side) } };
+  return 'side' in e ? { ...e, side: flip(e.side) } as typeof e : e;
+}

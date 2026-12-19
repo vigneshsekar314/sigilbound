@@ -3,8 +3,8 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { StrictMode, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RIVALS } from '../data/rivals';
-import { activeDeck, loadDeckStore, saveDeckStore } from '../decks';
-import { applyAction, chooseAiAction, createDuel, type Action, type DuelResult, type SideId } from '../engine';
+import { activeDeck, expandDeck, loadDeckStore, saveDeckStore } from '../decks';
+import { applyAction, chooseAiAction, createDuel, mirrorAction, mulliganSide, type Action, type DuelResult, type SideId } from '../engine';
 import { ladderSetup, loadLadderProgress } from '../modes/ladder';
 import { campaignSetup, createMage } from '../campaign/mage';
 import { INTRO } from '../world/world';
@@ -45,8 +45,9 @@ async function settle() {
 }
 
 let rivalShort: string | null = null;   // set by tests whose rival isn't Pip (puzzles)
+let youName = 'You';                    // hotseat: the name of whoever holds the device
 function targetName(side: SideId) {
-  return side === 'p' ? 'You' : rivalShort ?? pip.short;
+  return side === 'p' ? youName : rivalShort ?? pip.short;
 }
 
 async function play(action: Action) {
@@ -56,7 +57,7 @@ async function play(action: Action) {
       break;
     case 'endTurn':
       fireEvent.click(button('End turn'));
-      expect(button('End turn').disabled).toBe(true);
+      if (youName === 'You') expect(button('End turn').disabled).toBe(true);
       break;
     case 'aim':
       fireEvent.click(button(new RegExp(`^You lane ${action.slot + 1},`)));
@@ -89,6 +90,7 @@ beforeEach(() => {
 
 afterEach(() => {
   rivalShort = null;
+  youName = 'You';
   cleanup();
   vi.useRealTimers();
 });
@@ -249,6 +251,74 @@ describe('campaign', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Buy Spark Wisp for 25 gold/ }));
     expect(screen.getByRole('alert').textContent).toBe('Bought Spark Wisp.');
     expect(screen.getByText(/level 1 · 25 gold/)).toBeTruthy();
+  });
+});
+
+describe('hotseat', () => {
+  it('two players finish a duel on one device, each seeing only their own hand, without touching the ladder', async () => {
+    const deck = expandDeck(activeDeck(loadDeckStore([])).cards);
+    const ai = { skill: 1, weights: { face: 1, life: 1, board: 1, hand: 0.5 } };
+    const seed = 4242;
+    let state = createDuel({ seed, hotseat: true, context: 'hotseat',
+      player: { name: 'Ana', deck }, rival: { id: 'hotseat', name: 'Bo', short: 'Bo', deck, ai } });
+    const script: { side: SideId; action: Action }[] = [];
+    for (let n = 0; state.phase !== 'over' && n < 400; n++) {
+      const side = state.phase === 'mulligan' ? mulliganSide(state) : state.turn;
+      const action: Action = state.phase === 'mulligan' ? { type: 'mulligan', redraw: false } : chooseAiAction(state);
+      script.push({ side, action });
+      state = applyAction(state, action).state;
+    }
+    expect(state.phase).toBe('over');
+    vi.mocked(random).mockReturnValue(seed / 2 ** 32);
+    render(<App />);
+    fireEvent.click(button('Hotseat'));
+    fireEvent.change(screen.getAllByLabelText('Name')[0]!, { target: { value: 'Ana' } });
+    fireEvent.change(screen.getAllByLabelText('Name')[1]!, { target: { value: 'Bo' } });
+    fireEvent.click(button('Start duel'));
+    let chair: SideId | null = null, handoffs = 0;
+    for (const { side, action } of script) {
+      if (side !== chair) {
+        // the outgoing hand is gone before the device changes hands
+        expect(screen.queryByRole('group', { name: 'Your hand' })).toBeNull();
+        fireEvent.click(button(`I'm ${side === 'p' ? 'Ana' : 'Bo'}: show my hand`));
+        chair = side;
+        handoffs++;
+        youName = side === 'p' ? 'Ana' : 'Bo';
+        rivalShort = side === 'p' ? 'Bo' : 'Ana';
+      }
+      await play(side === 'e' ? mirrorAction(action) : action);
+    }
+    expect(handoffs).toBeGreaterThan(4);
+    expect(screen.getByRole('status').textContent).toMatch(state.winner === 'draw' ? /draw/ : new RegExp(`${state.winner === 'p' ? 'Ana' : 'Bo'} wins`));
+    expect(loadLadderProgress()).toEqual([]);
+    fireEvent.click(button('Back to rivals'));
+    fireEvent.click(button('History'));
+    expect(screen.getByRole('table', { name: 'Latest duels' }).textContent).toMatch(/Ana vs Bo.*Hotseat/);
+  });
+});
+
+describe('library and history', () => {
+  it('a ladder duel records history and marks the rival\'s cards seen but locked, after reload', async () => {
+    const replay = winningReplay();
+    vi.mocked(random).mockReturnValue(replay.seed / 2 ** 32);
+    const view = render(<App />);
+    fireEvent.click(button('Start duel'));
+    for (const action of replay.actions) await play(action);
+    view.unmount();
+    render(<App />);
+    fireEvent.click(button('History'));
+    expect(screen.getByText(/1 duels · 1 won/)).toBeTruthy();
+    expect(screen.getByRole('table', { name: 'Latest duels' }).textContent).toMatch(/Pip the Kindler.*Ladder.*Won/);
+    fireEvent.click(button('Back to rivals'));
+    fireEvent.click(button('Library'));
+    expect(screen.getByText(/seen but locked/)).toBeTruthy();
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'unseen' } });
+    expect(screen.getAllByRole('listitem', { name: /^Unseen/ }).length).toBeGreaterThan(0);
+    fireEvent.change(screen.getByLabelText('Status'), { target: { value: 'owned' } });
+    fireEvent.change(screen.getByLabelText('Search cards'), { target: { value: 'Kindle' } });
+    expect(screen.getByRole('listitem', { name: 'Kindle, owned' })).toBeTruthy();   // the first-win reward
+    fireEvent.click(button('Bestiary'));
+    expect(screen.getByText('Ogres')).toBeTruthy();
   });
 });
 

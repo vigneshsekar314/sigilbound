@@ -25,6 +25,12 @@ import { loadSolved, markSolved } from '../modes/puzzles';
 import { getPuzzle } from '../data/puzzles';
 import { createPuzzle } from '../engine';
 import { afterDuel, newWorld, type WorldState } from '../world/world';
+import { loadHistory, recordMatch, type HistoryMode } from '../modes/history';
+import { loadSeen, noteSeen } from '../modes/library';
+import { HistoryScreen } from '../ui/history/HistoryScreen';
+import { LibraryScreen } from '../ui/library/LibraryScreen';
+import { HotseatScreen, type HotseatPick } from '../ui/hotseat/HotseatScreen';
+import { expandDeck } from '../decks';
 
 type Screen =
   | { view: 'ladder' }
@@ -38,7 +44,11 @@ type Screen =
   | { view: 'campaignDuel'; setup: DuelSetup; encounterId: string; from: 'campaign' | 'world' }
   | { view: 'world' }
   | { view: 'puzzles' }
-  | { view: 'puzzleDuel'; id: string; attempt: number };
+  | { view: 'puzzleDuel'; id: string; attempt: number }
+  | { view: 'library' }
+  | { view: 'history' }
+  | { view: 'hotseat' }
+  | { view: 'hotseatDuel'; setup: DuelSetup; names: [string, string] };
 
 export function App() {
   const [beaten, setBeaten] = useState(loadLadderProgress);
@@ -53,6 +63,13 @@ export function App() {
   const [muted, setMuted] = useState(isMuted);
   const [mage, setMage] = useState<Mage | null>(loadMage);
   const [solvedPuzzles, setSolvedPuzzles] = useState(loadSolved);
+  const [history, setHistory] = useState(loadHistory);
+  const [seen, setSeen] = useState(loadSeen);
+  const [hotseatLast, setHotseatLast] = useState<string | null>(null);
+  const seeCards = (ids: string[]) => setSeen(current => noteSeen(current, ids));
+  const rivalName = (id: string) => RIVALS.find(r => r.id === id)?.name ?? id;
+  const logMatch = (result: DuelResult, mode: HistoryMode, opponent = rivalName(result.rivalId), me?: string) =>
+    setHistory(current => recordMatch(current, result, mode, opponent, me));
   const [lastPuzzle, setLastPuzzle] = useState<{ id: string; solved: boolean } | null>(null);
   const [puzzleAttempts, setPuzzleAttempts] = useState(0);
   const [campaignReport, setCampaignReport] = useState<{ title: string; report: GrantReport } | null>(null);
@@ -83,6 +100,7 @@ export function App() {
   }
 
   function finishDuel(result: DuelResult) {
+    logMatch(result, 'ladder');
     const next = recordLadderResult(beaten, result);
     const firstWin = next !== beaten;
     if (firstWin) setBeaten(next);
@@ -102,6 +120,7 @@ export function App() {
   }
 
   function finishTournamentDuel(result: DuelResult, round: number) {
+    logMatch(result, 'tournament');
     if (tournament) {
       const next = recordRound(tournament, result, round);
       if (next !== tournament) {
@@ -137,6 +156,7 @@ export function App() {
   }
 
   function finishCampaignDuel(result: DuelResult, encounterId: string, seed: number, from: 'campaign' | 'world') {
+    logMatch(result, 'campaign');
     if (mage) {
       // The duel's seed names this result, so reporting it twice never pays twice.
       const { mage: paid, report } = applyDuelResult(mage, encounterId, result, `${encounterId}:${seed}`);
@@ -178,13 +198,43 @@ export function App() {
       const def = getPuzzle(screen.id);
       if (!def) return null;
       // keyed by attempt: every start rebuilds the exact starting position
-      return <DuelScreen key={screen.attempt} initial={createPuzzle(def)} title={def.title} goal={def.goal}
+      return <DuelScreen onSeen={seeCards} key={screen.attempt} initial={createPuzzle(def)} title={def.title} goal={def.goal}
         muted={muted} onToggleMute={changeMute} onLeave={() => setScreen({ view: 'puzzles' })}
         onComplete={result => {
           const solved = result.winner === 'player';
           if (solved) setSolvedPuzzles(list => markSolved(list, def.id));
           setLastPuzzle({ id: def.id, solved });
           setScreen({ view: 'puzzles' });
+        }} />;
+    }
+    case 'library': {
+      const owned = new Set([...collection, ...(mage?.learned ?? [])]);
+      return <LibraryScreen owned={owned} seen={new Set([...seen, ...owned])} onClose={goToLadder} />;
+    }
+    case 'history':
+      return <HistoryScreen history={history} onClose={goToLadder} />;
+    case 'hotseat':
+      return <HotseatScreen store={store} last={hotseatLast} onClose={goToLadder}
+        validate={i => store.slots[i] ? validateDeck(store.slots[i]!.cards, collection, budget) : null}
+        onStart={(a: HotseatPick, b: HotseatPick) => {
+          prepareSound();
+          setHotseatLast(null);
+          const ai = { skill: 1, weights: { face: 1, life: 1, board: 1, hand: 0.5 } };
+          setScreen({ view: 'hotseatDuel', names: [a.name.trim(), b.name.trim()], setup: {
+            seed: Math.floor(random() * 2 ** 32), hotseat: true, context: 'hotseat',
+            player: { name: a.name.trim(), deck: expandDeck(store.slots[a.deck]!.cards) },
+            rival: { id: 'hotseat', name: b.name.trim(), short: b.name.trim(), deck: expandDeck(store.slots[b.deck]!.cards), ai },
+          } });
+        }} />;
+    case 'hotseatDuel': {
+      const [first, second] = screen.names;
+      return <DuelScreen onSeen={seeCards} setup={screen.setup} muted={muted} onToggleMute={changeMute}
+        onLeave={() => setScreen({ view: 'hotseat' })}
+        onComplete={result => {
+          logMatch(result, 'hotseat', second, first);
+          setHotseatLast(result.winner === 'draw' ? `A draw after ${result.rounds} rounds.`
+            : `${result.winner === 'player' ? first : second} wins after ${result.rounds} rounds.`);
+          setScreen({ view: 'hotseat' });
         }} />;
     }
     case 'world':
@@ -199,7 +249,7 @@ export function App() {
         onChange={decks => changeMage({ ...mage, decks })} onClose={() => setScreen({ view: 'campaign' })} />;
     case 'campaignDuel': {
       const greet = RIVALS.find(r => r.id === encounter(screen.encounterId).rivalId)?.lines.greet[0];
-      return <DuelScreen setup={screen.setup} onComplete={result => finishCampaignDuel(result, screen.encounterId, screen.setup.seed, screen.from)}
+      return <DuelScreen onSeen={seeCards} setup={screen.setup} onComplete={result => finishCampaignDuel(result, screen.encounterId, screen.setup.seed, screen.from)}
         onLeave={() => setScreen({ view: screen.from })} muted={muted} onToggleMute={changeMute} greeting={greet} />;
     }
     case 'builder':
@@ -216,11 +266,11 @@ export function App() {
     case 'tournamentDuel': {
       const opponent = tournament && nextOpponent(tournament);
       const greeting = tournament && opponent ? RIVALS.find(r => r.id === tournament.ids[opponent - 1])?.lines.greet[0] : undefined;
-      return <DuelScreen setup={screen.setup} onComplete={result => finishTournamentDuel(result, screen.round)}
+      return <DuelScreen onSeen={seeCards} setup={screen.setup} onComplete={result => finishTournamentDuel(result, screen.round)}
         onLeave={() => setScreen({ view: 'tournament' })} muted={muted} onToggleMute={changeMute} greeting={greeting} />;
     }
     case 'duel':
-      return <DuelScreen setup={screen.setup} onComplete={finishDuel} onLeave={goToLadder}
+      return <DuelScreen onSeen={seeCards} setup={screen.setup} onComplete={finishDuel} onLeave={goToLadder}
         muted={muted} onToggleMute={changeMute} greeting={rival.lines.greet[0]} />;
     case 'result': {
       const nextRival = RIVALS[selected + 1];
@@ -239,6 +289,7 @@ export function App() {
         onTournament={() => setScreen({ view: 'tournament' })}
         onCampaign={() => setScreen({ view: mage ? 'world' : 'campaign' })}
         onPuzzles={() => { setLastPuzzle(null); setScreen({ view: 'puzzles' }); }}
+        onMore={(view: 'library' | 'history' | 'hotseat') => setScreen({ view })}
         muted={muted} onToggleMute={changeMute} />;
   }
 }

@@ -50,12 +50,14 @@ export function logLine(ctx: Ctx, text: string): void {
 // ---------- names for log lines ----------
 /** "You" / "Pip". */
 export const who = (s: DuelState, side: SideId): string => s.names[side];
+/** True for the side written as "you" (the player, except in hotseat, where both sides have names). */
+const isYou = (s: DuelState, side: SideId): boolean => side === 'p' && !s.hotseat;
 /** "You summon" / "Pip summons". */
-export const verb = (s: DuelState, side: SideId, v: string): string => `${who(s, side)} ${side === 'p' ? v : `${v}s`}`;
+export const verb = (s: DuelState, side: SideId, v: string): string => `${who(s, side)} ${isYou(s, side) ? v : `${v}s`}`;
 /** "Your" / "Pip's". */
-export const whose = (s: DuelState, side: SideId): string => (side === 'p' ? 'Your' : `${who(s, side)}'s`);
+export const whose = (s: DuelState, side: SideId): string => (isYou(s, side) ? 'Your' : `${who(s, side)}'s`);
 /** "you" / "Pip" as an object. */
-export const whom = (s: DuelState, side: SideId): string => (side === 'p' ? 'you' : who(s, side));
+export const whom = (s: DuelState, side: SideId): string => (isYou(s, side) ? 'you' : who(s, side));
 
 // ---------- cloning (plain data, hand-written for speed: the AI clones a lot) ----------
 const cloneUnit = (u: Unit | null): Unit | null => (u ? { ...u, kw: [...u.kw] } : null);

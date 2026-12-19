@@ -49,7 +49,7 @@ export function createDuel(setup: DuelSetup): DuelState {
     nextUid: 1,
     p: newSide(rules, setup.player),
     e: newSide(rules, setup.rival),
-    names: { p: 'You', e: setup.rival.short },
+    names: { p: setup.hotseat ? setup.player.name : 'You', e: setup.rival.short },
     rivalId: setup.rival.id,
     ai: { skill: setup.rival.ai.skill, weights: { ...setup.rival.ai.weights } },
     modifiers: { p: copyMods(setup.player.modifiers), e: copyMods(setup.rival.modifiers) },
@@ -74,7 +74,8 @@ export function createDuel(setup: DuelSetup): DuelState {
   applyModifiers(s, 'e');
   drawCards(ctx, 'p', rules.startHandFirst + (s.modifiers.p.extraStartingCards ?? 0));
   drawCards(ctx, 'e', rules.startHandSecond + (s.modifiers.e.extraStartingCards ?? 0));
-  mulligan(ctx, 'e', wantsRedraw(s.e.hand));
+  if (setup.hotseat) s.hotseat = true;
+  else mulligan(ctx, 'e', wantsRedraw(s.e.hand));
   return s;
 }
 
@@ -85,6 +86,9 @@ function copyMods(m: SideModifiers | undefined): SideModifiers {
   if (m.startingAttune) out.startingAttune = { ...m.startingAttune };
   return out;
 }
+
+/** Who decides on an opening hand now: the first player, then (hotseat) the second. */
+export const mulliganSide = (s: DuelState): SideId => (s.mulligan.p ? 'e' : 'p');
 
 // ---------- legality ----------
 const inMain = (s: DuelState, side: SideId): boolean => s.phase === 'main' && s.turn === side;
@@ -133,7 +137,7 @@ function validate(s: DuelState, a: Action): void {
   const fail = (why: string): never => { throw new Error(`Illegal action ${JSON.stringify(a)}: ${why}`); };
   if (s.phase === 'over') fail('the duel is over');
   if (a.type === 'mulligan') {
-    if (s.phase !== 'mulligan' || s.mulligan.p) fail('not in the mulligan phase');
+    if (s.phase !== 'mulligan' || (s.mulligan.p && s.mulligan.e)) fail('not in the mulligan phase');
     return;
   }
   if (s.phase !== 'main') fail('the opening hand is not decided yet');
@@ -155,7 +159,8 @@ export function runAction(ctx: Ctx, a: Action): void {
   const s = ctx.s;
   switch (a.type) {
     case 'mulligan':
-      mulligan(ctx, 'p', a.redraw);
+      mulligan(ctx, mulliganSide(s), a.redraw);
+      if (!s.mulligan.p || !s.mulligan.e) break;   // hotseat: the second player decides next
       s.phase = 'main';
       startTurn(ctx, 'p');
       checkEnd(ctx);

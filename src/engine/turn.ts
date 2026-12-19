@@ -51,7 +51,7 @@ export function checkEnd(ctx: Ctx): boolean {
   const winner = s.p.life <= 0 && s.e.life <= 0 ? 'draw' : s.e.life <= 0 ? 'p' : 'e';
   s.phase = 'over';
   s.winner = winner;
-  logLine(ctx, winner === 'draw' ? 'Both mages fall. A draw.' : winner === 'p' ? 'You win the duel!' : `${s.names.e} wins the duel.`);
+  logLine(ctx, winner === 'draw' ? 'Both mages fall. A draw.' : winner === 'p' && !s.hotseat ? 'You win the duel!' : `${s.names[winner]} wins the duel.`);
   emit(ctx, { type: 'duelEnd', winner });
   return true;
 }
