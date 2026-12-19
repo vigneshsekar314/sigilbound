@@ -17,6 +17,7 @@ Use `npm run cli -- --help` for terminal duels and headless engine checks. [CLI 
 | `src/ui/deckbuilder/` | Deck builder and saved-deck slots screens (`DeckBuilderProps` is contract) | Deck agent |
 | `src/app/`, `src/modes/`, `src/ui/` (rest), `src/styles/` | App shell, screens, duel UI, tournament, progress saves | UI agent |
 | `src/ui/shared/` | `CardFace`, element icons | UI agent (keep props stable) |
+| `src/campaign/` | Campaign rules: mage, levels, perks, rewards, shop, relics, saves (pure, no DOM) | Rules agent |
 | `src/cli/` | Terminal play, deterministic replays, scenario checks and batch AI matches using the engine API | CLI tooling |
 
 Rules of the road:

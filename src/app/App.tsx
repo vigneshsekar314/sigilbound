@@ -14,6 +14,11 @@ import { DuelScreen } from '../ui/duel/DuelScreen';
 import { DuelResultScreen } from '../ui/ladder/DuelResultScreen';
 import { LadderScreen } from '../ui/ladder/LadderScreen';
 import { TournamentScreen } from '../ui/tournament/TournamentScreen';
+import { CampaignHub, MageCreation } from '../ui/campaign/CampaignScreen';
+import { campaignSetup, choosePerk, createMage, deckBudgetOf, encounter, mageCollection, type Mage } from '../campaign/mage';
+import { applyDuelResult, type GrantReport } from '../campaign/rewards';
+import { loadMage, saveMage } from '../campaign/store';
+import type { PerkId } from '../campaign/data';
 
 type Screen =
   | { view: 'ladder' }
@@ -21,7 +26,10 @@ type Screen =
   | { view: 'tournament' }
   | { view: 'tournamentDuel'; setup: DuelSetup; round: number }
   | { view: 'duel'; setup: DuelSetup }
-  | { view: 'result'; result: DuelResult; firstWin: boolean };
+  | { view: 'result'; result: DuelResult; firstWin: boolean }
+  | { view: 'campaign' }
+  | { view: 'campaignBuilder' }
+  | { view: 'campaignDuel'; setup: DuelSetup; encounterId: string };
 
 export function App() {
   const [beaten, setBeaten] = useState(loadLadderProgress);
@@ -34,6 +42,8 @@ export function App() {
   const [tournamentWins, setTournamentWins] = useState(loadTournamentWins);
   const [screen, setScreen] = useState<Screen>({ view: 'ladder' });
   const [muted, setMuted] = useState(isMuted);
+  const [mage, setMage] = useState<Mage | null>(loadMage);
+  const [campaignReport, setCampaignReport] = useState<{ title: string; report: GrantReport } | null>(null);
   const [soundReady, setSoundReady] = useState(false);
   const collection = playerCollection(beaten);
   const budget = deckBudget(beaten);
@@ -94,6 +104,31 @@ export function App() {
     setScreen({ view: 'tournament' });
   }
 
+  function changeMage(next: Mage | null) {
+    setMage(next);
+    saveMage(next);
+  }
+
+  const mageValidation = mage ? validateDeck(mage.decks.slots[mage.decks.active]?.cards ?? {}, mageCollection(mage), deckBudgetOf(mage)) : null;
+
+  function startCampaignDuel(encounterId: string) {
+    if (!mage || !mageValidation?.ok) return;
+    prepareSound();
+    setCampaignReport(null);
+    setScreen({ view: 'campaignDuel', encounterId, setup: campaignSetup(mage, encounterId, Math.floor(random() * 2 ** 32)) });
+  }
+
+  function finishCampaignDuel(result: DuelResult, encounterId: string, seed: number) {
+    if (mage) {
+      // The duel's seed names this result, so reporting it twice never pays twice.
+      const { mage: next, report } = applyDuelResult(mage, encounterId, result, `${encounterId}:${seed}`);
+      if (next !== mage) changeMage(next);
+      const title = result.winner === 'player' ? 'Victory!' : result.winner === 'draw' ? 'A draw.' : 'Defeat.';
+      setCampaignReport({ title, report });
+    }
+    setScreen({ view: 'campaign' });
+  }
+
   const goToLadder = () => setScreen({ view: 'ladder' });
   const changeMute = () => {
     prepareSound();
@@ -101,6 +136,26 @@ export function App() {
   };
 
   switch (screen.view) {
+    case 'campaign':
+      if (!mage || !mageValidation) {
+        return <MageCreation onClose={goToLadder}
+          onCreate={input => { changeMage(createMage({ ...input, seed: Math.floor(random() * 2 ** 31) })); setCampaignReport(null); }} />;
+      }
+      return <CampaignHub mage={mage} validation={mageValidation} report={campaignReport} onChange={changeMage}
+        onChoosePerk={perk => changeMage(choosePerk(mage, perk as PerkId))}
+        onStart={startCampaignDuel}
+        onBuildDeck={() => { prepareSound(); setScreen({ view: 'campaignBuilder' }); }}
+        onRetire={() => { if (window.confirm(`Retire ${mage.name}? This mage's progress will be deleted.`)) changeMage(null); }}
+        onClose={goToLadder} />;
+    case 'campaignBuilder':
+      if (!mage) return null;
+      return <DeckBuilder store={mage.decks} collection={mageCollection(mage)} budget={deckBudgetOf(mage)}
+        onChange={decks => changeMage({ ...mage, decks })} onClose={() => setScreen({ view: 'campaign' })} />;
+    case 'campaignDuel': {
+      const greet = RIVALS.find(r => r.id === encounter(screen.encounterId).rivalId)?.lines.greet[0];
+      return <DuelScreen setup={screen.setup} onComplete={result => finishCampaignDuel(result, screen.encounterId, screen.setup.seed)}
+        onLeave={() => setScreen({ view: 'campaign' })} muted={muted} onToggleMute={changeMute} greeting={greet} />;
+    }
     case 'builder':
       return <DeckBuilder store={store} collection={collection} budget={budget} onChange={updateDecks}
         onClose={() => setScreen({ view: screen.back })} />;
@@ -136,6 +191,7 @@ export function App() {
         onSelectDeck={active => updateDecks({ ...store, active })}
         onBuildDeck={() => { prepareSound(); setScreen({ view: 'builder', back: 'ladder' }); }} onStart={startDuel}
         onTournament={() => setScreen({ view: 'tournament' })}
+        onCampaign={() => setScreen({ view: 'campaign' })}
         muted={muted} onToggleMute={changeMute} />;
   }
 }

@@ -6,6 +6,7 @@ import { RIVALS } from '../data/rivals';
 import { activeDeck, loadDeckStore, saveDeckStore } from '../decks';
 import { applyAction, chooseAiAction, createDuel, type Action, type DuelResult, type SideId } from '../engine';
 import { ladderSetup, loadLadderProgress } from '../modes/ladder';
+import { campaignSetup, createMage } from '../campaign/mage';
 import { random } from '../platform/rng';
 import { saved } from '../platform/storage';
 import { DuelScreen } from '../ui/duel/DuelScreen';
@@ -175,6 +176,47 @@ describe('rival ladder', () => {
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     expect(report).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ winner }));
     expect(screen.queryByText(/added to your collection/)).toBeNull();
+  });
+});
+
+describe('campaign', () => {
+  it('creates a mage, wins a duel for XP, a level and a card, picks a perk, and keeps it all after reload', async () => {
+    // find a seed where the AI, playing the new mage's deck, beats Pip
+    let found: { seed: number; actions: Action[] } | null = null;
+    for (let n = 1; n <= 40 && !found; n++) {
+      const seed = n * 7919;
+      const mage = createMage({ name: 'Ilsa', portrait: 0, affinity: 'ember', seed: Math.floor(seed / 2 ** 32 * 2 ** 31) });
+      let state = createDuel(campaignSetup(mage, 'vale-pip', seed));
+      const actions: Action[] = [];
+      for (let count = 0; state.phase !== 'over' && count < 300; count++) {
+        const action: Action = state.phase === 'mulligan' ? { type: 'mulligan', redraw: false } : chooseAiAction(state);
+        if (state.turn === 'p') actions.push(action);
+        state = applyAction(state, action).state;
+      }
+      if (state.winner === 'p') found = { seed, actions };
+    }
+    expect(found).not.toBeNull();
+    vi.mocked(random).mockReturnValue(found!.seed / 2 ** 32);
+    const view = render(<App />);
+    fireEvent.click(button('Campaign'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ilsa' } });
+    fireEvent.click(button('Create mage'));
+    expect(screen.getByRole('heading', { name: 'Ilsa' })).toBeTruthy();
+    expect(screen.getByText(/Level 1 ·/)).toBeTruthy();
+    const duelButtons = screen.getAllByRole<HTMLButtonElement>('button', { name: 'Duel' });
+    fireEvent.click(duelButtons[0]!);
+    for (const action of found!.actions) await play(action);
+    expect(screen.getByRole('status').textContent).toMatch(/Victory!.*\+40 XP.*level up.*learned Kindle/);
+    expect(screen.getByText(/Level 2 ·/)).toBeTruthy();
+    fireEvent.click(screen.getByRole('heading', { name: /choose a perk/ }).parentElement!.querySelector('button')!);
+    expect(screen.queryByRole('heading', { name: /choose a perk/ })).toBeNull();
+    expect(screen.getByText(/Perks: (?!none)/)).toBeTruthy();
+    view.unmount();
+    render(<App />);
+    fireEvent.click(button('Campaign'));
+    expect(screen.getByText(/Level 2 ·/)).toBeTruthy();
+    expect(screen.getByText(/Perks: (?!none)/)).toBeTruthy();
+    expect(screen.getByText(/Pip the Kindler ✓/)).toBeTruthy();
   });
 });
 

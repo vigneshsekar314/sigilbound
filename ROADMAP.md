@@ -259,8 +259,8 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 6 | Death and reaction triggers | §2.6 | ⬜ |
 | 7 | Activated abilities | §2.6 | ⬜ |
 | 8 | 6 slots and strike patterns | §2.1 | ⬜ |
-| 9 | Mage creation and leveling | §3 | ⬜ |
-| 10 | Spell learning / shop / rewards | §3 | ⬜ |
+| 9 | Mage creation and leveling | §3 — first slice done (Cycle 6) | 🔨 |
+| 10 | Spell learning / shop / rewards | §3 — grant and purchase rules done (Cycle 6) | 🔨 |
 | 11 | Specialised schools | §2.5 — Summoning, Shadow, Holy done (Cycle 5); Chrono, Artifice later | 🔨 |
 | 12 | 2D overworld: tile maps, movement, regions | §3b, long-term | ⬜ |
 | 13 | Hotseat 2-player | Two players on one screen | ⬜ |
@@ -274,7 +274,7 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 27 | Duel as a self-contained screen (setup in, result out) | §3b; do during block 1 | ⬜ |
 | 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — launch 5 done (Cycle 5) | 🔨 |
 | 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — done in Cycle 4; Gale and Frost tuning open | ✅ |
-| 17 | Relics | §3 | ⬜ |
+| 17 | Relics | §3 — inventory, 2 slots, 6 relics (Cycle 6) | 🔨 |
 | 18 | Puzzle duels | §3 | ⬜ |
 | 19 | Slot terrain | §2.1 | ⬜ |
 | 20 | Telegraphed boss spells and boss phases | §2.7 | ⬜ |

@@ -167,8 +167,20 @@ Roadmap items #9, #10, and #17. Start after the launch card systems are playable
 
 **Acceptance criteria**
 
-- [ ] One playable flow creates a mage, awards a duel reward and a level, applies a chosen perk, unlocks a card usable in the builder, and equips relics that affect a later duel.
-- [ ] Saved progress restores levels, learned cards, gold, and loadout. A resumed or repeated result cannot double-grant a one-time reward, and a failed purchase leaves gold and ownership unchanged.
+- [x] One playable flow creates a mage, awards a duel reward and a level, applies a chosen perk, unlocks a card usable in the builder, and equips relics that affect a later duel.
+- [x] Saved progress restores levels, learned cards, gold, and loadout. A resumed or repeated result cannot double-grant a one-time reward, and a failed purchase leaves gold and ownership unchanged.
+
+### Cycle 6 decisions (implemented)
+
+- **Where it lives.** The rules are in `src/campaign/` (pure, no DOM): `data.ts` holds perks, relics, portraits, encounters and the shop, `mage.ts` the mage, levels, perks and duel setup, `rewards.ts` grants, duel results, shop and equipping, and `store.ts` saving and repair. A **Campaign** button on the ladder opens the hub, a stand-in for the overworld until Cycle 7. The ladder and tournament keep their own rules. Ownership and rewards stay in the campaign caller, and the duel only receives a `DuelSetup`.
+- **Mage creation:** a name, one of six sigil portraits, an affinity element and an optional school (Summoning, Shadow or Holy; it can't be changed later). **Starter ownership:** every core card of the affinity element, plus the first two cards of the school, and 50 gold. The starting deck is built from those cards. The affinity also gives 1 starting attunement in that element in every campaign duel.
+- **XP and levels:** the next level needs 40 + 20 × (level − 1) XP, up to level 20. A win pays 30 + 10 × tier XP and 15 + 10 × tier gold, and a repeat win pays half. A loss pays 10 XP and 3 gold, a draw 15 XP and 5 gold. A first tier-1 win (40 XP) is exactly one level. **Each level offers 3 perks** not yet taken, in an order fixed by the mage's seed and level, and the player picks one. Offers queue if several levels arrive at once, and duels are blocked until the pick is made. There are 8 perks: Vigor (+4 life), Quick Study, Mana Spring, Tough Hide, Meditation, Attuned Soul, Deep Pockets (+15 deck points) and Bounty Hunter (+50% gold).
+- **Deck budget:** 120 + 10 per level above 1, plus perks. The ladder's +12 per beaten rival stays ladder-only, since each mode owns its progression rules.
+- **Rewards.** `grant(mage, reward, key)` is the one grant rule. A key already in `claimed` changes nothing, and cards already learned and relics already owned are skipped. A duel result is keyed by its encounter and seed, so a resumed or repeated report pays once. The encounter's first-win reward is keyed `first:<id>` and teaches its scroll cards (the rival's rare and an extra card); bosses add a relic. Region 1, the Kindling Vale, has four sequential encounters (Pip, Marrow, Sable, then Abbess Morrow as the boss).
+- **Shop and purchase rules:** core cards cost 20 + 5 × cost, extras 30 + 8 × cost and school cards 40 + 8 × cost. Rares and tokens are never sold. The Vale market sells every core card, a list of extras, the mage's own school cards and three relics, two of them gated by clearing an encounter. `buy` returns the mage unchanged with a reason on any failure: not sold here, not available yet, already learned or owned, another school's card, or not enough gold.
+- **Relics:** an inventory and **two equip slots**. Equipping a relic in the other slot moves it, and unowned relics can't be equipped. There are 6 relics: Ring of Vigor, Swift Boots, Sage's Lens, Heartstone, Golem Core and Ember Charm.
+- **Explicit duel modifiers.** Perks, the affinity and equipped relics are each a `Bonus`: starting life, plus `SideModifiers` merged into the duel setup (numbers add, flags combine with or, starting attunement sums, starting units keep the first claim on a slot). Deck points and gold percent are campaign-only bonuses.
+- **Saving:** the mage, including its own eight deck slots, is saved under `campaign`. Unknown cards, perks and relics are dropped on load, and a missing deck is rebuilt. Duels start fresh after a reload, as on the ladder.
 
 ## Cycle 7 · First Playable Region
 
