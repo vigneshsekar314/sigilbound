@@ -136,6 +136,28 @@ export const CARD_LIST: CardDef[] = [
   // Counters to species stacking
   { id: "w12", el: "storm", name: "Fracture", cost: 3, type: "spell", target: "none", kw: [], text: "Deal 2 damage to each enemy unit that shares a species with another enemy unit.", rarity: "extra" },
   { id: "e19", el: "ember", name: "Infighting", cost: 2, type: "spell", target: "none", kw: [], text: "Deal 3 damage to each enemy unit beside a unit of its own species.", rarity: "extra" },
+  // ---------- schools (Cycle 5): cost charge (Summoning, Holy) or life (Shadow), never mana ----------
+  // Summoning: +1 charge whenever any unit enters play
+  { id: "su1", el: "gale", name: "Spirit Wolf", cost: 2, type: "unit", target: "slot", kw: [], atk: 2, hp: 2, text: "", rarity: "extra", school: "summoning" },
+  { id: "su2", el: "gale", name: "Mirror Image", cost: 3, type: "spell", target: "ownUnit", kw: [], text: "Conjure a fresh copy of one of your units into the nearest empty slot.", rarity: "extra", school: "summoning" },
+  { id: "su3", el: "gale", name: "Call the Swarm", cost: 4, type: "spell", target: "none", kw: [], text: "Conjure a 1/1 Soar Wispling into each of your first two empty slots.", rarity: "extra", school: "summoning" },
+  { id: "su4", el: "gale", name: "Bound Elemental", cost: 6, type: "unit", target: "slot", kw: ["ward"], atk: 5, hp: 6, text: "", rarity: "extra", school: "summoning" },
+  { id: "su5", el: "gale", name: "Summoner's Focus", cost: 1, type: "spell", target: "none", kw: [], text: "Draw a card. (Draws once a turn.)", rarity: "extra", school: "summoning" },
+  // Shadow: pay life (you must stay at 1 or more)
+  { id: "sh1", el: "ember", name: "Shadow Bolt", cost: 3, type: "spell", target: "any", kw: [], text: "Deal 4 damage to an enemy unit or the enemy mage.", rarity: "extra", school: "shadow" },
+  { id: "sh2", el: "ember", name: "Wither", cost: 2, type: "spell", target: "enemyUnit", kw: [], text: "An enemy unit loses 2 attack for good.", rarity: "extra", school: "shadow" },
+  { id: "sh3", el: "ember", name: "Raise Dead", cost: 4, type: "spell", target: "slot", kw: [], text: "Raise a 3/3 Risen in one of your empty slots.", rarity: "extra", school: "shadow" },
+  { id: "sh4", el: "ember", name: "Blood Pact", cost: 5, type: "spell", target: "none", kw: [], text: "Draw 2 cards. (Draws once a turn.)", rarity: "extra", school: "shadow" },
+  { id: "sh5", el: "ember", name: "Life Leech", cost: 3, type: "unit", target: "slot", kw: [], atk: 2, hp: 3, text: "End of your turn: deal 1 damage to the enemy mage and heal your mage 1.", rarity: "extra", school: "shadow" },
+  // Holy: +1 charge per point you heal or prevent
+  { id: "ho1", el: "tide", name: "Mending Light", cost: 1, type: "spell", target: "none", kw: [], text: "Heal your mage 3.", rarity: "extra", school: "holy" },
+  { id: "ho2", el: "tide", name: "Aegis", cost: 1, type: "spell", target: "ownUnit", kw: [], text: "Shield one of your units: the next damage to it is prevented.", rarity: "extra", school: "holy" },
+  { id: "ho3", el: "tide", name: "Radiance", cost: 2, type: "spell", target: "none", kw: [], text: "Heal your mage 4 and each of your units 2.", rarity: "extra", school: "holy" },
+  { id: "ho4", el: "tide", name: "Guardian Angel", cost: 3, type: "unit", target: "slot", kw: ["ward"], atk: 2, hp: 5, text: "Summon: Shield the units beside it.", rarity: "extra", school: "holy" },
+  { id: "ho5", el: "tide", name: "Resurrection", cost: 4, type: "spell", target: "slot", kw: [], text: "Return the last unit that fell on your side to one of your empty slots, at full life.", rarity: "extra", school: "holy" },
+  // tokens (made by effects only)
+  { id: "tok_wisp", el: "gale", name: "Wispling", cost: 0, type: "unit", target: "slot", kw: ["soar"], atk: 1, hp: 1, text: "", rarity: "token" },
+  { id: "tok_risen", el: "ember", name: "Risen", cost: 0, type: "unit", target: "slot", kw: [], atk: 3, hp: 3, text: "", rarity: "token" },
 ];
 
 export const CARDS: Readonly<Record<string, CardDef>> = Object.fromEntries(CARD_LIST.map(c => [c.id, c]));

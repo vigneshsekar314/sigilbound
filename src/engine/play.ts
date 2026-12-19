@@ -4,6 +4,7 @@ import { ELEMENT_NAME } from '../data/elements';
 import { cardCost } from './cost';
 import { effectOf, resolveDeaths } from './effects';
 import { gainMana } from './primitives';
+import { costKind, unitEntered } from './school';
 import { emit, foe, logLine, verb, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target, Unit } from './types';
 
@@ -56,14 +57,39 @@ export function sameTarget(a: Target | null, b: Target | null): boolean {
   return b.kind === 'move' && a.from === b.from && a.slot === b.slot;
 }
 
+/**
+ * Puts a token or copy into an empty slot (an effect, not a play from hand): it is sick, triggers
+ * no summon effect, and counts as entering play for Summoning charge. Returns false if the slot is taken.
+ */
+export function summonToken(ctx: Ctx, side: SideId, slot: number, id: CardId): boolean {
+  const me = ctx.s[side];
+  if (slot < 0 || slot >= ctx.s.rules.slots || me.slots[slot]) return false;
+  const u = makeUnit(ctx.s, side, id);
+  me.slots[slot] = u;
+  logLine(ctx, `${verb(ctx.s, side, 'conjure')} ${getCard(id).name}.`);
+  emit(ctx, { type: 'summon', side, slot, uid: u.uid });
+  unitEntered(ctx);
+  return true;
+}
+
 /** Pays for and resolves the card at handIndex. Assumes the play was validated. */
 export function playCard(ctx: Ctx, side: SideId, handIndex: number, t: Target | null): void {
   const s = ctx.s, me = s[side];
   const id = me.hand[handIndex];
   if (id === undefined) throw new Error(`No card at hand index ${handIndex}`);
-  const d = getCard(id), fx = effectOf(id);
-  me.mana -= cardCost(s, side, id);
+  const d = getCard(id), cost = cardCost(s, side, id), kind = costKind(id);
+  if (kind === 'mana') me.mana -= cost;
+  else if (kind === 'charge') me.charge -= cost;
+  else me.life -= cost;                  // Shadow: legal only if the mage stays at 1 or more (see canPay)
   me.hand.splice(handIndex, 1);
+  const holy = d.school === 'holy';
+  const prevHoly = ctx.holyCasting;
+  if (holy) ctx.holyCasting = side;
+  try { resolvePlay(ctx, side, id, t); } finally { if (holy) ctx.holyCasting = prevHoly; }
+}
+
+function resolvePlay(ctx: Ctx, side: SideId, id: CardId, t: Target | null): void {
+  const s = ctx.s, me = s[side], d = getCard(id), fx = effectOf(id);
   if (d.type === 'unit') {
     if (!t || t.kind !== 'slot') throw new Error(`${d.name} needs an empty slot`);
     logLine(ctx, `${verb(s, side, 'summon')} ${d.name}.`);
@@ -73,6 +99,7 @@ export function playCard(ctx: Ctx, side: SideId, handIndex: number, t: Target | 
     me.firstUnitPlayed = true;
     me.slots[t.slot] = u;
     emit(ctx, { type: 'summon', side, slot: t.slot, uid: u.uid });
+    unitEntered(ctx);
     withSource(ctx, { side, slot: t.slot }, () => fx.summon?.(ctx, side, t.slot));
     resolveDeaths(ctx);
   } else {
@@ -90,11 +117,11 @@ export function attuneCard(ctx: Ctx, side: SideId, handIndex: number): void {
   if (id === undefined) throw new Error(`No card at hand index ${handIndex}`);
   const d = getCard(id);
   me.hand.splice(handIndex, 1);
-  me.attune[d.el] += 1;
+  if (!d.school) me.attune[d.el] += 1;   // school cards attune for mana only, no element
   me.maxMana = Math.min(s.rules.manaCap, me.maxMana + 1);
   gainMana(ctx, side, s.rules.attuneImmediateMana);
   me.attunedThisTurn = true;
-  logLine(ctx, `${verb(s, side, 'attune')} ${d.name}: +1 mana, +1 ${ELEMENT_NAME[d.el]} power.`);
+  logLine(ctx, d.school ? `${verb(s, side, 'attune')} ${d.name}: +1 mana.` : `${verb(s, side, 'attune')} ${d.name}: +1 mana, +1 ${ELEMENT_NAME[d.el]} power.`);
   emit(ctx, { type: 'attune', side, cardId: id, element: d.el });
   for (let slot = 0; slot < s.rules.slots; slot++) {
     const u = me.slots[slot];

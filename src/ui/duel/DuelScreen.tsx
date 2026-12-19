@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { aimTargets, canAttune, canPlay, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
+import { aimTargets, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -52,6 +52,15 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
     if (event?.type === 'attune') sound(415, .13, 'sine', 730, .08);
     if (event?.type === 'duelEnd') sound(390, .24, 'triangle', event.winner === 'p' ? 680 : 230, .08);
   }, [event]);
+
+  function unplayableReason(id: string): string {
+    const kind = costKind(id), cost = effectiveCost(state, 'p', id), card = getCard(id);
+    if (card.school && state.p.school !== card.school) return 'Not your school.';
+    if (kind === 'mana' && cost > state.p.mana) return 'Not enough mana to play.';
+    if (kind === 'charge' && cost > state.p.charge) return 'Not enough charge.';
+    if (kind === 'life' && cost >= state.p.life) return 'Paying that much life would kill you.';
+    return 'No legal target.';
+  }
 
   function clearSelection() {
     setHandIndex(null);
@@ -145,7 +154,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
                   <>
                     <strong>{selected.name}</strong>
                     <span>{selected.kw.map(keyword => KEYWORDS[keyword].text).join(' ')}</span>
-                    {!playable && <span>{effectiveCost(state, 'p', selected.id) > state.p.mana ? 'Not enough mana to play.' : 'No legal target.'}</span>}
+                    {!playable && <span>{unplayableReason(selected.id)}</span>}
                     {boardTargets.length > 0 && (
                       <button type="button" className={styles.button}
                         onClick={() => board.current?.querySelector<HTMLButtonElement>('button[data-target="true"]')?.focus()}>
@@ -169,7 +178,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
         <div className={styles.hand} role="group" aria-label="Your hand">
           {state.p.hand.map((id, index) => (
             <button type="button" key={`${index}-${id}`} className={styles.handCard}
-              aria-label={`${getCard(id).name}, ${effectiveCost(state, 'p', id)} mana, card ${index + 1}`}
+              aria-label={`${getCard(id).name}, ${effectiveCost(state, 'p', id)} ${costKind(id)}, card ${index + 1}`}
               aria-pressed={handIndex === index} disabled={!yourTurn}
               data-playable={yourTurn && canPlay(state, 'p', index) || undefined}
               onClick={() => {

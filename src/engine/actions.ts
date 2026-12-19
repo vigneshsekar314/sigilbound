@@ -1,21 +1,27 @@
 // The duel lifecycle: creating a duel, validating and applying actions, listing legal actions.
 import { getCard } from '../data/catalog';
 import { cardCost } from './cost';
+import { canPay, schoolOfDeck } from './school';
 import { DEFAULT_RULES } from './config';
 import { aimUnit, cardTargets, attuneCard, makeUnit, playCard, sameTarget } from './play';
 import { cloneState, emptyAttune, liveCtx, logLine, shuffleInPlace, type Ctx } from './state';
 import { checkEnd, endTurn, mulligan, startTurn, wantsRedraw } from './turn';
 import { drawCards } from './primitives';
 import type {
-  Action, ActionResult, CardId, DuelSetup, DuelState, Element, RuleConfig, SideId, SideModifiers, SideState, Target,
+  Action, ActionResult, DuelistSetup, DuelSetup, DuelState, Element, RuleConfig, SideId, SideModifiers, SideState, Target,
 } from './types';
 
-function newSide(rules: RuleConfig, life: number, deck: CardId[]): SideState {
-  return {
-    life, maxLife: life, mana: 0, maxMana: 0, deck, hand: [],
+function newSide(rules: RuleConfig, who: DuelistSetup): SideState {
+  const life = who.life ?? rules.startingLife;
+  const side: SideState = {
+    life, maxLife: life, mana: 0, maxMana: 0, deck: [...who.deck], hand: [],
     slots: Array.from({ length: rules.slots }, () => null),
     attune: emptyAttune(), attunedThisTurn: false, fatigue: 0, firstUnitPlayed: false, discount: 0, drawn: [], overload: 0,
+    charge: 0, fallen: [],
   };
+  const school = who.school ?? schoolOfDeck(who.deck);
+  if (school) side.school = school;
+  return side;
 }
 
 function applyModifiers(s: DuelState, side: SideId): void {
@@ -40,8 +46,8 @@ export function createDuel(setup: DuelSetup): DuelState {
     turn: 'p',
     round: 0,
     nextUid: 1,
-    p: newSide(rules, setup.player.life ?? rules.startingLife, [...setup.player.deck]),
-    e: newSide(rules, setup.rival.life ?? rules.startingLife, [...setup.rival.deck]),
+    p: newSide(rules, setup.player),
+    e: newSide(rules, setup.rival),
     names: { p: 'You', e: setup.rival.short },
     rivalId: setup.rival.id,
     ai: { skill: setup.rival.ai.skill, weights: { ...setup.rival.ai.weights } },
@@ -82,7 +88,7 @@ export function targetsFor(s: DuelState, side: SideId, handIndex: number): (Targ
 export function canPlay(s: DuelState, side: SideId, handIndex: number): boolean {
   const id = s[side].hand[handIndex];
   if (id === undefined || !inMain(s, side)) return false;
-  return cardCost(s, side, id) <= s[side].mana && cardTargets(s, side, id).length > 0;
+  return canPay(s, side, id, cardCost(s, side, id)) && cardTargets(s, side, id).length > 0;
 }
 
 export function canAttune(s: DuelState, side: SideId): boolean {

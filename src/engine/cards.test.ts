@@ -12,13 +12,17 @@ describe('every card', () => {
       place(s, 'e', 1, 'e1', card.target === 'frozenUnit' ? { frozen: 1 } : {});
       place(s, 'e', 2, 'g6');
       if (card.id === 'e16') s.p.attune.stone = 1;   // Ashfall needs attunement
+      if (card.school) { s.p.school = card.school; s.p.charge = 10; s.p.fallen = ['e7']; }
       const targets = targetsFor(s, 'p', 0);
       expect(targets.length).toBeGreaterThan(0);
       for (const target of targets) {
         const r = applyAction(s, { type: 'play', handIndex: 0, target });
         expect(r.state.p.hand).not.toContain(card.id);
         const gain = ({ x_kindle: 2, w8: 3, g15: 1 } as Record<string, number | undefined>)[card.id] ?? 0;
-        expect(r.state.p.mana).toBe(Math.min(15, 15 - effectiveCost(s, 'p', card.id) + gain));
+        const manaCost = card.school ? 0 : effectiveCost(s, 'p', card.id);
+        expect(r.state.p.mana).toBe(Math.min(15, 15 - manaCost + gain));
+        if (card.school === 'shadow') expect(r.state.p.life).toBeLessThanOrEqual(s.p.life - card.cost + 1);
+        if (card.school && card.school !== 'shadow') expect(r.state.p.charge).toBeLessThanOrEqual(10 - card.cost + 2);
         expect(r.steps[0]?.event).toEqual({ type: 'play', side: 'p', cardId: card.id });
         act(r.state, { type: 'endTurn' });
       }

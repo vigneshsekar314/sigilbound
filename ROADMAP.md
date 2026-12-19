@@ -261,7 +261,7 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 8 | 6 slots and strike patterns | §2.1 | ⬜ |
 | 9 | Mage creation and leveling | §3 | ⬜ |
 | 10 | Spell learning / shop / rewards | §3 | ⬜ |
-| 11 | Specialised schools | §2.5 | ⬜ |
+| 11 | Specialised schools | §2.5 — Summoning, Shadow, Holy done (Cycle 5); Chrono, Artifice later | 🔨 |
 | 12 | 2D overworld: tile maps, movement, regions | §3b, long-term | ⬜ |
 | 13 | Hotseat 2-player | Two players on one screen | ⬜ |
 | 14 | Card library / bestiary | All cards seen, including locked ones | ⬜ |

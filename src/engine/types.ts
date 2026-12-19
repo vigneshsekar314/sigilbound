@@ -14,8 +14,10 @@ export type Keyword =
   | 'shieldwall' | 'volley' | 'warband' | 'pack' | 'current';
 /** Creature species (ROADMAP §2.4b). Units without one are unaligned and fit any deck. */
 export type Species = 'dwarf' | 'elf' | 'orc' | 'beast' | 'tidefolk';
+/** Specialised schools (ROADMAP §2.5). A mage has at most one; its school cards use the school's resource. */
+export type School = 'summoning' | 'shadow' | 'holy';
 export type CardType = 'unit' | 'spell';
-export type Rarity = 'core' | 'extra' | 'rare';
+export type Rarity = 'core' | 'extra' | 'rare' | 'token';   // tokens are only made by effects, never in decks
 export type CardId = string;
 
 /** 'p' is the player (bottom), 'e' the rival (top). */
@@ -47,6 +49,8 @@ export interface CardDef {
   scale?: { base: number };
   rarity: Rarity;
   species?: Species;       // units only
+  /** School card: costs charge (Summoning, Holy) or life (Shadow) instead of mana; `el` is only its colour and wheel side. */
+  school?: School;
 }
 
 export interface Unit {
@@ -63,6 +67,7 @@ export interface Unit {
   poison?: number;         // > 0: takes this much damage at the start of its owner's turn (Tide; stacks, max 5)
   scorch?: number;         // > 0: takes this much at the start of its owner's turn, then it rises by 1 (Ember; max 5)
   aim?: number;            // Volley: the enemy slot it strikes (kept until changed; falls back to straight across)
+  shield?: boolean;        // Holy: the next damage to it is prevented entirely
 }
 
 export type Target =
@@ -85,6 +90,9 @@ export interface SideState {
   overload: number;          // mana the next own turn starts without (Storm), then clears
   discount: number;          // cost discount from effects, this turn only (capped by rules.maxDiscount)
   drawn: CardId[];           // cards whose draw effect already triggered this turn (once per turn per card id)
+  school?: School;           // the mage's school (from the setup, else from the deck's school cards)
+  charge: number;            // Summoning / Holy charge (0..10)
+  fallen: CardId[];          // units that died on this side, oldest first (last 10), for Resurrection
 }
 
 /** Tunable rule numbers. Defaults live in engine/config.ts; a DuelSetup may override some. */
@@ -128,6 +136,7 @@ export interface DuelistSetup {
   deck: CardId[];              // the full deck list (engine shuffles it with the duel rng)
   life?: number;               // default rules.startingLife
   modifiers?: SideModifiers;
+  school?: School;             // default: the school of the deck's school cards, if any
 }
 
 /** Everything needed to start a duel. Ladder, tournament and (later) the overworld build these. */
@@ -191,6 +200,8 @@ export type DuelEvent =
   | { type: 'move'; side: SideId; from: number; slot: number }
   | { type: 'status'; side: SideId; slot: number; status: 'poison' | 'scorch' | 'cleanse'; amount: number }
   | { type: 'attuneChange'; side: SideId; element: Element; amount: number }   // +1 Stone ramp, -1 Ember trade
+  | { type: 'charge'; side: SideId; amount: number }                         // Summoning / Holy charge gained (+) or spent (-)
+  | { type: 'shield'; side: SideId; slot: number; up: boolean }
   | { type: 'duelEnd'; winner: SideId | 'draw' };
 
 /** The state right after each event, so the UI can animate step by step. */

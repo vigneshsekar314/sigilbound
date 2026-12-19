@@ -2,7 +2,7 @@
 // builder; styling via CardFace.module.css. Pass className for state (selected, dull...).
 import { getCard } from '../../data/catalog';
 import { ELEMENT_NAME, KEYWORDS, SPECIES_NAME, TERMS } from '../../data/elements';
-import { cardText, effectiveCost, type DuelState, type SideId } from '../../engine';
+import { cardText, costKind, effectiveCost, SCHOOL_NAME, type DuelState, type SideId } from '../../engine';
 import { ElementIcon } from './icons';
 import styles from './CardFace.module.css';
 
@@ -25,12 +25,13 @@ export function CardFace({ cardId, state, side, className = '' }: CardFaceProps)
   return (
     <div className={`${styles.card} el-${card.el} ${className}`} data-card={card.id} title={help || undefined}>
       <div className={styles.top}>
-        <span className={styles.cost} data-discounted={cost < card.cost || undefined}
-          title={cost < card.cost ? `Discounted from ${card.cost}` : undefined}>{cost}</span>
+        <span className={styles.cost} data-discounted={cost < card.cost || undefined} data-kind={costKind(card.id)}
+          title={costKind(card.id) !== 'mana' ? `${cost} ${costKind(card.id)}` : cost < card.cost ? `Discounted from ${card.cost}` : undefined}>
+          {cost}{costKind(card.id) === 'life' ? '♥' : costKind(card.id) === 'charge' ? '✦' : ''}</span>
         <ElementIcon el={card.el} />
       </div>
       <div className={styles.name}>{card.name}</div>
-      <div className={styles.type}>{ELEMENT_NAME[card.el]} {card.type}{card.species ? ` · ${SPECIES_NAME[card.species]}` : ''}{card.rarity === 'rare' ? ' · rare' : ''}</div>
+      <div className={styles.type}>{card.school ? SCHOOL_NAME[card.school] : ELEMENT_NAME[card.el]} {card.type}{card.species ? ` · ${SPECIES_NAME[card.species]}` : ''}{card.rarity === 'rare' ? ' · rare' : ''}</div>
       {card.kw.length > 0 && <div className={styles.kw}>{card.kw.map(k => KEYWORDS[k].name).join(' · ')}</div>}
       <div className={styles.text}>{text}</div>
       {card.type === 'unit' && (

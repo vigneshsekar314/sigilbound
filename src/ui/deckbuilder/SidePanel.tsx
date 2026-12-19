@@ -1,7 +1,8 @@
 // The builder's side panel: the active deck's name, size, elements, points, mana curve, errors and list.
 import { CARDS } from '../../data/catalog';
 import { ELEMENT_NAME } from '../../data/elements';
-import { DECK_MAX, DECK_MIN, MAX_ELEMENTS, NAME_MAX, compareCards, type DeckStore, type DeckValidation } from '../../decks';
+import { DECK_MAX, DECK_MIN, MAX_ELEMENTS, NAME_MAX, compareCards, deckSchools, type DeckStore, type DeckValidation } from '../../decks';
+import { SCHOOL_NAME } from '../../engine';
 import { ElementIcon } from '../shared/icons';
 import { currentDeck, finishName, rename, type Edit } from './edit';
 import styles from './DeckBuilder.module.css';
@@ -40,6 +41,7 @@ export function SidePanel({ store, validation: v, apply, onRemove }: SidePanelPr
         {v.elements.length === 0 && <span className="dim">No elements yet</span>}
         {v.elements.map(e => <span key={e} className={`${styles.chip} el-${e}`}><ElementIcon el={e} />{ELEMENT_NAME[e]}</span>)}
         {v.elements.length > 0 && <span className={`dim ${v.elements.length > MAX_ELEMENTS ? styles.bad : ''}`}>{v.elements.length}/{MAX_ELEMENTS}</span>}
+        {deckSchools(deck.cards).map(sc => <span key={sc} className={styles.chip} title="Your mage's school comes from this deck's school cards.">{SCHOOL_NAME[sc]} school</span>)}
       </div>
 
       <div className={`${styles.meter} ${over ? styles.meterOver : ''}`} data-testid="points"

@@ -2,6 +2,7 @@
 // (greedy one-card lookahead, two for mana cards like Kindle), plus when to Attune.
 // Simulations run in a context without snapshots or log (the fast path).
 import { cardCost } from './cost';
+import { canPay } from './school';
 import { getCard } from '../data/catalog';
 import { strikePhase } from './combat';
 import { effectOf } from './effects';
@@ -29,6 +30,8 @@ const unitVal = (u: Unit): number =>
   - (u.frozen ? u.atk * 0.5 : 0) - (u.slow ? Math.min(u.atk, u.slow) * 0.4 : 0)
   - statusLoss(u) * 0.5 - (statusLoss(u) >= u.hp ? 0.6 + u.atk * 0.8 : 0);
 
+const shieldCount = (side: SideState): number => side.slots.filter(u => u?.shield).length;
+
 const boardVal = (side: SideState): number => side.slots.reduce((a, u) => a + (u ? unitVal(u) : 0), 0);
 
 const attuneTotal = (side: SideState): number => Object.values(side.attune).reduce((a, n) => a + n, 0);
@@ -39,7 +42,8 @@ function scoreState(s: DuelState, me: SideId, w: Weights): number {
   if (a.life <= 0) return -WIN;
   return w.life * lifeVal(a.life) - w.face * lifeVal(b.life) + w.board * (boardVal(a) - boardVal(b))
     + w.hand * (a.hand.length - b.hand.length * 0.6)
-    + 0.3 * (attuneTotal(a) - attuneTotal(b)) + 0.4 * (a.maxMana - b.maxMana);
+    + 0.3 * (attuneTotal(a) - attuneTotal(b)) + 0.4 * (a.maxMana - b.maxMana)
+    + 0.25 * (a.charge - b.charge) + (shieldCount(a) - shieldCount(b)) * 0.8;
 }
 
 /** Scores a position as it will stand after my strikes and then the reply strikes. */
@@ -62,7 +66,7 @@ export function aiMoves(state: DuelState, depth = 0): Move[] {
     if (seen.has(id)) return;
     seen.add(id);
     const ramp = effectOf(id).ramp === true;
-    if (cardCost(state, side, id) > me.mana || (depth > 0 && ramp)) return;
+    if (!canPay(state, side, id, cardCost(state, side, id)) || (depth > 0 && ramp)) return;
     for (const target of cardTargets(state, side, id)) {
       const ctx = simCtx(cloneState(state));
       playCard(ctx, side, handIndex, target);

@@ -13,6 +13,8 @@ export interface Ctx {
   deaths?: { side: SideId; slot: number; id: string }[];
   /** Who is dealing damage right now (a striking or triggering unit, or a side's spell), for Reflect. */
   source?: { side: SideId; slot?: number };
+  /** The side whose Holy card is resolving: its own heals give no charge (so Holy cards can't refill themselves). */
+  holyCasting?: SideId;
 }
 
 /** Runs fn with `source` as the damage source, then restores the previous one. */
@@ -66,6 +68,7 @@ function cloneSide(side: SideState): SideState {
     slots: side.slots.map(cloneUnit),
     attune: { ...side.attune },
     drawn: [...side.drawn],
+    fallen: [...side.fallen],
   };
 }
 

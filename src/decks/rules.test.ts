@@ -108,7 +108,7 @@ describe('validateDeck', () => {
 describe('collection', () => {
   it('holds every core and extra card, and no rares, at the start', () => {
     const col = playerCollection([]);
-    expect(col.length).toBe(CARD_LIST.filter(c => c.rarity !== 'rare').length);
+    expect(col.length).toBe(CARD_LIST.filter(c => c.rarity === 'core' || c.rarity === 'extra').length);
     expect(col.some(id => getCard(id).rarity === 'rare')).toBe(false);
   });
   it('adds the rare of each beaten rival', () => {
@@ -156,9 +156,14 @@ describe('rivalDeck', () => {
   it.each(RIVALS.map(r => [r.id, r] as const))('%s has a 30-62 card deck of its elements and its rare ×2', (_, rival) => {
     const deck = rivalDeck(rival);
     expect(deck.length).toBeGreaterThanOrEqual(30);
-    expect(deck.length).toBeLessThanOrEqual(rival.els.length > 2 ? 62 : 40);
+    const school = rival.school ? 5 : 0;
+    expect(deck.length).toBeLessThanOrEqual((rival.els.length > 2 ? 62 : 40) + school);
     expect(deck.filter(id => id === rival.rare).length).toBe(2);
-    for (const id of deck) expect(rival.els).toContain(getCard(id).el);
+    for (const id of deck) {
+      const c = getCard(id);
+      if (c.school) expect(c.school).toBe(rival.school);
+      else expect(rival.els).toContain(c.el);
+    }
     expect(deck.filter(id => getCard(id).rarity === 'rare' && id !== rival.rare)).toEqual([]);
   });
   it('trims two-element decks to 40 and gives the Archon one of every core card', () => {
@@ -166,7 +171,7 @@ describe('rivalDeck', () => {
     expect(pip.length).toBe(40);
     for (const c of CARD_LIST) if (['ember', 'gale'].includes(c.el) && c.rarity === 'core') expect(pip).toContain(c.id);
     const archon = rivalDeck(RIVALS.find(r => r.id === 'archon')!);
-    expect(archon.length).toBe(CARD_LIST.filter(c => c.rarity === 'core').length + 2);
+    expect(archon.length).toBe(CARD_LIST.filter(c => c.rarity === 'core').length + 2 + 5);   // + Shadow school
   });
 
   it('puts Frost and Storm in rival decks', () => {

@@ -6,8 +6,9 @@ import { strikePhase } from './combat';
 import { getCard } from '../data/catalog';
 import {
   addDiscount, cleanse, damageMage, drawCards, overload, randomBolt, randomEnemySlot, slowUnit, damageUnit, drawFrom, freeze, gainAttune,
-  gainMana, growUnit, healMage, hit, inBoard, kill, loseAttune, poisonUnit, pushUnit, scorchUnit, unitSlots, withdraw,
+  gainMana, growUnit, healMage, healUnit, hit, inBoard, shieldUnit, kill, loseAttune, poisonUnit, pushUnit, scorchUnit, unitSlots, withdraw,
 } from './primitives';
+import { summonToken } from './play';
 import { ELF_HAND_CAP, speciesOf, stackedSlots } from './species';
 import { emit, foe, isFlow, logLine, random, shuffleInPlace, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target } from './types';
@@ -340,10 +341,62 @@ const SPECIES_EFFECTS: Record<CardId, CardEffect> = {
   e19: { cast: (ctx, s) => { for (const l of stackedSlots(ctx.s, foe(s), true)) damageUnit(ctx, foe(s), l, 3); } },
 };
 
-export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? SPECIES_EFFECTS[id] ?? {};
+/** Nearest empty slot to `from` on a side (right first at equal distance), or -1. */
+function nearestEmpty(ctx: Ctx, side: SideId, from: number): number {
+  const slots = ctx.s[side].slots;
+  for (let d = 1; d < slots.length; d++) for (const l of [from + d, from - d]) if (inBoard(ctx, l) && !slots[l]) return l;
+  return -1;
+}
+
+const hasEmptySlot = (s: DuelState, side: SideId): boolean => s[side].slots.some(u => !u);
+
+/** School cards (Cycle 5). Costs are paid in play.ts; Holy heals here give no charge (holyCasting). */
+const SCHOOL_EFFECTS: Record<CardId, CardEffect> = {
+  su2: {
+    canCast: hasEmptySlot,
+    cast: (ctx, s, t) => {
+      const { slot } = slotOf(t);
+      const u = ctx.s[s].slots[slot];
+      const to = nearestEmpty(ctx, s, slot);
+      if (u && to >= 0) summonToken(ctx, s, to, u.id);
+    },
+  },
+  su3: {
+    cast: (ctx, s) => {
+      let n = 0;
+      for (let l = 0; l < ctx.s.rules.slots && n < 2; l++) if (summonToken(ctx, s, l, 'tok_wisp')) n++;
+    },
+  },
+  su5: { cast: (ctx, s) => drawFrom(ctx, s, 'su5', 1) },
+  sh1: { cast: (ctx, _s, t) => { if (t) hit(ctx, t, 4); } },
+  sh2: {
+    cast: (ctx, _s, t) => {
+      const { side, slot } = slotOf(t);
+      const u = ctx.s[side].slots[slot];
+      if (u) u.atk = Math.max(0, u.atk - 2);
+    },
+  },
+  sh3: { cast: (ctx, s, t) => { const { slot } = slotOf(t); summonToken(ctx, s, slot, 'tok_risen'); } },
+  sh4: { cast: (ctx, s) => drawFrom(ctx, s, 'sh4', 2) },
+  sh5: { turnEnd: (ctx, s) => { damageMage(ctx, foe(s), 1); healMage(ctx, s, 1); } },
+  ho1: { cast: (ctx, s) => healMage(ctx, s, 3) },
+  ho2: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); shieldUnit(ctx, side, slot); } },
+  ho3: { cast: (ctx, s) => { healMage(ctx, s, 4); for (const l of unitSlots(ctx, s)) healUnit(ctx, s, l, 2); } },
+  ho4: { summon: (ctx, s, l) => { for (const i of [l - 1, l + 1]) if (inBoard(ctx, i)) shieldUnit(ctx, s, i); } },
+  ho5: {
+    canCast: (s, side) => s[side].fallen.length > 0,
+    cast: (ctx, s, t) => {
+      const { slot } = slotOf(t);
+      const id = ctx.s[s].fallen.pop();
+      if (id) summonToken(ctx, s, slot, id);
+    },
+  },
+};
+
+export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? SPECIES_EFFECTS[id] ?? SCHOOL_EFFECTS[id] ?? {};
 
 /** Every card id with behaviour (for checks). */
-export const EFFECT_IDS: readonly CardId[] = [...Object.keys(EFFECTS), ...Object.keys(SPECIES_EFFECTS)];
+export const EFFECT_IDS: readonly CardId[] = [...Object.keys(EFFECTS), ...Object.keys(SPECIES_EFFECTS), ...Object.keys(SCHOOL_EFFECTS)];
 
 /**
  * Runs queued Death effects in the order the units died (a spell hitting several units queues them

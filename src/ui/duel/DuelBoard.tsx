@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME, KEYWORDS } from '../../data/elements';
-import { cardText, elementPower, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
+import { CHARGE_MAX, SCHOOL_NAME, cardText, elementPower, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
 import { ElementIcon } from '../shared/icons';
 import styles from './DuelScreen.module.css';
 
@@ -60,6 +60,14 @@ function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [],
           <div><dt>Mana</dt><dd>{duelist.mana}/{duelist.maxMana}</dd></div>
           <div><dt>Hand</dt><dd>{duelist.hand.length}</dd></div>
           <div><dt>Deck</dt><dd>{duelist.deck.length}</dd></div>
+          {duelist.school && (
+            <div title={duelist.school === 'shadow' ? 'Shadow cards cost life (you must stay at 1 or more).'
+              : duelist.school === 'holy' ? 'Holy: +1 charge per point you heal or prevent. Holy cards cost charge.'
+              : 'Summoning: +1 charge whenever any unit enters play. Summoning cards cost charge.'}>
+              <dt>{SCHOOL_NAME[duelist.school]}</dt>
+              <dd>{duelist.school === 'shadow' ? 'life' : `${duelist.charge}/${CHARGE_MAX}`}</dd>
+            </div>
+          )}
         </dl>
         <dl className={styles.elements} aria-label={`${name} Attunement and power`}>
           {ELEMENTS.map(element => {
@@ -92,6 +100,7 @@ function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [],
           const conditions = unit ? unitConditions(unit) : [];
           if (unit?.sick && !unit.frozen && !unit.kw.includes('swift')) conditions.push('Summoning');
           if (view && view.armour > 0) conditions.push(`Armour ${view.armour}`);
+          if (unit?.shield) conditions.push('Shielded');
           const status = conditions.length ? conditions.join(', ') : null;
           const description = unit
             ? [...unit.kw.map(keyword => KEYWORDS[keyword].text), cardText(unit.id, state, side)].filter(Boolean).join(' ')

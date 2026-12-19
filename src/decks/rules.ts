@@ -2,7 +2,10 @@
 import { CARD_LIST, CARDS } from '../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../data/elements';
 import { RIVALS, type RivalDef } from '../data/rivals';
-import type { CardDef, CardId, Element } from '../engine/types';
+import type { CardDef, CardId, Element, School } from '../engine/types';
+
+export const SCHOOLS: School[] = ['summoning', 'shadow', 'holy'];
+const SCHOOL_LABEL: Record<School, string> = { summoning: 'Summoning', shadow: 'Shadow', holy: 'Holy' };
 import type { DeckCards, DeckValidation } from './index';
 import { DECK_MAX, DECK_MIN, MAX_COPIES, MAX_ELEMENTS } from './limits';
 import { budgetFor, cardPoints, elementMultiplier, rawPoints, totalPoints } from './points';
@@ -16,7 +19,7 @@ export function beatenRivals(beatenRivalIds: string[]): string[] {
 
 export function collectionFor(beatenRivalIds: string[]): CardId[] {
   const rares = new Set(RIVALS.filter(r => beatenRivals(beatenRivalIds).includes(r.id)).map(r => r.rare));
-  return CARD_LIST.filter(c => c.rarity !== 'rare' || rares.has(c.id)).map(c => c.id);
+  return CARD_LIST.filter(c => c.rarity !== 'token' && (c.rarity !== 'rare' || rares.has(c.id))).map(c => c.id);
 }
 
 export function budgetForRivals(beatenRivalIds: string[]): number {
@@ -27,11 +30,18 @@ export function deckSize(cards: DeckCards): number {
   return Object.values(cards).reduce((a, b) => a + b, 0);
 }
 
-/** Elements used by the deck, in the canonical element order. */
+/** Elements used by the deck, in the canonical element order. School cards don't count. */
 export function elementsOf(cards: DeckCards): Element[] {
   const used = new Set<Element>();
-  for (const [id, n] of Object.entries(cards)) if (n > 0 && CARDS[id]) used.add(CARDS[id].el);
+  for (const [id, n] of Object.entries(cards)) if (n > 0 && CARDS[id] && !CARDS[id].school) used.add(CARDS[id].el);
   return ELEMENTS.filter(e => used.has(e));
+}
+
+/** Schools of the deck's school cards (a legal deck has at most one), in a fixed order. */
+export function schoolsOf(cards: DeckCards): School[] {
+  const used = new Set<School>();
+  for (const [id, n] of Object.entries(cards)) { const sc = CARDS[id]?.school; if (n > 0 && sc) used.add(sc); }
+  return SCHOOLS.filter(sc => used.has(sc));
 }
 
 /** Canonical card order: element, then cost, then name. */
@@ -56,6 +66,9 @@ export function validate(cards: DeckCards, collection: CardId[], budget: number)
     if (n > MAX_COPIES) errors.push(`${card.name}: ${n} copies (max ${MAX_COPIES})`);
   }
   if (elements.length > MAX_ELEMENTS) errors.push(`${elements.length} elements (max ${MAX_ELEMENTS})`);
+  const schools = schoolsOf(cards);
+  if (schools.length > 1) errors.push(`One school per deck: ${schools.map(sc => SCHOOL_LABEL[sc]).join(' and ')}`);
+  for (const id of ids) if (CARDS[id]?.rarity === 'token') errors.push(`${CARDS[id].name} can't be put in a deck`);
   if (total > budget) errors.push(`Over budget: ${total} / ${budget} points`);
   const owned = new Set(collection);
   for (const id of ids) if (CARDS[id] && !owned.has(id)) errors.push(`Not in your collection: ${CARDS[id].name}`);
@@ -74,13 +87,14 @@ const RIVAL_DECK_CORE = 38;
  * The rival's duel deck: core ×2 and extras ×1 of each of its elements, trimmed to 38 cards by
  * dropping the second copy of the priciest core cards first, then the priciest extras, plus its rare ×2 (40 cards). A rival
  * with more than two elements (the Hollow Archon, all six) takes one of every core card instead, plus
- * its rare ×2. Rivals are not bound by the player's limits.
+ * its rare ×2. A rival with a school adds one of each of its school cards. Rivals are not bound by
+ * the player's limits.
  */
 export function rivalCards(rival: RivalDef): DeckCards {
   const wide = rival.els.length > 2;
   const cards: DeckCards = {};
   for (const c of CARD_LIST) {
-    if (!rival.els.includes(c.el) || c.rarity === 'rare') continue;
+    if (!rival.els.includes(c.el) || c.rarity === 'rare' || c.rarity === 'token' || c.school) continue;
     if (wide && c.rarity !== 'core') continue;
     cards[c.id] = c.rarity === 'core' && !wide ? 2 : 1;
   }
@@ -100,6 +114,7 @@ export function rivalCards(rival: RivalDef): DeckCards {
     }
   }
   if (CARDS[rival.rare]) cards[rival.rare] = 2;
+  if (rival.school) for (const c of CARD_LIST) if (c.school === rival.school) cards[c.id] = 1;
   return cards;
 }
 
@@ -110,7 +125,7 @@ export function rivalCards(rival: RivalDef): DeckCards {
  */
 export function makeDefaultDeck(elements: Element[], collection: CardId[], budget: number): DeckCards {
   const els = ELEMENTS.filter(e => elements.includes(e)).slice(0, MAX_ELEMENTS);
-  const pool = collection.filter(id => CARDS[id] && els.includes(CARDS[id].el)).sort(compareCards);
+  const pool = collection.filter(id => CARDS[id] && !CARDS[id].school && CARDS[id].rarity !== 'token' && els.includes(CARDS[id].el)).sort(compareCards);
   const cards: DeckCards = {};
   const fits = (c: DeckCards) => totalPoints(rawPoints(c), elementsOf(c).length) <= budget;
   const byRarity = (r: CardDef['rarity']) => pool.filter(id => CARDS[id]?.rarity === r);

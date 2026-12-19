@@ -52,6 +52,10 @@ async function play(action: Action) {
       fireEvent.click(button('End turn'));
       expect(button('End turn').disabled).toBe(true);
       break;
+    case 'aim':
+      fireEvent.click(button(new RegExp(`^You lane ${action.slot + 1},`)));
+      fireEvent.click(button(new RegExp(`^${pip.short} lane ${action.target + 1},`)));
+      break;
     case 'attune':
     case 'play': {
       const hand = screen.getByRole('group', { name: 'Your hand' });
@@ -171,6 +175,24 @@ describe('rival ladder', () => {
     expect(screen.getByRole('heading', { name: title })).toBeTruthy();
     expect(report).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ winner }));
     expect(screen.queryByText(/added to your collection/)).toBeNull();
+  });
+});
+
+describe('duel screen', () => {
+  it('aims a Volley unit by clicking it and then an enemy unit, and shows school charge', async () => {
+    const setup = ladderSetup(pip, {}, 5);
+    setup.player = { name: 'You', deck: ['ho1', 'ho1', 'e1', 'e1', 'e1', 'e1'], school: 'holy', modifiers: { startingUnits: [{ slot: 0, card: 'el1' }] } };
+    setup.rival = { ...setup.rival, deck: ['e1', 'e1', 'e1', 'e1', 'e1', 'e1'], modifiers: { startingUnits: [{ slot: 2, card: 's7' }, { slot: 4, card: 'e1' }] } };
+    render(<DuelScreen setup={setup} onComplete={() => {}} muted onToggleMute={() => {}} onLeave={() => {}} />);
+    await play({ type: 'mulligan', redraw: false });
+    expect(screen.getByText('Holy')).toBeTruthy();
+    fireEvent.click(button(/^You lane 1, Elf Archer/));
+    expect(screen.getByText(/to Volley/)).toBeTruthy();
+    expect(button(/^Pip lane 1,/).disabled).toBe(true);
+    expect(button(/^Pip lane 3,/).disabled).toBe(false);
+    fireEvent.click(button(/^Pip lane 5,/));
+    await settle();
+    expect(button(/^You lane 1, Elf Archer/).getAttribute('aria-label')).toMatch(/Aim 5/);
   });
 });
 

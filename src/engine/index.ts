@@ -6,6 +6,7 @@ import { chooseAiAction as aiChoose } from './ai';
 import { cardCost } from './cost';
 import { elementPowerOf } from './power';
 import { isFlow } from './state';
+import { costKind as kindOf } from './school';
 import { armourOf, attackBonus, warbandBonuses } from './species';
 import { strikeTargetOf } from './combat';
 import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target, Unit } from './types';
@@ -43,6 +44,10 @@ export function effectiveCost(state: DuelState, side: SideId, cardId: CardId): n
 export function elementPower(state: DuelState, side: SideId, el: Element): number {
   return elementPowerOf(state, side, el);
 }
+
+/** What the card's cost is paid in: mana, or (school cards) charge or life. */
+export function costKind(cardId: CardId): 'mana' | 'charge' | 'life' { return kindOf(cardId); }
+export { SCHOOL_NAME, CHARGE_MAX } from './school';
 
 /** Ebb and flow (Tide cards): odd rounds flow, even rounds ebb. */
 export function tidePhase(state: DuelState): 'flow' | 'ebb' { return isFlow(state) ? 'flow' : 'ebb'; }

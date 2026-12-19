@@ -128,7 +128,7 @@ Roadmap items #22 and #11. Depends on the six elements and their supporting card
 **Acceptance criteria**
 
 - [x] A representative duel exercises each species signature. Adjacency bonuses update after movement or removal, count bonuses respect their cap, and Volley has a legal resolution for each board state.
-- [ ] Each first-set school can build a valid deck and play its cards. Its resource gains and spending are visible and enforced. Summoning and Holy effects terminate even when they generate charge during resolution.
+- [x] Each first-set school can build a valid deck and play its cards. Its resource gains and spending are visible and enforced. Summoning and Holy effects terminate even when they generate charge during resolution.
 
 ### Cycle 5 decisions: species (implemented)
 
@@ -143,6 +143,19 @@ Roadmap items #22 and #11. Depends on the six elements and their supporting card
 - **Stacking counters:** Fracture (Storm) deals 2 to each enemy unit that shares a species with another enemy unit. Infighting (Ember) deals 3 to each enemy unit beside a unit of its own species.
 - **Rival decks** now also trim their priciest extras to stay at 40 cards. Every core card is kept.
 - **Playtest (AI vs AI, 32-card species decks vs a Dwarf deck, 40 seeds):** Elves 83%, Orcs 53%, Dwarf mirror 60%, Beasts 55%, Tidefolk 65%. All average 12–13 rounds and every duel finished. Elves look strongest, helped by the AI's exact aiming. Watch them in human play.
+
+### Cycle 5 decisions: schools (implemented)
+
+- **One school per mage.** Until mage creation arrives (Cycle 6), the mage's school is the school of the deck's school cards. A deck may hold one school's cards at most, and the builder shows the school and reports a mixed deck as a validation error. `DuelistSetup.school` can override it (the campaign will set it from the mage). School cards are `extra` rarity. They count toward deck size and points (cost + 1) but not toward the element count or multiplier. Their `el` only sets their colour and their side of the wheel. Attuning a school card gives +1 max mana and mana now, but no element attunement. School units and tokens don't add element power.
+- **Costs.** School cards cost their school's resource instead of mana, and discounts never apply to them. A mage can't play another school's cards.
+  - **Summoning:** charge, max 10. +1 whenever any unit enters play on either side, whether summoned from hand or conjured as a token or copy. Starting units don't count.
+  - **Shadow:** life. **A lethal payment is illegal:** you must stay at 1 life or more.
+  - **Holy:** charge, max 10. +1 for every point of healing you cast on your own mage or units, overhealing included. +1 for every point of damage prevented on your units by a shield or Shieldwall. Plus a base **+1 at the start of each of your turns.** That base gain was added after playtesting: without it, Holy averaged 1.5 charge and won 20% against an even deck.
+- **Termination.** Charge is capped at 10. Heals from your own Holy card give no charge while it resolves, so Radiance can't refill itself. Summoning cards always cost more charge than the units they conjure give back (Call the Swarm costs 4 and makes 2 units; Mirror Image costs 3 and makes 1). No effect conjures in response to a unit entering.
+- **Cards (5 per school):** Summoning: Spirit Wolf, Mirror Image, Call the Swarm (Wispling tokens), Bound Elemental, Summoner's Focus. Shadow: Shadow Bolt, Wither, Raise Dead (Risen token), Blood Pact, Life Leech. Holy: Mending Light, Aegis (a shield that blocks the next hit), Radiance, Guardian Angel, Resurrection (the last unit that fell on your side). Tokens use the new `token` rarity and never appear in collections or decks.
+- **Rivals:** Abbess Morrow is Holy, Vesper is Summoning and the Hollow Archon is Shadow. Each adds one of every card of its school.
+- **UI and AI.** Cards show charge (✦) or life (♥) costs, the mage panel shows the school and its charge, shielded units are marked, and the selection explains why a card can't be paid for. The AI checks every resource before playing and scores charge and shields.
+- **Playtest (AI vs AI, 36-card Tide/Stone decks vs a Dwarf deck, 50 seeds; the last 10 cards are a school's set or plain extras):** plain 56%, Summoning 48%, Shadow 50%, Holy 42% (it was 20% before the base charge and lower Holy costs). All decks average 12–14 rounds. Against the starter deck, Morrow wins 70%, Vesper 87% and the Archon 100%.
 
 ## Cycle 6 · Mage Progression and Rewards
 

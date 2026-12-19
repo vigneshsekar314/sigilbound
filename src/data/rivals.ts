@@ -1,6 +1,6 @@
 // Rivals: who they are, which elements they play, their AI personality and quirks.
 // Life is scaled from the legacy 30-life game to the new 40-life rules.
-import type { AiProfile, Element, SideModifiers } from '../engine/types';
+import type { AiProfile, Element, School, SideModifiers } from '../engine/types';
 
 export interface RivalLines { greet: string[]; big: string[]; hurt: string[]; winning: string[]; win: string; lose: string }
 export interface RivalDef {
@@ -12,6 +12,8 @@ export interface RivalDef {
   life: number;
   /** Their rare card: added to their deck, and to your collection once you beat them. */
   rare: string;
+  /** The rival's school, if any: one of each of its school cards joins the deck. */
+  school?: School;
   trait: string;
   traitText: string;
   modifiers: SideModifiers;
@@ -46,7 +48,7 @@ export const RIVALS: RivalDef[] = [
   },
   {
     id: "morrow", name: "Abbess Morrow", short: "Morrow", title: "Keeper of the Still Tide",
-    els: ["tide", "frost"], life: 40, rare: "x_stillwaters",
+    els: ["tide", "frost"], life: 40, rare: "x_stillwaters", school: "holy",
     trait: "serene", traitText: "Serene: recovers 1 life at the start of each of her turns.",
     modifiers: {"lifePerTurn": 1},
     ai: { skill: 0.9, weights: {"face": 0.9, "life": 1.2, "board": 1.1, "hand": 1.3} },
@@ -70,7 +72,7 @@ export const RIVALS: RivalDef[] = [
   },
   {
     id: "vesper", name: "Vesper Steamhand", short: "Vesper", title: "Alchemist of the Boiling Vat",
-    els: ["storm", "tide"], life: 40, rare: "x_geyser",
+    els: ["storm", "tide"], life: 40, rare: "x_geyser", school: "summoning",
     trait: "volatile", traitText: "Volatile: starts with 1 Storm and 1 Tide power already brewing.",
     modifiers: {"startingAttune": {"storm": 1, "tide": 1}},
     ai: { skill: 0.95, weights: {"face": 1.1, "life": 1, "board": 1.1, "hand": 1.1} },
@@ -86,7 +88,7 @@ export const RIVALS: RivalDef[] = [
   },
   {
     id: "archon", name: "The Hollow Archon", short: "Archon", title: "That Which Was Sealed",
-    els: ["ember", "tide", "gale", "stone", "frost", "storm"], life: 53, rare: "x_oblivion",
+    els: ["ember", "tide", "gale", "stone", "frost", "storm"], life: 53, rare: "x_oblivion", school: "shadow",
     trait: "ancient", traitText: "Ancient: 53 life, wields all six elements, draws two cards a turn.",
     modifiers: {"extraDrawsPerTurn": 1},
     ai: { skill: 1, weights: {"face": 1.1, "life": 1.1, "board": 1.2, "hand": 0.9} },

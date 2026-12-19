@@ -66,6 +66,6 @@ export function activeDeck(store: DeckStore): NamedDeck {
 
 // Extras beyond the contract, for the deck builder and tests.
 export { cardPoints, elementMultiplier, BASE_BUDGET, BUDGET_PER_RIVAL, RARE_BONUS } from './points';
-export { compareCards, deckSize, makeDefaultDeck as defaultDeck } from './rules';
+export { compareCards, deckSize, makeDefaultDeck as defaultDeck, schoolsOf as deckSchools, SCHOOLS } from './rules';
 export { sanitizeCards, sanitizeStore } from './store';
 export { NAME_MAX } from './limits';

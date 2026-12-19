@@ -2,6 +2,7 @@
 import { getCard } from '../data/catalog';
 import { someoneDead, strikePhase } from './combat';
 import { effectOf, resolveDeaths } from './effects';
+import { holyGain } from './school';
 import { drawCards, healMage, healUnit, tickStatuses } from './primitives';
 import { emit, foe, logLine, shuffleInPlace, verb, who, withSource, type Ctx } from './state';
 import type { SideId } from './types';
@@ -20,6 +21,7 @@ export function startTurn(ctx: Ctx, side: SideId): void {
   me.discount = 0;
   me.drawn = [];
   emit(ctx, { type: 'turnStart', side, round: s.round });
+  holyGain(ctx, side, 1);   // Holy: a prayer's worth of charge each turn, on top of healing and prevention
   if (!someoneDead(ctx)) { tickStatuses(ctx, side); resolveDeaths(ctx); }
   me.slots.forEach((u, slot) => { if (u?.kw.includes('regen')) healUnit(ctx, side, slot, 2); });
   if (mods.lifePerTurn) healMage(ctx, side, mods.lifePerTurn);

@@ -2,6 +2,7 @@
 import { getCard } from '../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../data/elements';
 import { armourOf } from './species';
+import { holyGain } from './school';
 import { emit, logLine, random, whose, who, withSource, type Ctx } from './state';
 import type { Element, SideId, Target } from './types';
 
@@ -15,12 +16,20 @@ export const inBoard = (ctx: Ctx, slot: number): boolean => slot >= 0 && slot < 
 export function damageUnit(ctx: Ctx, side: SideId, slot: number, n: number): number {
   const u = ctx.s[side].slots[slot];
   if (!u || n <= 0) return 0;
+  if (u.shield) {                         // Holy shield: the whole hit is prevented
+    delete u.shield;
+    logLine(ctx, `${getCard(u.id).name}'s shield absorbs ${n}.`);
+    emit(ctx, { type: 'shield', side, slot, up: false });
+    holyGain(ctx, side, n);
+    return 0;
+  }
   if (ctx.source) {                       // armour cuts hits from strikes and cards, not Poison, Scorch or Reflect
     const armour = armourOf(ctx.s, side, slot);
     if (armour > 0) {
       const cut = Math.min(n, armour);
       n -= cut;
       logLine(ctx, `${getCard(u.id).name}'s Shieldwall blocks ${cut}.`);
+      holyGain(ctx, side, cut);
       if (n <= 0) return 0;
     }
   }
@@ -141,6 +150,9 @@ export function kill(ctx: Ctx, side: SideId, slot: number): void {
   const u = ctx.s[side].slots[slot];
   if (!u) return;
   ctx.s[side].slots[slot] = null;
+  const fallen = ctx.s[side].fallen;
+  fallen.push(u.id);
+  if (fallen.length > 10) fallen.shift();
   logLine(ctx, `${whose(ctx.s, side)} ${getCard(u.id).name} falls.`);
   emit(ctx, { type: 'die', side, slot, cardId: u.id });
   (ctx.deaths ??= []).push({ side, slot, id: u.id });
@@ -177,6 +189,7 @@ export function damageMage(ctx: Ctx, side: SideId, n: number): void {
 
 export function healMage(ctx: Ctx, side: SideId, n: number): void {
   const s = ctx.s[side];
+  holyGain(ctx, side, n);                 // Holy counts every point of healing, even past full life
   const gained = Math.max(0, Math.min(s.maxLife, s.life + n) - s.life);
   if (gained <= 0) return;
   s.life += gained;
@@ -187,6 +200,7 @@ export function healMage(ctx: Ctx, side: SideId, n: number): void {
 export function healUnit(ctx: Ctx, side: SideId, slot: number, n: number): void {
   const u = ctx.s[side].slots[slot];
   if (!u) return;
+  holyGain(ctx, side, n);
   const gained = Math.max(0, Math.min(u.maxHp, u.hp + n) - u.hp);
   if (gained <= 0) return;
   u.hp += gained;
@@ -201,6 +215,14 @@ export function growUnit(ctx: Ctx, side: SideId, slot: number, atk: number, hp: 
   u.hp += hp;
   u.maxHp += hp;
   if (hp > 0) emit(ctx, { type: 'heal', side, slot, amount: hp });
+}
+
+/** Holy shield: the next damage to the unit is prevented (does not stack). */
+export function shieldUnit(ctx: Ctx, side: SideId, slot: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u || u.shield) return;
+  u.shield = true;
+  emit(ctx, { type: 'shield', side, slot, up: true });
 }
 
 export function freeze(ctx: Ctx, side: SideId, slot: number): void {

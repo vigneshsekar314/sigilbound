@@ -3,9 +3,9 @@ import { CARD_LIST } from '../data/catalog';
 import { applyAction, createDuel } from './index';
 import type { Action, CardId, DuelSetup, DuelState, Element, SideId, Unit } from './types';
 
-/** Two copies of each non-rare card of the given elements. */
+/** Two copies of each core and extra card of the given elements (no school cards). */
 export function deckOf(els: Element[]): CardId[] {
-  return CARD_LIST.filter(c => els.includes(c.el) && c.rarity !== 'rare').flatMap(c => [c.id, c.id]);
+  return CARD_LIST.filter(c => els.includes(c.el) && (c.rarity === 'core' || c.rarity === 'extra') && !c.school).flatMap(c => [c.id, c.id]);
 }
 
 export function makeSetup(over: Partial<DuelSetup> = {}): DuelSetup {
