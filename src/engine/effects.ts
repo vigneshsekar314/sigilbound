@@ -319,6 +319,21 @@ const seedlings = (ctx: Ctx, side: SideId): number[] => unitSlots(ctx, side).fil
 const emptySlots = (ctx: Ctx, side: SideId): number[] => ctx.s[side].slots.flatMap((u, i) => (u ? [] : [i]));
 
 const SPECIES_EFFECTS: Record<CardId, CardEffect> = {
+  // Drakes
+  dr2: { summon: (ctx, s, l) => { if (ctx.s[foe(s)].slots[l]) { damageUnit(ctx, foe(s), l, 2); resolveDeaths(ctx); } } },
+  dr4: {
+    summon: (ctx, s) => {
+      for (const i of unitSlots(ctx, foe(s))) damageUnit(ctx, foe(s), i, 1);
+      damageMage(ctx, foe(s), 1);
+      resolveDeaths(ctx);
+    },
+  },
+  dr5: {
+    canCast: (s, side) => s[side].hand.length < s.rules.handMax,
+    cast: (ctx, s) => { for (let k = 0; k < 2 && ctx.s[s].hand.length < ctx.s.rules.handMax; k++) ctx.s[s].hand.push('dr1'); },
+  },
+  x_stormheart: { summon: (ctx, s, l) => { for (const i of unitSlots(ctx, s)) if (i !== l && speciesOf(ctx.s[s].slots[i]!) === 'drake') growUnit(ctx, s, i, 1, 1); } },
+  x_skycrown: { cast: (ctx, s) => { for (const i of unitSlots(ctx, s)) if (ctx.s[s].slots[i]!.kw.includes('soar')) growUnit(ctx, s, i, 1, 1); drawFrom(ctx, s, 'x_skycrown', 1); } },
   // Verdant
   vd3: { summon: (ctx, s) => { for (const i of seedlings(ctx, s)) growUnit(ctx, s, i, 1, 1); } },
   vd5: { canCast: hasEmptySlot, cast: (ctx, s) => { for (const i of emptySlots(ctx, s).slice(0, 2)) summonToken(ctx, s, i, 'tok_seedling'); } },

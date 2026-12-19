@@ -26,8 +26,8 @@ export interface BossPhase {
 
 export interface BossDef { id: string; phases: BossPhase[] }
 
-export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3, emberRain: 1, devour: 3, drown: 4 } as const;
-export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer', emberRain: 'Ember Rain', devour: 'Devour', squall: 'Squall', drown: 'Drown', entangle: 'Entangle', overgrow: 'Overgrow' };
+export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3, emberRain: 1, devour: 3, drown: 4, stormbreath: 2, rally: 1 } as const;
+export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer', emberRain: 'Ember Rain', devour: 'Devour', squall: 'Squall', drown: 'Drown', entangle: 'Entangle', overgrow: 'Overgrow', stormbreath: 'Stormbreath', rally: 'Rally' };
 
 export const BOSSES: Record<string, BossDef> = {
   morrow: {
@@ -44,6 +44,13 @@ export const BOSSES: Record<string, BossDef> = {
     phases: [
       { atOrBelow: 1, line: 'Come closer. The forge is hungry.', rotation: ['emberRain'], every: 2 },
       { atOrBelow: 0.5, line: 'Enough! I will eat your little army whole.', rotation: ['devour', 'emberRain'], every: 1 },
+    ],
+  },
+  vharra: {
+    id: 'vharra',
+    phases: [
+      { atOrBelow: 1, line: 'You climbed all this way to fall? How thoughtful.', rotation: ['stormbreath'], every: 2 },
+      { atOrBelow: 0.5, line: 'Fly, my brood! Fly and burn!', rotation: ['rally', 'stormbreath'], every: 1 },
     ],
   },
   rootking: {
@@ -78,6 +85,8 @@ export function telegraphText(t: Telegraph): string {
     case 'emberRain': return `Ember Rain: ${SPELL_NUMBERS.emberRain} damage to each of your units.`;
     case 'devour': return `Devour: destroys your unit in ${lane} if it has ${SPELL_NUMBERS.devour} life or less, and heals the boss by its attack.`;
     case 'squall': return `Squall: blows whichever of your units stands in ${lane} back to your hand.`;
+    case 'stormbreath': return `Stormbreath: ${SPELL_NUMBERS.stormbreath} damage to each of your units in lanes ${t.lane === null ? '' : `${Math.max(1, t.lane)}–${Math.min(6, t.lane + 2)}`}.`;
+    case 'rally': return `Rally: each of the boss's units gains +${SPELL_NUMBERS.rally} attack for good.`;
     case 'entangle': return `Entangle: whichever of your units stands in ${lane} is frozen and Slowed.`;
     case 'overgrow': return 'Overgrow: a Seedling grows in each of the boss\'s empty slots.';
     case 'drown': return `Drown: you take 1 damage for each of your empty slots (max ${SPELL_NUMBERS.drown}).`;
@@ -90,6 +99,16 @@ function laneFor(s: DuelState, side: SideId, spell: BossSpell): number | null | 
   if (spell === 'stillPrayer') return null;
   if (spell === 'drown') return theirs.some(u => !u) ? null : undefined;
   if (spell === 'overgrow') return mine.some(u => !u) ? null : undefined;
+  if (spell === 'rally') return mine.some(Boolean) ? null : undefined;
+  if (spell === 'stormbreath') {
+    // the lane whose three-lane span holds the most of the player's units (leftmost on ties)
+    let best: number | undefined, most = 0;
+    theirs.forEach((_, slot) => {
+      const n = [slot - 1, slot, slot + 1].filter(l => theirs[l]).length;
+      if (n > most) { best = slot; most = n; }
+    });
+    return best;
+  }
   if (spell === 'emberRain') return theirs.some(Boolean) ? null : undefined;
   if (spell === 'devour') {
     // the weakest unit it could eat now (lowest life, leftmost)
@@ -151,6 +170,10 @@ export function castIntent(ctx: Ctx, side: SideId): void {
     else if (intent.spell === 'squall' && intent.lane !== null) {
       if (ctx.s[o].slots[intent.lane]) withdraw(ctx, o, intent.lane);
       else logLine(ctx, 'The squall howls through an empty lane.');
+    } else if (intent.spell === 'stormbreath' && intent.lane !== null) {
+      for (const l of [intent.lane - 1, intent.lane, intent.lane + 1]) if (ctx.s[o].slots[l]) damageUnit(ctx, o, l, SPELL_NUMBERS.stormbreath);
+    } else if (intent.spell === 'rally') {
+      ctx.s[side].slots.forEach(u => { if (u) u.atk += SPELL_NUMBERS.rally; });
     } else if (intent.spell === 'entangle' && intent.lane !== null) {
       if (ctx.s[o].slots[intent.lane]) { freeze(ctx, o, intent.lane); slowUnit(ctx, o, intent.lane); }
       else logLine(ctx, 'Roots close on an empty lane.');

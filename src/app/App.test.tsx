@@ -327,7 +327,7 @@ describe('library and history', () => {
     fireEvent.change(screen.getByLabelText('Search cards'), { target: { value: 'Kindle' } });
     expect(screen.getByRole('listitem', { name: 'Kindle, owned' })).toBeTruthy();   // the first-win reward
     fireEvent.click(button('Bestiary'));
-    expect(screen.getByText('Drakes')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: /^Drake/ })).toBeTruthy();
   });
 });
 

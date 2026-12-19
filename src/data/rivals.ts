@@ -188,6 +188,30 @@ export const CAMPAIGN_RIVALS: RivalDef[] = [
     ai: { skill: 0.94, weights: { face: 1, life: 1, board: 1.2, hand: 1 } },
     lines: { greet: ["Measure twice, duel once. Shall we?"], big: ["Click. Whirr. Done.", "Ahead of schedule."], hurt: ["A loose bolt. Nothing more."], winning: ["Every gear in place."], win: "Back to the drawing board for you.", lose: "Fine work. The workshop's tools are yours to use." },
   },
+  {
+    id: "kestrel", name: "Kestrel Windhook", short: "Kestrel", title: "Drake-rider of the Thunderstep",
+    els: ["gale", "storm"], life: 46, rare: "dr3", extraCards: { dr1: 3, dr2: 2, dr5: 1 },
+    trait: "flight", traitText: "Flight: her units enter with +1 life, and her Drakes come in flocks.",
+    modifiers: { unitBonusHp: 1 },
+    ai: { skill: 1, weights: { face: 1.2, life: 0.9, board: 1.2, hand: 0.9 } },
+    lines: { greet: ["Ground-walker! Fancy a closer look at the sky?"], big: ["Wings up!", "Here comes the flock!"], hurt: ["Ha! Lost a feather."], winning: ["Look up. No, higher."], win: "Keep your feet on the ground, then.", lose: "Fine flying. Take a whelp or two, they like you." },
+  },
+  {
+    id: "zephra", name: "Zephra Stormglass", short: "Zephra", title: "Keeper of the Eyrie Gate",
+    els: ["storm", "gale"], life: 46, rare: "x_skycrown",
+    trait: "charged", traitText: "Charged: begins with +1 max mana, 1 Storm attunement and an extra card; her units enter with +1 life.",
+    modifiers: { startingAttune: { storm: 1 }, extraStartingCards: 1, startingMaxMana: 1, unitBonusHp: 1 },
+    ai: { skill: 0.94, weights: { face: 1, life: 1.1, board: 1.2, hand: 1 } },
+    lines: { greet: ["The Tempest nests above. You'll not climb past me."], big: ["Crack!", "Feel the air go thin?"], hurt: ["Static. Nothing more."], winning: ["Every storm breaks eventually. Yours just did."], win: "Back down the mountain with you.", lose: "Go up, then. She's been waiting for someone." },
+  },
+  {
+    id: "vharra", name: "Vharra the Tempest", short: "Vharra", title: "Matriarch of the Stormcrown",
+    els: ["storm", "gale"], life: 46, rare: "x_stormheart", extraCards: { dr1: 2, dr2: 2, dr3: 1, dr4: 1 },
+    trait: "broodmother", traitText: "Broodmother: begins with +1 max mana; her units enter with +1 life.",
+    modifiers: { startingMaxMana: 1, unitBonusHp: 1 },
+    ai: { skill: 0.98, weights: { face: 1.2, life: 1, board: 1.3, hand: 0.9 } },
+    lines: { greet: ["A spark climbs to meet the storm. How brave. How brief."], big: ["Burn!", "The sky is mine."], hurt: ["You'll pay in scales for that."], winning: ["Even mountains fall in my wind."], win: "The wind takes you now.", lose: "The storm... passes... the sky is yours." },
+  },
 ];
 
 export function getRival(id: string): RivalDef {

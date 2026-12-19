@@ -7,8 +7,8 @@ import type { CardId } from '../engine/types';
 
 export type MapId =
   | 'town' | 'route' | 'grotto' | 'kettleby' | 'ashpass' | 'rimeforge' | 'saltmere' | 'strand' | 'choir'
-  | 'mossford' | 'thornway' | 'heartgrove';
-export type QuestId = 'dimmed' | 'forge' | 'bell' | 'heart';
+  | 'mossford' | 'thornway' | 'heartgrove' | 'highaerie' | 'thunderstep' | 'eyrie';
+export type QuestId = 'dimmed' | 'forge' | 'bell' | 'heart' | 'thunder';
 export type Facing = 'up' | 'down' | 'left' | 'right';
 
 export interface Exit { x: number; y: number; to: MapId; tx: number; ty: number; facing: Facing }
@@ -287,13 +287,15 @@ export const MAPS: Record<MapId, MapDef> = {
       '#...,,,,,,,,,,,....#',
       '<,,,,..........,,,,>',
       '#..T..~~~....*..T..#',
-      '#TT..............TT#',
-      '####################',
+      '#TT.......=......TT#',
+      '##########v#########',
     ],
     exits: [
       { x: 0, y: 5, to: 'saltmere', tx: 10, ty: 7, facing: 'up' },
       { x: 19, y: 5, to: 'thornway', tx: 1, ty: 4, facing: 'right' },
+      { x: 10, y: 8, to: 'highaerie', tx: 1, ty: 5, facing: 'right' },
     ],
+    gate: { flag: 'heart:done', closed: 'Brambles choke the mountain trail. Ivo says they will part once the heartseed is home.' },
     npcs: [
       { id: 'ivo', name: 'Grovekeeper Ivo', glyph: 'I', x: 5, y: 3, facing: 'down', quest: 'heart', lines: [] },
       { id: 'hollis', name: 'Hollis the herbalist', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'greenmarrow',
@@ -349,6 +351,76 @@ export const MAPS: Record<MapId, MapDef> = {
         clearedAt: { x: 12, y: 2 }, lines: ['Plant it well, little mage.'] },
     ],
   },
+  highaerie: {
+    id: 'highaerie', name: 'Highaerie', region: 'stormcrown',
+    rows: [
+      '####################',
+      '##..HHH.....HHH...##',
+      '#...HHH.....HHH....#',
+      '#..................#',
+      '#...,,,,,,,,,,,....#',
+      '<,,,,..........,,,,>',
+      '#............*.....#',
+      '##................##',
+      '####################',
+    ],
+    exits: [
+      { x: 0, y: 5, to: 'mossford', tx: 10, ty: 7, facing: 'up' },
+      { x: 19, y: 5, to: 'thunderstep', tx: 1, ty: 4, facing: 'right' },
+    ],
+    npcs: [
+      { id: 'ardra', name: 'Skywarden Ardra', glyph: 'A', x: 5, y: 3, facing: 'down', quest: 'thunder', lines: [] },
+      { id: 'tobin', name: 'Tobin the roostmaster', glyph: '$', x: 12, y: 3, facing: 'down', shop: 'stormcrown',
+        lines: ['Feathers, storm-glass, saddles for the brave. Whelps too, if Kestrel vouches for you.'] },
+      { id: 'mira', name: 'Mira', glyph: 'm', x: 16, y: 6, facing: 'left',
+        lines: ['Drakes come cheaper in flocks. Hold two or three in hand and they practically fly in.', 'The Tempest breathes storm across three lanes at once. Spread your units out, then watch her brood grow fiercer.'] },
+    ],
+  },
+  thunderstep: {
+    id: 'thunderstep', name: 'The Thunderstep', region: 'stormcrown',
+    rows: [
+      '##########################',
+      '#####....#######....######',
+      '####......#####......#####',
+      '###........###........#..#',
+      '<,,,,,,,,,,,,,,,,,,,,,,,=>',
+      '###........###........#..#',
+      '####......#####......#####',
+      '#####....#######....######',
+      '##########################',
+    ],
+    exits: [
+      { x: 0, y: 4, to: 'highaerie', tx: 18, ty: 5, facing: 'left' },
+      { x: 25, y: 4, to: 'eyrie', tx: 1, ty: 3, facing: 'right' },
+    ],
+    gate: { encounter: 'storm-zephra', closed: 'A crackling ward seals the eyrie stair. Zephra holds it.' },
+    npcs: [
+      { id: 'kestrel', name: 'Kestrel Windhook', glyph: 'W', x: 5, y: 2, facing: 'down', encounter: 'storm-kestrel', sight: 4,
+        lines: ['Back for another flight? Climb on.'] },
+      { id: 'vesper', name: 'Vesper Steamhand', glyph: 'V', x: 16, y: 6, facing: 'up', encounter: 'storm-vesper', sight: 4,
+        lines: ['The thin air does wonders for my brews. Another round?'] },
+      { id: 'zephra', name: 'Zephra Stormglass', glyph: 'Z', x: 23, y: 4, facing: 'left', encounter: 'storm-zephra', sight: 0,
+        clearedAt: { x: 23, y: 3 }, lines: ['The ward is down. Mind the wind at the top.'] },
+    ],
+  },
+  eyrie: {
+    id: 'eyrie', name: 'The Stormcrown Eyrie', region: 'stormcrown',
+    rows: [
+      '################',
+      '###..........###',
+      '#...######.....#',
+      '<,,,,,,,,,,,,..#',
+      '#...######.....#',
+      '###..........###',
+      '################',
+    ],
+    exits: [{ x: 0, y: 3, to: 'thunderstep', tx: 24, ty: 4, facing: 'left' }],
+    chest: { x: 14, y: 3, flag: 'thunderstone', text: 'In the Tempest\'s nest, warm among the eggshells: the thunderstone, humming with a storm inside.' },
+    npcs: [
+      { id: 'vharra', name: 'Vharra the Tempest', glyph: 'Q', x: 12, y: 3, facing: 'left', encounter: 'storm-vharra', sight: 4,
+        clearedAt: { x: 12, y: 2 }, lines: ['Take the stone. The sky will remember you.'] },
+    ],
+  },
 };
 
 export const START = { map: 'town' as MapId, x: 9, y: 6, facing: 'down' as Facing };
@@ -358,6 +430,7 @@ export const RESPAWNS: Record<RegionId, { map: MapId; x: number; y: number; faci
   hollows: { map: 'kettleby', x: 5, y: 4, facing: 'down' },
   shoals: { map: 'saltmere', x: 5, y: 4, facing: 'down' },
   greenmarrow: { map: 'mossford', x: 5, y: 4, facing: 'down' },
+  stormcrown: { map: 'highaerie', x: 5, y: 4, facing: 'down' },
 };
 export const RESPAWN = RESPAWNS.vale;
 
@@ -419,20 +492,37 @@ export const QUESTS: Record<QuestId, QuestDef> = {
     lines: {
       offer: ['Ah, a traveller from the coast. Do you hear how quiet the forest is?', 'The Rootking drew the heartseed down into the Heartgrove, and the whole Greenmarrow is withering around it.', 'Walk the Thornway, get past Sela\'s thorns, and bring the heartseed home.'],
       hint: ['The heartseed lies in the Heartgrove, past Sela\'s wall of thorns at the end of the Thornway.'],
-      handIn: ['It is still beating. Good, good.', 'Plant it by the stone... there. Feel the green come back? Take these, from every root and leaf.', 'Four sigils lit, and still something pulls at them. The keepers whisper of a hollow in the far north.'],
+      handIn: ['It is still beating. Good, good.', 'Plant it by the stone... there. Feel the green come back? Take these, from every root and leaf.', 'The mountain trail south is clear now. The Stormcrown\'s sigil went dark the same night ours did.'],
       thanks: ['The birds are back. The Greenmarrow thanks you.'],
     },
     log: {
       todo: 'Speak with Grovekeeper Ivo in Mossford.',
       accepted: 'The Withered Heart: take the heartseed from the Heartgrove, past Sela\'s thorns.',
       item: 'The Withered Heart: bring the heartseed back to Grovekeeper Ivo in Mossford.',
-      done: 'The Withered Heart: complete. The Greenmarrow is green again.',
+      done: 'The Withered Heart: complete. The mountain trail south of Mossford is open.',
+    },
+  },
+  thunder: {
+    id: 'thunder', name: 'The Silent Thunder', flags: { accepted: 'thunder:accepted', item: 'thunderstone', done: 'thunder:done' },
+    reward: { gold: 220, cards: ['w11', 'g11'], relics: [] },
+    lines: {
+      offer: ['You walked up here? Most come by drake.', 'Our thunderstone keeps the storms off Highaerie. Vharra the Tempest took it to her eyrie to warm her eggs.', 'Climb the Thunderstep, get past Zephra\'s ward, and bring the stone back.'],
+      hint: ['The thunderstone is in the Stormcrown Eyrie, past Zephra\'s ward at the top of the Thunderstep.'],
+      handIn: ['Feel it hum! Set it on the stone... there.', 'Clear skies over Highaerie at last. Take these, from all the roosts.', 'Five sigils lit. And look north, past the clouds: the Hollow is awake. Whatever drains the sigils waits there.'],
+      thanks: ['Not a cloud in the sky. Highaerie thanks you.'],
+    },
+    log: {
+      todo: 'Speak with Skywarden Ardra in Highaerie.',
+      accepted: 'The Silent Thunder: take the thunderstone from the Stormcrown Eyrie, past Zephra\'s ward.',
+      item: 'The Silent Thunder: bring the thunderstone back to Skywarden Ardra in Highaerie.',
+      done: 'The Silent Thunder: complete. Five sigils are lit.',
     },
   },
 };
 
 /** Each region's main quest (its quest log line and the sigil stone it lights). */
-export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell', greenmarrow: 'heart' };
+export const REGION_QUEST: Record<RegionId, QuestId> = { vale: 'dimmed', hollows: 'forge', shoals: 'bell', greenmarrow: 'heart', stormcrown: 'thunder' };
 export const STONE_NAME: Record<RegionId, string> = {
   vale: 'Sigil stone', hollows: 'Kettleby hearthstone', shoals: 'Saltmere sigil stone', greenmarrow: 'Mossford sigil stone',
+  stormcrown: 'Highaerie sigil stone',
 };

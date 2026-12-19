@@ -29,7 +29,7 @@ export const PERKS: PerkDef[] = [
 ];
 
 export type RelicId =
-  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern' | 'rootCharm' | 'mossCharm';
+  | 'ringOfVigor' | 'swiftBoots' | 'sageLens' | 'heartstone' | 'golemCore' | 'emberCharm' | 'forgeBrand' | 'ogreTooth' | 'tidebell' | 'ghostLantern' | 'rootCharm' | 'mossCharm' | 'stormFeather' | 'windChime';
 
 export interface RelicDef { id: RelicId; name: string; text: string; bonus: Bonus }
 
@@ -46,6 +46,8 @@ export const RELICS: RelicDef[] = [
   { id: 'ghostLantern', name: 'Ghost Lantern', text: 'Start each duel with +1 max mana.', bonus: { modifiers: { startingMaxMana: 1 } } },
   { id: 'rootCharm', name: 'Root Charm', text: 'Begin each duel with a Seedling in your rightmost slot, and 1 Stone attunement.', bonus: { modifiers: { startingUnits: [{ slot: 5, card: 'tok_seedling' }], startingAttune: { stone: 1 } } } },
   { id: 'mossCharm', name: 'Moss Charm', text: '+5 starting life.', bonus: { life: 5 } },
+  { id: 'stormFeather', name: 'Storm Feather', text: 'Start each duel with 1 Gale and 1 Storm attunement.', bonus: { modifiers: { startingAttune: { gale: 1, storm: 1 } } } },
+  { id: 'windChime', name: 'Wind Chime', text: 'Start each duel with 2 extra cards.', bonus: { modifiers: { extraStartingCards: 2 } } },
 ];
 
 /** Six sigils to pick a portrait from (drawn as text, no image assets). */
@@ -57,7 +59,7 @@ export const EQUIP_SLOTS = 2;
 
 export interface EncounterReward { xp: number; gold: number; cards?: CardId[]; relics?: RelicId[] }
 
-export type RegionId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow';
+export type RegionId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow' | 'stormcrown';
 export interface RegionDef { id: RegionId; name: string; blurb: string; /** Encounter cleared to open it. */ requires?: string }
 
 export const REGIONS: RegionDef[] = [
@@ -65,6 +67,7 @@ export const REGIONS: RegionDef[] = [
   { id: 'hollows', name: 'The Rimeforge Hollows', blurb: 'Ember and Frost: the Ogres\' cold forge beyond the vale.', requires: 'vale-morrow' },
   { id: 'shoals', name: 'The Mistral Shoals', blurb: 'Tide, Gale and Storm: a haunted coast where the dead keep singing.', requires: 'hollows-forgemother' },
   { id: 'greenmarrow', name: 'The Greenmarrow', blurb: 'Stone and Tide: an old forest that grows back as fast as it falls.', requires: 'shoals-cantor' },
+  { id: 'stormcrown', name: 'The Stormcrown Eyries', blurb: 'Gale and Storm: cliffs where the Drakes nest above the clouds.', requires: 'green-rootking' },
 ];
 
 export interface EncounterDef {
@@ -129,6 +132,17 @@ export const ENCOUNTERS: EncounterDef[] = [
     bossScript: 'rootking', rivalLife: 28, requires: 'green-sela',
     terrain: ['bog', null, null, null, null, 'bog'],
     firstWin: { xp: 100, gold: 150, cards: ['x_verdantcrown', 'vd4'], relics: ['rootCharm'] } },
+  // Region 5: the Stormcrown Eyries. Beating Kestrel unlocks the Drakes.
+  { id: 'storm-kestrel', region: 'stormcrown', rivalId: 'kestrel', title: 'The drake-rider on the Thunderstep', tier: 5, requires: 'green-rootking',
+    firstWin: { xp: 0, gold: 0, cards: ['dr1', 'dr2', 'dr5'] } },
+  { id: 'storm-vesper', region: 'stormcrown', rivalId: 'vesper', title: 'The alchemist on the ledge', tier: 5, requires: 'storm-kestrel',
+    terrain: ['ley', null, 'ruins', 'ruins', null, 'ley'], firstWin: { xp: 0, gold: 0, cards: ['x_geyser', 'dr3'] } },
+  { id: 'storm-zephra', region: 'stormcrown', rivalId: 'zephra', title: 'The keeper at the eyrie gate', tier: 5, requires: 'storm-vesper',
+    firstWin: { xp: 0, gold: 0, cards: ['x_skycrown'] } },
+  { id: 'storm-vharra', region: 'stormcrown', rivalId: 'vharra', title: 'Boss: the Matriarch of the Stormcrown', tier: 6, boss: true,
+    bossScript: 'vharra', rivalLife: 34, requires: 'storm-zephra',
+    terrain: ['ley', null, null, null, null, 'ley'],
+    firstWin: { xp: 120, gold: 180, cards: ['x_stormheart', 'dr4'], relics: ['stormFeather'] } },
 ];
 
 /** School trials: winning one lets the mage change to that school, once, for gold. */
@@ -185,7 +199,17 @@ export const GREEN_SHOP_RELICS: { relic: RelicId; price: number; requires?: stri
   { relic: 'mossCharm', price: 220, requires: 'green-brannoc' },
   { relic: 'ghostLantern', price: 240 },
 ];
-export type ShopId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow';
+/** Highaerie's roost-market (region 5): Gale and Storm extras, the Drakes once Kestrel is beaten, and relics. */
+export const STORM_SHOP_CARDS: { card: CardId; requires?: string }[] = [
+  ...['g9', 'g10', 'g11', 'g14', 'w8', 'w9', 'w10', 'w11', 'el3', 'or4', 'bs3', 'tf3'].map(card => ({ card })),
+  { card: 'dr1', requires: 'storm-kestrel' }, { card: 'dr2', requires: 'storm-kestrel' }, { card: 'dr5', requires: 'storm-kestrel' },
+  { card: 'dr3', requires: 'storm-vesper' },
+];
+export const STORM_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
+  { relic: 'windChime', price: 280, requires: 'storm-vesper' },
+  { relic: 'mossCharm', price: 220 },
+];
+export type ShopId = 'vale' | 'hollows' | 'shoals' | 'greenmarrow' | 'stormcrown';
 
 export const VALE_SHOP_RELICS: { relic: RelicId; price: number; requires?: string }[] = [
   { relic: 'ringOfVigor', price: 120 },

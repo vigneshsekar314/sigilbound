@@ -13,7 +13,7 @@ export const BEATS: Record<Element, Element> = {
   tide: 'ember', ember: 'gale', gale: 'stone', stone: 'frost', frost: 'storm', storm: 'tide',
 };
 
-export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk', ogre: 'Ogre', spirit: 'Spirit', verdant: 'Verdant' };
+export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk', ogre: 'Ogre', spirit: 'Spirit', verdant: 'Verdant', drake: 'Drake' };
 
 export const SPECIES_STYLE: Record<Species, string> = {
   dwarf: 'Stone + Ember. Slow and tough: Shieldwall armour, and Dwarfs grow when you Attune.',
@@ -24,6 +24,7 @@ export const SPECIES_STYLE: Record<Species, string> = {
   ogre: 'Ember + Frost. Few, huge, expensive: Hunger grows them whenever any unit dies, and each fallen Ogre makes the next cheaper.',
   spirit: 'Gale + Storm. Fragile but stubborn: Echo returns each Spirit to your hand the first time it dies.',
   verdant: 'Stone + Tide. A board that refills itself: Seed leaves a Seedling wherever a Verdant unit falls.',
+  drake: 'Gale + Storm. Expensive flyers that come in flights: Hoard makes each cheaper for every other Drake in your hand.',
 };
 
 export const ELEMENT_STYLE: Record<Element, string> = {
@@ -49,6 +50,7 @@ export const KEYWORDS: Record<Keyword, { name: string; text: string }> = {
   hunger: { name: 'Hunger', text: 'Ogre: grows +1/+1 whenever any other unit dies, on either side.' },
   echo: { name: 'Echo', text: 'Spirit: the first time it dies, its Echo (the same card, without Echo) returns to your hand.' },
   seed: { name: 'Seed', text: 'Verdant: when it dies, a 1/1 Seedling grows in its slot.' },
+  hoard: { name: 'Hoard', text: 'Drake: costs 1 less for each other Drake in your hand (max 2).' },
   reflect: { name: 'Reflect', text: 'Enemy damage to it bounces back by half (rounded up) to the unit or mage that dealt it.' },
 };
 

@@ -439,6 +439,30 @@ Depends on the playable region and encounter tools. The six-region, roughly 80-h
   - **Difficulty:** a starter-deck mage wins 17/40 in AI playtests.
 - **All five schools now exist.** Trials for Summoning, Shadow and Holy (optional, paying a school relic) are still to come.
 
+### Cycle 9 progress: region 5, the Stormcrown Eyries (implemented)
+
+- **Region transition:** Mossford's mountain trail (`=` gate, flag `heart:done`) leads to **the Stormcrown Eyries** (Gale and Storm). Its maps:
+  - **Highaerie**, the town: Skywarden Ardra gives the quest, Tobin the roostmaster runs the shop, Mira gives hints.
+  - **The Thunderstep**, the route: a new cliff layout. The sight tests plus a rock check show the only crossings are the watched ones.
+  - **The Stormcrown Eyrie**, the dungeon: Vharra guards the thunderstone chest.
+- **Encounters** (all tier 5):
+  - Kestrel Windhook: her first win **unlocks the Drakes**.
+  - Vesper: the ladder alchemist, on ledge terrain.
+  - Zephra Stormglass: Skycrown rare.
+  - **Vharra the Tempest** (boss, tier 6, 34 life):
+    - Phase 1: **Stormbreath** (2 damage to each of your units across the three-lane span holding the most of them) every other turn.
+    - Phase 2: **Rally** (+1 attack to each of her units, for good) alternating with Stormbreath every turn.
+- **Drakes:**
+  - **Hoard:** 1 less mana for each other Drake in hand (max 2).
+  - **Cards:** Gale Whelp, Thunder Drake (Summon: 2 to the unit across), Skyfire Drake (Swift), Elder Wyrm, Clutch (two Whelps to hand), Stormheart Drake (rare: other Drakes +1/+1) and Skycrown (rare: Soar units +1/+1, draw). All have Soar except Clutch and Skycrown, and all are campaign-only.
+  - **All nine species now exist.** The bestiary has no "undiscovered" entries any more and counts real cards only (no Echo copies or Seedlings).
+- **The Silent Thunder quest:** pays 220 gold, Thunderlord and Gale Harrier. Hand-in points north to the Hollow (region 6).
+- **Shop and relics:** Highaerie sells Gale and Storm extras, the Drakes after Kestrel and Vesper, and the Wind Chime (2 extra starting cards). The boss drops the Storm Feather (1 Gale and 1 Storm attunement).
+- **Tuning** (AI vs AI, starter decks, 40 seeds):
+  - **First draft too easy:** Kestrel 29/40, Zephra 27/40, Vharra 19/40 even with her script. Gale and Storm decks have been the weakest since Cycle 4.
+  - **Changes:** Kestrel now has 46 life, +1 life on her units and AI skill 1. Zephra and Vharra gained +1 max mana and +1 life on their units, and Zephra 46 life.
+  - **Result:** Kestrel 17/40, Vesper 13/40, Zephra 14/40, Vharra 9/40 at 34 life (shipped).
+
 ## Cycle 10 · Reference, Match History, and Hotseat
 
 Roadmap items #13–#15. This cycle can run independently of region production once its data dependencies are ready.

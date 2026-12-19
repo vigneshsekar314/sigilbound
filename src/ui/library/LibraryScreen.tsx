@@ -17,10 +17,8 @@ interface Props {
   onClose: () => void;
 }
 
-const SPECIES: Species[] = ['dwarf', 'elf', 'orc', 'beast', 'tidefolk', 'ogre', 'spirit', 'verdant'];
+const SPECIES: Species[] = ['dwarf', 'elf', 'orc', 'beast', 'tidefolk', 'ogre', 'spirit', 'verdant', 'drake'];
 /** Species the campaign will unlock later (Cycle 9): listed, but undiscovered. */
-export const FUTURE_SPECIES = ['Drakes'];
-
 export function statusOf(id: string, owned: ReadonlySet<string>, seen: ReadonlySet<string>): CardStatus {
   return owned.has(id) ? 'owned' : seen.has(id) ? 'seen' : 'unseen';
 }
@@ -110,7 +108,7 @@ export function LibraryScreen({ owned, seen, onClose }: Props) {
       ) : (
         <ul className={styles.beasts} aria-label="Bestiary">
           {SPECIES.map(sp => {
-            const members = CARD_LIST.filter(c => c.species === sp);
+            const members = CARD_LIST.filter(c => c.species === sp && c.rarity !== 'token');
             const known = members.filter(c => seen.has(c.id) || owned.has(c.id));
             return (
               <li key={sp} className={styles.beast}>
@@ -120,11 +118,6 @@ export function LibraryScreen({ owned, seen, onClose }: Props) {
               </li>
             );
           })}
-          {FUTURE_SPECIES.map(name => (
-            <li key={name} className={`${styles.beast} ${styles.undiscovered}`}>
-              <h2>{name}</h2><p>Undiscovered. Rumoured beyond the Kindling Vale.</p>
-            </li>
-          ))}
         </ul>
       )}
     </main>

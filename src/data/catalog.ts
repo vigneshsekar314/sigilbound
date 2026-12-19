@@ -158,6 +158,14 @@ export const CARD_LIST: CardDef[] = [
   { id: "vd5", el: "tide", name: "Overgrowth", cost: 2, type: "spell", target: "none", kw: [], text: "Plant a Seedling in up to 2 of your empty slots.", rarity: "extra", campaign: "Greenmarrow" },
   { id: "x_heartwood", el: "stone", name: "Heartwood", cost: 5, type: "unit", target: "slot", kw: ["seed"], atk: 3, hp: 6, text: "Summon: plant a Seedling in each empty slot beside it.", rarity: "rare", species: "verdant", campaign: "Greenmarrow" },
   { id: "x_verdantcrown", el: "tide", name: "Verdant Crown", cost: 4, type: "spell", target: "none", kw: [], text: "Each of your Seedlings gains +2/+2. Draw a card.", rarity: "rare", campaign: "Greenmarrow" },
+  // Drakes (Cycle 9): unlocked in the Stormcrown Eyries. Hoard: cheaper for each other Drake in hand.
+  { id: "dr1", el: "gale", name: "Gale Whelp", cost: 2, type: "unit", target: "slot", kw: ["hoard", "soar"], atk: 2, hp: 2, text: "", rarity: "extra", species: "drake", campaign: "Stormcrown Eyries" },
+  { id: "dr2", el: "storm", name: "Thunder Drake", cost: 4, type: "unit", target: "slot", kw: ["hoard", "soar"], atk: 3, hp: 4, text: "Summon: deal 2 damage to the enemy unit across.", rarity: "extra", species: "drake", campaign: "Stormcrown Eyries" },
+  { id: "dr3", el: "gale", name: "Skyfire Drake", cost: 5, type: "unit", target: "slot", kw: ["hoard", "soar", "swift"], atk: 4, hp: 4, text: "", rarity: "extra", species: "drake", campaign: "Stormcrown Eyries" },
+  { id: "dr4", el: "storm", name: "Elder Wyrm", cost: 7, type: "unit", target: "slot", kw: ["hoard", "soar"], atk: 6, hp: 7, text: "Summon: deal 1 damage to each enemy unit and the enemy mage.", rarity: "extra", species: "drake", campaign: "Stormcrown Eyries" },
+  { id: "dr5", el: "storm", name: "Clutch", cost: 3, type: "spell", target: "none", kw: [], text: "Add two Gale Whelps to your hand.", rarity: "extra", campaign: "Stormcrown Eyries" },
+  { id: "x_stormheart", el: "storm", name: "Stormheart Drake", cost: 6, type: "unit", target: "slot", kw: ["hoard", "soar"], atk: 5, hp: 5, text: "Summon: your other Drakes gain +1/+1.", rarity: "rare", species: "drake", campaign: "Stormcrown Eyries" },
+  { id: "x_skycrown", el: "gale", name: "Skycrown", cost: 3, type: "spell", target: "none", kw: [], text: "Each of your Soar units gains +1/+1. Draw a card.", rarity: "rare", campaign: "Stormcrown Eyries" },
   { id: "e19", el: "ember", name: "Infighting", cost: 2, type: "spell", target: "none", kw: [], text: "Deal 3 damage to each enemy unit beside a unit of its own species.", rarity: "extra" },
   // ---------- schools (Cycle 5): cost charge (Summoning, Holy) or life (Shadow), never mana ----------
   // Summoning: +1 charge whenever any unit enters play
