@@ -14,11 +14,13 @@ import { DuelScreen } from '../ui/duel/DuelScreen';
 import { DuelResultScreen } from '../ui/ladder/DuelResultScreen';
 import { LadderScreen } from '../ui/ladder/LadderScreen';
 import { TournamentScreen } from '../ui/tournament/TournamentScreen';
-import { CampaignHub, MageCreation } from '../ui/campaign/CampaignScreen';
+import { CampaignHub, describeReport, MageCreation } from '../ui/campaign/CampaignScreen';
 import { campaignSetup, choosePerk, createMage, deckBudgetOf, encounter, mageCollection, type Mage } from '../campaign/mage';
 import { applyDuelResult, type GrantReport } from '../campaign/rewards';
 import { loadMage, saveMage } from '../campaign/store';
 import type { PerkId } from '../campaign/data';
+import { OverworldScreen } from '../ui/world/OverworldScreen';
+import { afterDuel, newWorld, type WorldState } from '../world/world';
 
 type Screen =
   | { view: 'ladder' }
@@ -29,7 +31,8 @@ type Screen =
   | { view: 'result'; result: DuelResult; firstWin: boolean }
   | { view: 'campaign' }
   | { view: 'campaignBuilder' }
-  | { view: 'campaignDuel'; setup: DuelSetup; encounterId: string };
+  | { view: 'campaignDuel'; setup: DuelSetup; encounterId: string; from: 'campaign' | 'world' }
+  | { view: 'world' };
 
 export function App() {
   const [beaten, setBeaten] = useState(loadLadderProgress);
@@ -111,22 +114,29 @@ export function App() {
 
   const mageValidation = mage ? validateDeck(mage.decks.slots[mage.decks.active]?.cards ?? {}, mageCollection(mage), deckBudgetOf(mage)) : null;
 
-  function startCampaignDuel(encounterId: string) {
-    if (!mage || !mageValidation?.ok) return;
+  const duelBlocked = !mage ? null : mage.offers.length ? 'Choose your new perk on the mage sheet first.'
+    : mageValidation && !mageValidation.ok ? 'Fix your deck on the mage sheet first.' : null;
+
+  function startCampaignDuel(encounterId: string, from: 'campaign' | 'world' = 'campaign', world?: WorldState) {
+    if (!mage || !mageValidation?.ok || mage.offers.length) return;
     prepareSound();
     setCampaignReport(null);
-    setScreen({ view: 'campaignDuel', encounterId, setup: campaignSetup(mage, encounterId, Math.floor(random() * 2 ** 32)) });
+    // The world position is saved before the duel: a reload mid-duel returns the mage to that spot.
+    const m = world ? { ...mage, world } : mage;
+    if (world) changeMage(m);
+    setScreen({ view: 'campaignDuel', encounterId, from, setup: campaignSetup(m, encounterId, Math.floor(random() * 2 ** 32)) });
   }
 
-  function finishCampaignDuel(result: DuelResult, encounterId: string, seed: number) {
+  function finishCampaignDuel(result: DuelResult, encounterId: string, seed: number, from: 'campaign' | 'world') {
     if (mage) {
       // The duel's seed names this result, so reporting it twice never pays twice.
-      const { mage: next, report } = applyDuelResult(mage, encounterId, result, `${encounterId}:${seed}`);
+      const { mage: paid, report } = applyDuelResult(mage, encounterId, result, `${encounterId}:${seed}`);
+      const next = from === 'world' ? { ...paid, world: afterDuel(paid.world ?? newWorld(), result) } : paid;
       if (next !== mage) changeMage(next);
-      const title = result.winner === 'player' ? 'Victory!' : result.winner === 'draw' ? 'A draw.' : 'Defeat.';
+      const title = result.winner === 'player' ? 'Victory!' : result.winner === 'draw' ? 'A draw. You wake in Emberford.' : from === 'world' ? 'Defeat. You wake in Emberford.' : 'Defeat.';
       setCampaignReport({ title, report });
     }
-    setScreen({ view: 'campaign' });
+    setScreen({ view: from === 'world' ? 'world' : 'campaign' });
   }
 
   const goToLadder = () => setScreen({ view: 'ladder' });
@@ -139,22 +149,33 @@ export function App() {
     case 'campaign':
       if (!mage || !mageValidation) {
         return <MageCreation onClose={goToLadder}
-          onCreate={input => { changeMage(createMage({ ...input, seed: Math.floor(random() * 2 ** 31) })); setCampaignReport(null); }} />;
+          onCreate={input => {
+            changeMage(createMage({ ...input, seed: Math.floor(random() * 2 ** 31) }));
+            setCampaignReport(null);
+            setScreen({ view: 'world' });
+          }} />;
       }
       return <CampaignHub mage={mage} validation={mageValidation} report={campaignReport} onChange={changeMage}
         onChoosePerk={perk => changeMage(choosePerk(mage, perk as PerkId))}
         onStart={startCampaignDuel}
         onBuildDeck={() => { prepareSound(); setScreen({ view: 'campaignBuilder' }); }}
+        onExplore={() => setScreen({ view: 'world' })}
         onRetire={() => { if (window.confirm(`Retire ${mage.name}? This mage's progress will be deleted.`)) changeMage(null); }}
         onClose={goToLadder} />;
+    case 'world':
+      if (!mage) return null;
+      return <OverworldScreen mage={mage} blocked={duelBlocked} onChange={changeMage}
+        report={campaignReport && `${campaignReport.title} ${describeReport(campaignReport.report)}`}
+        onDuel={(id, world) => startCampaignDuel(id, 'world', world)}
+        onSheet={() => { setCampaignReport(null); setScreen({ view: 'campaign' }); }} onClose={goToLadder} />;
     case 'campaignBuilder':
       if (!mage) return null;
       return <DeckBuilder store={mage.decks} collection={mageCollection(mage)} budget={deckBudgetOf(mage)}
         onChange={decks => changeMage({ ...mage, decks })} onClose={() => setScreen({ view: 'campaign' })} />;
     case 'campaignDuel': {
       const greet = RIVALS.find(r => r.id === encounter(screen.encounterId).rivalId)?.lines.greet[0];
-      return <DuelScreen setup={screen.setup} onComplete={result => finishCampaignDuel(result, screen.encounterId, screen.setup.seed)}
-        onLeave={() => setScreen({ view: 'campaign' })} muted={muted} onToggleMute={changeMute} greeting={greet} />;
+      return <DuelScreen setup={screen.setup} onComplete={result => finishCampaignDuel(result, screen.encounterId, screen.setup.seed, screen.from)}
+        onLeave={() => setScreen({ view: screen.from })} muted={muted} onToggleMute={changeMute} greeting={greet} />;
     }
     case 'builder':
       return <DeckBuilder store={store} collection={collection} budget={budget} onChange={updateDecks}
@@ -191,7 +212,7 @@ export function App() {
         onSelectDeck={active => updateDecks({ ...store, active })}
         onBuildDeck={() => { prepareSound(); setScreen({ view: 'builder', back: 'ladder' }); }} onStart={startDuel}
         onTournament={() => setScreen({ view: 'tournament' })}
-        onCampaign={() => setScreen({ view: 'campaign' })}
+        onCampaign={() => setScreen({ view: mage ? 'world' : 'campaign' })}
         muted={muted} onToggleMute={changeMute} />;
   }
 }

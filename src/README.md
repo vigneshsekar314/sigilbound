@@ -18,6 +18,7 @@ Use `npm run cli -- --help` for terminal duels and headless engine checks. [CLI 
 | `src/app/`, `src/modes/`, `src/ui/` (rest), `src/styles/` | App shell, screens, duel UI, tournament, progress saves | UI agent |
 | `src/ui/shared/` | `CardFace`, element icons | UI agent (keep props stable) |
 | `src/campaign/` | Campaign rules: mage, levels, perks, rewards, shop, relics, saves (pure, no DOM) | Rules agent |
+| `src/world/` | Overworld rules and region maps: movement, sight, NPCs, gate, quest (pure, no DOM) | Rules agent |
 | `src/cli/` | Terminal play, deterministic replays, scenario checks and batch AI matches using the engine API | CLI tooling |
 
 Rules of the road:

@@ -72,10 +72,11 @@ interface HubProps {
   onStart: (encounterId: string) => void;
   onBuildDeck: () => void;
   onRetire: () => void;
+  onExplore: () => void;
   onClose: () => void;
 }
 
-function describeReport(r: GrantReport): string {
+export function describeReport(r: GrantReport): string {
   const parts = [`+${r.xp} XP`, `+${r.gold} gold`];
   if (r.levels) parts.push(`${r.levels > 1 ? `${r.levels} levels` : 'level up'}!`);
   if (r.cards.length) parts.push(`learned ${r.cards.map(id => getCard(id).name).join(', ')}`);
@@ -83,10 +84,8 @@ function describeReport(r: GrantReport): string {
   return parts.join(' · ');
 }
 
-export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, onStart, onBuildDeck, onRetire, onClose }: HubProps) {
-  const [shopNote, setShopNote] = useState<string | null>(null);
+export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, onStart, onBuildDeck, onRetire, onExplore, onClose }: HubProps) {
   const offer = mage.offers[0];
-  const shop = shopFor(mage).filter(item => !item.card || !mage.learned.includes(item.card));
   return (
     <main className={ladder.screen}>
       <header className={ladder.header}>
@@ -103,6 +102,7 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
           </div>
         </div>
         <div className={ladder.actions}>
+          <button type="button" className={`${ladder.button} ${ladder.primary}`} onClick={onExplore}>Explore the vale</button>
           <button type="button" className={ladder.button} onClick={onRetire}>Retire mage</button>
           <button type="button" className={ladder.button} onClick={onClose}>Back to rivals</button>
         </div>
@@ -164,8 +164,19 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
             ))}
           </section>
 
-          <section className={ladder.deck} aria-labelledby="shop-title">
-            <div className={ladder.sectionHead}><h2 id="shop-title">Market</h2><span className={styles.gold}>{mage.gold} gold</span></div>
+        </div>
+      </div>
+    </main>
+  );
+}
+
+/** The market: buys go through the campaign's purchase rules; failures leave the mage unchanged. */
+export function MarketPanel({ mage, onChange, title = 'Market' }: { mage: Mage; onChange: (mage: Mage) => void; title?: string }) {
+  const [shopNote, setShopNote] = useState<string | null>(null);
+  const shop = shopFor(mage).filter(item => !item.card || !mage.learned.includes(item.card));
+  return (
+    <section className={ladder.deck} aria-labelledby="shop-title">
+            <div className={ladder.sectionHead}><h2 id="shop-title">{title}</h2><span className={styles.gold}>{mage.gold} gold</span></div>
             {shopNote && <p role="alert">{shopNote}</p>}
             <ul className={`${styles.list} ${styles.shop}`}>
               {shop.map(item => {
@@ -187,8 +198,5 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
               })}
             </ul>
           </section>
-        </div>
-      </div>
-    </main>
   );
 }

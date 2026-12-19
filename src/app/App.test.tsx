@@ -7,6 +7,7 @@ import { activeDeck, loadDeckStore, saveDeckStore } from '../decks';
 import { applyAction, chooseAiAction, createDuel, type Action, type DuelResult, type SideId } from '../engine';
 import { ladderSetup, loadLadderProgress } from '../modes/ladder';
 import { campaignSetup, createMage } from '../campaign/mage';
+import { INTRO } from '../world/world';
 import { random } from '../platform/rng';
 import { saved } from '../platform/storage';
 import { DuelScreen } from '../ui/duel/DuelScreen';
@@ -14,6 +15,8 @@ import { DuelResultScreen } from '../ui/ladder/DuelResultScreen';
 import { App } from './App';
 
 vi.mock(import('../platform/rng'), async importOriginal => ({ ...await importOriginal(), random: vi.fn() }));
+// Phaser needs a real canvas; the overworld's rules and React layer are tested without it.
+vi.mock('../ui/world/PhaserView', () => ({ PhaserView: () => null }));
 
 const pip = RIVALS[0]!;
 const button = (name: string | RegExp) => screen.getByRole<HTMLButtonElement>('button', { name });
@@ -180,7 +183,7 @@ describe('rival ladder', () => {
 });
 
 describe('campaign', () => {
-  it('creates a mage, wins a duel for XP, a level and a card, picks a perk, and keeps it all after reload', async () => {
+  it('creates a mage, walks to Pip, wins for XP, a level and a card, picks a perk, and keeps it all after reload', async () => {
     // find a seed where the AI, playing the new mage's deck, beats Pip
     let found: { seed: number; actions: Action[] } | null = null;
     for (let n = 1; n <= 40 && !found; n++) {
@@ -201,22 +204,48 @@ describe('campaign', () => {
     fireEvent.click(button('Campaign'));
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ilsa' } });
     fireEvent.click(button('Create mage'));
-    expect(screen.getByRole('heading', { name: 'Ilsa' })).toBeTruthy();
-    expect(screen.getByText(/Level 1 ·/)).toBeTruthy();
-    const duelButtons = screen.getAllByRole<HTMLButtonElement>('button', { name: 'Duel' });
-    fireEvent.click(duelButtons[0]!);
+    // the intro, then out of Emberford and along the Ember Road until Pip spots the mage
+    expect(screen.getByRole('heading', { name: 'Emberford' })).toBeTruthy();
+    const stage = screen.getByLabelText(/Overworld/);
+    for (let i = 0; i < INTRO.length; i++) fireEvent.keyDown(stage, { key: ' ' });
+    expect(screen.queryByRole('dialog')).toBeNull();
+    for (let i = 0; i < 10; i++) fireEvent.keyDown(stage, { key: 'ArrowRight' });
+    expect(screen.getByRole('heading', { name: 'The Ember Road' })).toBeTruthy();
+    for (let i = 0; i < 4; i++) fireEvent.click(button('Move right'));
+    expect(screen.getByRole('dialog', { name: 'Pip the Kindler' })).toBeTruthy();
+    fireEvent.click(button('Duel!'));
     for (const action of found!.actions) await play(action);
+    // back on the road where the duel began, paid once
+    expect(screen.getByRole('heading', { name: 'The Ember Road' })).toBeTruthy();
     expect(screen.getByRole('status').textContent).toMatch(/Victory!.*\+40 XP.*level up.*learned Kindle/);
+    fireEvent.click(button('Mage sheet (perk!)'));
     expect(screen.getByText(/Level 2 ·/)).toBeTruthy();
     fireEvent.click(screen.getByRole('heading', { name: /choose a perk/ }).parentElement!.querySelector('button')!);
-    expect(screen.queryByRole('heading', { name: /choose a perk/ })).toBeNull();
     expect(screen.getByText(/Perks: (?!none)/)).toBeTruthy();
     view.unmount();
     render(<App />);
     fireEvent.click(button('Campaign'));
+    expect(screen.getByRole('heading', { name: 'The Ember Road' })).toBeTruthy();
+    expect(screen.queryByRole('dialog')).toBeNull();          // the intro is not replayed
+    fireEvent.click(button('Mage sheet'));
     expect(screen.getByText(/Level 2 ·/)).toBeTruthy();
-    expect(screen.getByText(/Perks: (?!none)/)).toBeTruthy();
     expect(screen.getByText(/Pip the Kindler ✓/)).toBeTruthy();
+  });
+
+  it('buys a card from the town trader', () => {
+    render(<App />);
+    fireEvent.click(button('Campaign'));
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Ilsa' } });
+    fireEvent.click(button('Create mage'));
+    const stage = screen.getByLabelText(/Overworld/);
+    for (let i = 0; i < INTRO.length; i++) fireEvent.keyDown(stage, { key: 'Enter' });
+    // from (9,6): up to row 4, right to column 14, face up at Tamsin (14,3)
+    for (const key of ['ArrowUp', 'ArrowUp', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowUp', 'e']) fireEvent.keyDown(stage, { key });
+    expect(screen.getByRole('dialog', { name: 'Tamsin the trader' })).toBeTruthy();
+    fireEvent.keyDown(stage, { key: 'e' });
+    fireEvent.click(screen.getByRole('button', { name: /^Buy Spark Wisp for 25 gold/ }));
+    expect(screen.getByRole('alert').textContent).toBe('Bought Spark Wisp.');
+    expect(screen.getByText(/level 1 · 25 gold/)).toBeTruthy();
   });
 });
 

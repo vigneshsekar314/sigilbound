@@ -4,6 +4,7 @@ import { CARD_LIST, CARDS } from '../data/catalog';
 import { getRival } from '../data/rivals';
 import { expandDeck, defaultDeck, rivalDeck, DECK_SLOTS, type DeckStore } from '../decks';
 import type { CardId, DuelSetup, Element, School, SideModifiers } from '../engine/types';
+import type { WorldState } from '../world/world';
 import {
   ENCOUNTERS, MAX_LEVEL, PERKS, PORTRAITS, RELICS, STARTING_GOLD, type Bonus, type EncounterDef, type PerkId, type RelicId,
 } from './data';
@@ -26,6 +27,8 @@ export interface Mage {
   cleared: string[];                 // encounter ids won at least once
   claimed: string[];                 // one-time reward keys already granted (first wins, duel results)
   decks: DeckStore;
+  /** Overworld position and story flags (Cycle 7); created on first visit. */
+  world?: WorldState;
 }
 
 export interface NewMage { name: string; portrait: number; affinity: Element; school?: School; seed: number }

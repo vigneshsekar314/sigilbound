@@ -192,8 +192,29 @@ Roadmap items #12 and #23–#26. Depends on the progression slice. [Overworld di
 
 **Acceptance criteria**
 
-- [ ] A player can explore the first region, speak with NPCs, buy a card, complete a quest, fight a regional rival, and open a gated area.
-- [ ] Reloading restores the correct location and quest state. A completed encounter applies its result once. The combined app still builds as a self-contained HTML file.
+- [x] A player can explore the first region, speak with NPCs, buy a card, complete a quest, fight a regional rival, and open a gated area.
+- [x] Reloading restores the correct location and quest state. A completed encounter applies its result once. The combined app still builds as a self-contained HTML file.
+
+### Cycle 7 decisions (implemented)
+
+- **Split.** The overworld rules are pure (`src/world/maps.ts` for data, `src/world/world.ts` for rules) and run over a JSON `WorldState` saved inside the mage. Phaser 3 (`src/ui/world/PhaserView.tsx`) only draws: tiles from shapes (no image assets), NPC glyphs, the mage, a tweened step and a following camera. React (`OverworldScreen`) owns input, dialogue, the shop and the quest line. That keeps every rule testable in node and lets the App tests mock the canvas.
+- **Region 1, the Kindling Vale:**
+  - **Emberford**, the town: Elder Hesk (quest giver), Tamsin the trader, two villagers and the sigil stone.
+  - **The Ember Road**, the route: Pip and Marrow guard it with sight lines across the only path, and Sable stands before the ridge gate.
+  - **The Still Grotto**, the dungeon slice: Abbess Morrow, the boss, guards the shard chest.
+  - Encounters are still the Cycle 6 `ENCOUNTERS`, so the hub and the world share progress and rewards.
+- **Movement:** one tile per key press (arrows/WASD, or the on-screen pad). Walls, trees, water, houses, the stone, NPCs, a closed gate and an unopened chest block movement, and a blocked step still turns the mage. Stepping onto an exit tile changes map. Space, Enter or E talks to what the mage faces and advances dialogue; Escape closes the shop.
+- **Sight challenges:** after each step, an undefeated rival with `sight` looks straight ahead in its facing direction. Walls, trees, water, the gate and other NPCs stop its gaze. If it sees the mage, it challenges, and the dialogue's "Duel!" button starts the duel. A cleared rival talks and offers a rematch (half pay). Sable and Morrow step aside once beaten.
+- **Region gate:** the ridge gate (`=`) opens when `vale-sable` is cleared. The gate is shown open on the map and becomes walkable.
+- **Quest: the Dimmed Sigil.** Flags are `intro`, `quest:accepted`, `shard` and `quest:done`. The elder gives the quest and hints at it; the chest behind Morrow gives the shard; handing the shard in pays 80 gold, Crag Sentry, Undertow and the Ember Charm through the keyed grant `quest:dimmed-sigil` (once only). The sigil stone glows afterwards. The story is a three-line intro on first entry plus the elder's lines.
+- **Shop:** Tamsin opens the same market panel and purchase rules as Cycle 6. It was moved out of the hub, because buying happens in town now.
+- **Duels from the world.** The world position is saved before the duel starts, and the duel returns to the world.
+  - **Win:** the mage stays where it stood.
+  - **Loss or draw:** the mage wakes in Emberford (by the elder), keeps the loss/draw pay and sees "You wake in Emberford".
+  - **Results:** each result is still keyed by encounter and seed, so it applies once.
+  - **Reload mid-duel:** the mage is back at the challenge spot with no result. The rival challenges again on the next step, because sight is checked when the mage moves, not on load.
+  - **Blocked duels:** a challenge while a perk is pending or the deck is invalid shows a refusal line instead of a duel.
+- **Single file:** Phaser is bundled into `index.html`, which grows to about 1.6 MB (436 kB gzipped). It's still one self-contained file. If size matters later, a custom Phaser build (only Graphics, Text, Tweens and Camera) is the lever.
 
 ## Cycle 8 · Bosses, Terrain, and Puzzle Duels
 

@@ -1,0 +1,16 @@
+.screen { max-width: 760px; margin: 0 auto; padding: 16px; display: grid; gap: 10px; }
+.bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+.bar h1 { font-family: Georgia, serif; font-size: 1.3rem; margin: 0; }
+.bar small { color: var(--dim); }
+.stage { position: relative; outline: none; border: 1px solid var(--muted); border-radius: 8px; overflow: hidden; background: #14121a; min-height: 320px; }
+.stage:focus-visible { border-color: var(--accent); }
+.dialogue { position: absolute; left: 10px; right: 10px; bottom: 10px; background: rgba(12, 10, 18, .94); border: 1px solid var(--accent); border-radius: 8px; padding: 10px 12px; font-size: .92rem; }
+.dialogue strong { color: var(--accent); display: block; margin-bottom: 4px; }
+.dialogue p { margin: 0 0 8px; }
+.dialogueActions { display: flex; gap: 8px; justify-content: flex-end; }
+.pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-rows: repeat(2, 36px); gap: 4px; justify-content: center; }
+.pad button { font: inherit; background: transparent; color: var(--foreground); border: 1px solid var(--muted); border-radius: 6px; cursor: pointer; }
+.controls { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; color: var(--dim); font-size: .82rem; }
+.quest { font-size: .85rem; color: var(--dim); }
+.quest b { color: var(--foreground); font-weight: normal; }
+.report { border: 1px solid var(--accent); border-radius: 6px; padding: 6px 10px; margin: 0; font-size: .88rem; }

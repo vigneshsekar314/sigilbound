@@ -5,6 +5,7 @@ import { defaultDeck, sanitizeStore } from '../decks';
 import { saved } from '../platform/storage';
 import { EQUIP_SLOTS, PERKS, RELICS, type PerkId, type RelicId } from './data';
 import { deckBudgetOf, type Mage } from './mage';
+import { sanitizeWorld } from '../world/world';
 
 const KEY = 'campaign';
 
@@ -31,6 +32,8 @@ export function sanitizeMage(raw: unknown): Mage | null {
     decks: sanitizeStore(m.decks),
   };
   if (m.school === 'summoning' || m.school === 'shadow' || m.school === 'holy') mage.school = m.school;
+  const world = sanitizeWorld(m.world);
+  if (world) mage.world = world;
   if (!mage.decks.slots[mage.decks.active]) {
     mage.decks.slots[mage.decks.active] = { name: `${mage.name}'s deck`, cards: defaultDeck([mage.affinity], learned, deckBudgetOf(mage)) };
   }
