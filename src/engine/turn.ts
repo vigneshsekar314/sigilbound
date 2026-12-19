@@ -3,6 +3,8 @@ import { getCard } from '../data/catalog';
 import { someoneDead, strikePhase } from './combat';
 import { effectOf, resolveDeaths } from './effects';
 import { holyGain } from './school';
+import { announce, castIntent, checkPhase } from './boss';
+import { leyTick } from './terrain';
 import { drawCards, healMage, healUnit, tickStatuses } from './primitives';
 import { emit, foe, logLine, shuffleInPlace, verb, who, withSource, type Ctx } from './state';
 import type { SideId } from './types';
@@ -23,6 +25,8 @@ export function startTurn(ctx: Ctx, side: SideId): void {
   emit(ctx, { type: 'turnStart', side, round: s.round });
   holyGain(ctx, side, 1);   // Holy: a prayer's worth of charge each turn, on top of healing and prevention
   if (!someoneDead(ctx)) { tickStatuses(ctx, side); resolveDeaths(ctx); }
+  if (!someoneDead(ctx)) { castIntent(ctx, side); resolveDeaths(ctx); }
+  leyTick(ctx, side);
   me.slots.forEach((u, slot) => { if (u?.kw.includes('regen')) healUnit(ctx, side, slot, 2); });
   if (mods.lifePerTurn) healMage(ctx, side, mods.lifePerTurn);
   runUnitTriggers(ctx, side, 'turnStart');
@@ -43,7 +47,7 @@ function runUnitTriggers(ctx: Ctx, side: SideId, trigger: 'turnStart' | 'turnEnd
 export function checkEnd(ctx: Ctx): boolean {
   const s = ctx.s;
   if (s.phase === 'over') return true;
-  if (!someoneDead(ctx)) return false;
+  if (!someoneDead(ctx)) { checkPhase(ctx); return false; }
   const winner = s.p.life <= 0 && s.e.life <= 0 ? 'draw' : s.e.life <= 0 ? 'p' : 'e';
   s.phase = 'over';
   s.winner = winner;
@@ -57,6 +61,15 @@ export function endTurn(ctx: Ctx, side: SideId): void {
   strikePhase(ctx, side, false, () => resolveDeaths(ctx));   // left to right; Death effects resolve after each
   if (!someoneDead(ctx)) runUnitTriggers(ctx, side, 'turnEnd');
   if (checkEnd(ctx)) return;
+  if (side === 'p' && ctx.s.objective?.kind === 'winThisTurn') {
+    // a puzzle: the turn is over and the rival still stands
+    ctx.s.phase = 'over';
+    ctx.s.winner = 'e';
+    logLine(ctx, 'The turn ends with the rival standing. Puzzle failed.');
+    emit(ctx, { type: 'duelEnd', winner: 'e' });
+    return;
+  }
+  announce(ctx, side);
   for (const u of ctx.s[side].slots) if (u) u.sick = false;
   startTurn(ctx, foe(side));
   checkEnd(ctx);

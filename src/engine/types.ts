@@ -139,12 +139,30 @@ export interface DuelistSetup {
   school?: School;             // default: the school of the deck's school cards, if any
 }
 
+/** Slot terrain (campaign only). It marks a lane: both sides' slots at that index. */
+export type Terrain = 'ley' | 'ruins' | 'bog';
+
+/** A boss spell, announced a turn ahead (telegraphed) and cast at the start of the boss's next turn. */
+export type BossSpell = 'tidalCrash' | 'undertow' | 'stillPrayer';
+export interface Telegraph { spell: BossSpell; lane: number | null }
+export interface BossState {
+  id: string;
+  phase: number;              // 0-based index into the boss's phases
+  intent: Telegraph | null;   // the announced spell, if any
+  cast: number;               // spells announced so far (picks the next one from the phase's rotation)
+}
+
+/** A puzzle's goal. winThisTurn: the duel is lost the moment the player's turn ends with the rival alive. */
+export interface Objective { kind: 'winThisTurn' }
+
 /** Everything needed to start a duel. Ladder, tournament and (later) the overworld build these. */
 export interface DuelSetup {
   seed: number;
   player: DuelistSetup;
-  rival: DuelistSetup & { id: string; short: string; ai: AiProfile };
+  rival: DuelistSetup & { id: string; short: string; ai: AiProfile; boss?: string };
   rules?: Partial<RuleConfig>;
+  /** One entry per slot index (null = plain). */
+  terrain?: (Terrain | null)[];
   /** Free-form tag for the caller (e.g. 'ladder', 'tournament'); the engine ignores it. */
   context?: string;
 }
@@ -169,6 +187,9 @@ export interface DuelState {
   winner: SideId | 'draw' | null;
   log: string[];                         // last ~40 lines, newest last
   context?: string;
+  terrain?: (Terrain | null)[];          // per lane; never changes during a duel
+  boss?: BossState;                      // the rival is a boss
+  objective?: Objective;                 // a puzzle duel
 }
 
 export type Action =
@@ -202,6 +223,9 @@ export type DuelEvent =
   | { type: 'attuneChange'; side: SideId; element: Element; amount: number }   // +1 Stone ramp, -1 Ember trade
   | { type: 'charge'; side: SideId; amount: number }                         // Summoning / Holy charge gained (+) or spent (-)
   | { type: 'shield'; side: SideId; slot: number; up: boolean }
+  | { type: 'telegraph'; side: SideId; intent: Telegraph }                  // a boss announces next turn's spell
+  | { type: 'bossSpell'; side: SideId; intent: Telegraph }                  // ...and casts it
+  | { type: 'bossPhase'; side: SideId; phase: number }
   | { type: 'duelEnd'; winner: SideId | 'draw' };
 
 /** The state right after each event, so the UI can animate step by step. */

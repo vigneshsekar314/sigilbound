@@ -35,8 +35,9 @@ function eventDuration(event: DuelEvent): number {
   }
 }
 
-export function useDuelPlayback(setup: DuelSetup) {
-  const [frame, setFrame] = useState(() => settled(createDuel(setup)));
+/** Plays a duel from a setup, or from a ready-made state (a puzzle). */
+export function useDuelPlayback(setup: DuelSetup | undefined, initial?: DuelState) {
+  const [frame, setFrame] = useState(() => settled(initial ?? createDuel(setup!)));
   const { event, remaining, state } = frame;
   const rivalTurn = state.phase === 'main' && state.turn === 'e';
   const busy = event !== null || rivalTurn;

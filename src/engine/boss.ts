@@ -1,0 +1,128 @@
+// Bosses: life-threshold phases and turn-ahead telegraphed spells.
+//
+// At the end of each of its turns a boss announces (telegraphs) the spell it will cast at the start
+// of its next turn, choosing from its current phase's rotation. The player sees exactly what the
+// spell does and where, and has one turn to answer: move or withdraw the threatened unit, shield it,
+// fill the lane, or race. A spell is cast at the start of the boss's turn, after statuses, before
+// its draw, whatever stands in the lane by then. Phases change once, when the boss's life first
+// drops to the threshold (checked after every action); a phase may apply a lasting effect.
+import { getCard } from '../data/catalog';
+import { damageMage, damageUnit, healMage } from './primitives';
+import { emit, foe, logLine, who, withSource, type Ctx } from './state';
+import type { BossSpell, DuelState, SideId, Telegraph } from './types';
+
+export interface BossPhase {
+  /** Entered when the boss's life is at or below this fraction of its max life (the first phase: 1). */
+  atOrBelow: number;
+  line: string;
+  /** Telegraphed spells, in rotation. A spell with no valid lane is skipped. */
+  rotation: BossSpell[];
+  /** Announce on every n-th own turn (1: every turn). */
+  every: number;
+  /** A lasting effect on entering the phase. */
+  enter?: (ctx: Ctx, side: SideId) => void;
+}
+
+export interface BossDef { id: string; phases: BossPhase[] }
+
+export const SPELL_NUMBERS = { tidalCrash: 3, undertow: 4, stillPrayer: 3 } as const;
+export const SPELL_NAME: Record<BossSpell, string> = { tidalCrash: 'Tidal Crash', undertow: 'Undertow', stillPrayer: 'Still Prayer' };
+
+export const BOSSES: Record<string, BossDef> = {
+  morrow: {
+    id: 'morrow',
+    phases: [
+      { atOrBelow: 1, line: 'The tide is still. Let us begin.', rotation: ['tidalCrash'], every: 2 },
+      {
+        atOrBelow: 0.5, line: 'The Still Tide rises! It will not wait for you now.', rotation: ['undertow', 'stillPrayer', 'tidalCrash'], every: 1,
+      },
+    ],
+  },
+};
+
+export const bossDef = (id: string): BossDef => {
+  const def = BOSSES[id];
+  if (!def) throw new Error(`Unknown boss: ${id}`);
+  return def;
+};
+
+/** What a telegraph tells the player, in full. */
+export function telegraphText(t: Telegraph): string {
+  const lane = t.lane === null ? '' : `lane ${t.lane + 1}`;
+  switch (t.spell) {
+    case 'tidalCrash': return `Tidal Crash: ${SPELL_NUMBERS.tidalCrash} damage to whichever of your units stands in ${lane}.`;
+    case 'undertow': return `Undertow: if your ${lane} is empty, you take ${SPELL_NUMBERS.undertow} damage.`;
+    case 'stillPrayer': return `Still Prayer: heals ${SPELL_NUMBERS.stillPrayer} life.`;
+  }
+}
+
+/** The lane a spell would target now, or undefined if it has no valid target (then it is skipped). */
+function laneFor(s: DuelState, side: SideId, spell: BossSpell): number | null | undefined {
+  const mine = s[side].slots, theirs = s[foe(side)].slots;
+  if (spell === 'stillPrayer') return null;
+  if (spell === 'tidalCrash') {
+    // the player's strongest unit (attack + life), leftmost on ties
+    let best: number | undefined, score = -1;
+    theirs.forEach((u, slot) => { if (u && u.atk + u.hp > score) { best = slot; score = u.atk + u.hp; } });
+    return best;
+  }
+  // undertow: an empty player lane, preferring one facing the boss's strongest unit
+  const empty = theirs.flatMap((u, slot) => (u ? [] : [slot]));
+  if (!empty.length) return undefined;
+  return [...empty].sort((a, b) => ((mine[b]?.atk ?? 0) - (mine[a]?.atk ?? 0)) || a - b)[0];
+}
+
+/** End of the boss's turn: announce the next spell from the current phase's rotation. */
+export function announce(ctx: Ctx, side: SideId): void {
+  const boss = ctx.s.boss;
+  if (!boss || side !== 'e') return;
+  const { rotation, every } = bossDef(boss.id).phases[boss.phase]!;
+  boss.intent = null;
+  if (ctx.s.round % every !== 0) return;   // resting this turn
+  for (let i = 0; i < rotation.length; i++) {
+    const spell = rotation[(boss.cast + i) % rotation.length]!;
+    const lane = laneFor(ctx.s, side, spell);
+    if (lane === undefined) continue;
+    boss.cast += i + 1;
+    boss.intent = { spell, lane };
+    logLine(ctx, `${who(ctx.s, side)} gathers power. Next turn: ${telegraphText(boss.intent)}`);
+    emit(ctx, { type: 'telegraph', side, intent: { ...boss.intent } });
+    return;
+  }
+  boss.intent = null;
+}
+
+/** Start of the boss's turn: cast the announced spell on whatever stands there now. */
+export function castIntent(ctx: Ctx, side: SideId): void {
+  const boss = ctx.s.boss;
+  if (!boss?.intent || side !== 'e') return;
+  const intent = boss.intent, o = foe(side);
+  boss.intent = null;
+  logLine(ctx, `${who(ctx.s, side)} casts ${SPELL_NAME[intent.spell]}.`);
+  emit(ctx, { type: 'bossSpell', side, intent: { ...intent } });
+  withSource(ctx, { side }, () => {
+    if (intent.spell === 'stillPrayer') healMage(ctx, side, SPELL_NUMBERS.stillPrayer);
+    else if (intent.spell === 'tidalCrash' && intent.lane !== null) {
+      const u = ctx.s[o].slots[intent.lane];
+      if (u) damageUnit(ctx, o, intent.lane, SPELL_NUMBERS.tidalCrash);
+      else logLine(ctx, `The wave crashes on an empty lane.`);
+    } else if (intent.spell === 'undertow' && intent.lane !== null) {
+      if (!ctx.s[o].slots[intent.lane]) damageMage(ctx, o, SPELL_NUMBERS.undertow);
+      else logLine(ctx, `${getCard(ctx.s[o].slots[intent.lane]!.id).name} holds the lane against the Undertow.`);
+    }
+  });
+}
+
+/** Enters any phase whose threshold the boss's life has reached (one at a time, in order). */
+export function checkPhase(ctx: Ctx): void {
+  const boss = ctx.s.boss;
+  if (!boss) return;
+  const me = ctx.s.e, phases = bossDef(boss.id).phases;
+  while (boss.phase + 1 < phases.length && me.life > 0 && me.life <= me.maxLife * phases[boss.phase + 1]!.atOrBelow) {
+    boss.phase += 1;
+    const phase = phases[boss.phase]!;
+    phase.enter?.(ctx, 'e');
+    logLine(ctx, `${who(ctx.s, 'e')}: “${phase.line}”`);
+    emit(ctx, { type: 'bossPhase', side: 'e', phase: boss.phase });
+  }
+}

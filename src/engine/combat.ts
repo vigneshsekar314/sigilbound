@@ -4,6 +4,7 @@ import { getCard } from '../data/catalog';
 import { BEATS } from '../data/elements';
 import { damageMage, damageUnit, inBoard } from './primitives';
 import { attackBonus, warbandBonuses } from './species';
+import { hasWard } from './terrain';
 import { emit, foe, logLine, whom, withSource, type Ctx } from './state';
 import type { DuelState, SideId } from './types';
 
@@ -19,7 +20,7 @@ export function strikeTargetOf(s: DuelState, side: SideId, slot: number): number
   const across = enemy[slot];
   if (u?.kw.includes('soar')) return across?.kw.includes('soar') ? slot : -1;
   if (across) return slot;
-  for (const j of [slot - 1, slot + 1]) if (j >= 0 && j < s.rules.slots && enemy[j]?.kw.includes('ward')) return j;
+  for (const j of [slot - 1, slot + 1]) if (j >= 0 && j < s.rules.slots && hasWard(s, foe(side), j)) return j;
   return -1;
 }
 

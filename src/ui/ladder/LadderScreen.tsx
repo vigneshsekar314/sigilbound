@@ -19,12 +19,13 @@ interface Props {
   onStart: () => void;
   onTournament: () => void;
   onCampaign?: () => void;
+  onPuzzles?: () => void;
   muted: boolean;
   onToggleMute: () => void;
 }
 
 export function LadderScreen({
-  selected, rival, beaten, store, validation, onSelectRival, onSelectDeck, onBuildDeck, onStart, onTournament, onCampaign, muted, onToggleMute,
+  selected, rival, beaten, store, validation, onSelectRival, onSelectDeck, onBuildDeck, onStart, onTournament, onCampaign, onPuzzles, muted, onToggleMute,
 }: Props) {
   const deck = store.slots[store.active];
   const cleared = beaten.includes(rival.id);
@@ -36,6 +37,7 @@ export function LadderScreen({
         <div className={styles.actions}>
           {onCampaign && <button type="button" className={styles.button} onClick={onCampaign}>Campaign</button>}
           <button type="button" className={styles.button} onClick={onTournament}>Tournament</button>
+          {onPuzzles && <button type="button" className={styles.button} onClick={onPuzzles}>Puzzles</button>}
           <button type="button" className={styles.button} onClick={onToggleMute}>{muted ? 'Sound off' : 'Sound on'}</button>
           {canLeave() && <button type="button" className={styles.button} onClick={leaveGame}>Leave</button>}
         </div>

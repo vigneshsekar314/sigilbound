@@ -7,6 +7,7 @@ import { aimUnit, cardTargets, attuneCard, makeUnit, playCard, sameTarget } from
 import { cloneState, emptyAttune, liveCtx, logLine, shuffleInPlace, type Ctx } from './state';
 import { checkEnd, endTurn, mulligan, startTurn, wantsRedraw } from './turn';
 import { drawCards } from './primitives';
+import { bossDef } from './boss';
 import type {
   Action, ActionResult, DuelistSetup, DuelSetup, DuelState, Element, RuleConfig, SideId, SideModifiers, SideState, Target,
 } from './types';
@@ -57,6 +58,14 @@ export function createDuel(setup: DuelSetup): DuelState {
     log: [],
   };
   if (setup.context !== undefined) s.context = setup.context;
+  if (setup.terrain) {
+    if (setup.terrain.length !== rules.slots) throw new Error(`Terrain needs ${rules.slots} entries`);
+    s.terrain = [...setup.terrain];
+  }
+  if (setup.rival.boss) {
+    bossDef(setup.rival.boss);   // fail fast on unknown bosses
+    s.boss = { id: setup.rival.boss, phase: 0, intent: null, cast: 0 };
+  }
   const ctx: Ctx = { s, steps: null, log: true };
   logLine(ctx, `The duel with ${setup.rival.name} begins.`);
   shuffleInPlace(s, s.p.deck);

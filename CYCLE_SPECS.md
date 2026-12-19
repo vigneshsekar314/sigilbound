@@ -226,8 +226,34 @@ Roadmap items #18–#20. Build and validate these encounters in the first region
 
 **Acceptance criteria**
 
-- [ ] A first-region boss reaches its defined phases and resolves any selected telegraphed attack as advertised. A terrain encounter clearly shows and applies its slot rules.
-- [ ] A puzzle resets to the same setup, has a verified solution, and checks success and failure against its stated objective.
+- [x] A first-region boss reaches its defined phases and resolves any selected telegraphed attack as advertised. A terrain encounter clearly shows and applies its slot rules.
+- [x] A puzzle resets to the same setup, has a verified solution, and checks success and failure against its stated objective.
+
+### Cycle 8 decisions (implemented)
+
+- **Slot terrain** (`src/engine/terrain.ts`). It marks a **lane**, so it applies to both sides' slots at that index. It comes from `DuelSetup.terrain` (one entry per slot), is stored on the duel state, never changes, and is only used in the campaign.
+  - **Ley Line:** at the start of your turn, each of your units standing on one gives +1 attunement in its own element. That is element growth only (no max mana, unlike Stone ramp), so it feeds element power without speeding up the mana curve.
+  - **Ruins:** a unit standing here has Ward while it stays. It gains Ward on entering and loses it on leaving, because Ward is computed live, not added to the unit. Friend or foe.
+  - **Bog:** a unit here can't be moved, by its owner (Gust has no move target from a Bog) or by force (Downdraft and other pushes fail, so Downdraft deals its "can't move" damage). Units may enter a Bog. Returning to hand (Recall, Riptide) is not moving.
+  - Start or end of turn only matters for Ley Lines (start of the owner's turn, after statuses). Entry, exit and forced movement only matter for Ruins (gained and lost live) and Bog (no leaving).
+  - **First use:** Old Marrow's cairn (`vale-marrow`) is lanes `[–, Ley, Ruins, Ruins, Bog, –]`. Lanes show the terrain name, a texture, an aria label and a tooltip with the rule, and units in Ruins list "Ward (Ruins)".
+- **Bosses** (`src/engine/boss.ts`). A boss script is named by `DuelSetup.rival.boss`, and the state keeps `{ id, phase, intent, cast }`.
+  - **Telegraphs:** at the end of the boss's turn it announces one spell from its phase's rotation. The announcement is a `telegraph` event, a log line, a banner ("⚠ Next turn: …") and a red outline on the threatened lane. It reveals **everything**: the spell, the exact number and the lane. A spell with no valid target is skipped. The spell is cast at the start of the boss's next turn, after statuses and before its draw, on whatever stands in the lane by then.
+  - **Answers:** move or withdraw the threatened unit, shield it, swap a cheap unit into the lane, fill an empty lane, or race.
+  - **Phases:** a phase is entered once, when the boss's life first reaches its threshold. This is checked after every action, at `checkEnd`. A phase can change the rotation and the cadence.
+  - **Abbess Morrow** (`vale-morrow`):
+    - Phase 1 (from 28 life): **Tidal Crash** (3 damage to whatever unit stands in the player's strongest unit's lane), announced every other turn.
+    - Phase 2 (at half life): it announces every turn, rotating **Undertow** (4 damage to you if the named empty lane is still empty), **Still Prayer** (heals 3) and Tidal Crash.
+  - The AI now counts an announced spell when it scores a position, so AI players dodge too.
+  - **Boss life:** the campaign boss trades life for its script. `EncounterDef.rivalLife` is 28, against the ladder Morrow's 40. In AI playtests the starter-deck mage beat ladder Morrow 12/60 (20%) and the boss at 28 life 11/60 (18%). With 40 life the script cut that to 2/60, and the first draft (5/6/5 damage, every turn, healing each turn) to 0/40.
+- **Puzzle duels** (`src/engine/puzzle.ts`, `src/data/puzzles.ts`, a Puzzles button on the ladder).
+  - **Definition:** a `PuzzleDef` gives an explicit starting state: both sides' life, mana, hands, decks, units (with optional atk/hp, ready or frozen) and terrain. There is no shuffle and no mulligan, and the puzzle starts in round 1 on the player's turn.
+  - **Reset:** the state is rebuilt from the definition on every start and on **Try again**, so a reset is exact. The tests check `createPuzzle(def)` equals itself.
+  - **Objective `winThisTurn`:** the duel ends lost the moment the player's turn ends with the rival alive. It never reaches the rival's turn. End-of-turn strikes count, so "win this turn" includes your units' strikes.
+  - **Verification:** every puzzle stores a known solution. The tests play that solution (solved), end the turn at once (failed) and run a depth-first solver over the player's legal actions to prove it can be solved. A wrong line (Gusting into a warded lane) is tested to fail.
+  - **The three puzzles:** Through the Gap (Ward guards neighbouring empty lanes), Cold Arithmetic (freeze, then Icicle) and Bogged Down (Bog plus Ruins).
+  - **Progress:** solved puzzles are saved, and they never touch ladder or campaign progress. A failed attempt shows the hint and a Try again button.
+- **Deferred, as the spec asked:** the comeback bonus and 12–15 mana spells are not included. They need their own playtests, so they stay open for a later cycle.
 
 ## Cycle 9 · Campaign Expansion and Endgame
 

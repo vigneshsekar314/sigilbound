@@ -3,6 +3,7 @@ import { getCard } from '../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../data/elements';
 import { armourOf } from './species';
 import { holyGain } from './school';
+import { canLeave } from './terrain';
 import { emit, logLine, random, whose, who, withSource, type Ctx } from './state';
 import type { Element, SideId, Target } from './types';
 
@@ -133,11 +134,11 @@ export const totalAttune = (ctx: Ctx, side: SideId): number => ELEMENTS.reduce((
 
 /**
  * Pushes a unit into the nearest empty slot beside it (right first). Returns false if both
- * neighbours are taken or off the board.
+ * neighbours are taken or off the board, or it stands in a Bog.
  */
 export function pushUnit(ctx: Ctx, side: SideId, slot: number): boolean {
   const slots = ctx.s[side].slots, u = slots[slot];
-  if (!u) return false;
+  if (!u || !canLeave(ctx.s, slot)) return false;
   const to = [slot + 1, slot - 1].find(l => inBoard(ctx, l) && !slots[l]);
   if (to === undefined) return false;
   slots[slot] = null;

@@ -8,6 +8,7 @@ import { applyAction, chooseAiAction, createDuel, type Action, type DuelResult, 
 import { ladderSetup, loadLadderProgress } from '../modes/ladder';
 import { campaignSetup, createMage } from '../campaign/mage';
 import { INTRO } from '../world/world';
+import { PUZZLES } from '../data/puzzles';
 import { random } from '../platform/rng';
 import { saved } from '../platform/storage';
 import { DuelScreen } from '../ui/duel/DuelScreen';
@@ -43,8 +44,9 @@ async function settle() {
   expect(vi.getTimerCount()).toBe(0);
 }
 
+let rivalShort: string | null = null;   // set by tests whose rival isn't Pip (puzzles)
 function targetName(side: SideId) {
-  return side === 'p' ? 'You' : pip.short;
+  return side === 'p' ? 'You' : rivalShort ?? pip.short;
 }
 
 async function play(action: Action) {
@@ -86,6 +88,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  rivalShort = null;
   cleanup();
   vi.useRealTimers();
 });
@@ -249,7 +252,48 @@ describe('campaign', () => {
   });
 });
 
+describe('puzzles', () => {
+  it('fails a wrong line with a hint, retries from the same position, solves it and remembers', async () => {
+    const def = PUZZLES[0]!;
+    rivalShort = def.rivalName;
+    render(<App />);
+    fireEvent.click(button('Puzzles'));
+    fireEvent.click(screen.getAllByRole('button', { name: 'Start' })[0]!);
+    expect(screen.getByRole('heading', { name: def.title })).toBeTruthy();
+    expect(screen.getByText(def.goal)).toBeTruthy();
+    // Gust into the lane the Ward guards, then Spark: one short
+    await play({ type: 'play', handIndex: 0, target: { kind: 'move', side: 'p', from: 0, slot: 3 } });
+    await play({ type: 'play', handIndex: 0, target: { kind: 'mage', side: 'e' } });
+    fireEvent.click(button('End turn'));
+    await settle();
+    expect(screen.getByRole('status').textContent).toMatch(/Not quite.*Hint/);
+    fireEvent.click(button('Try again'));
+    expect(screen.getByRole('button', { name: new RegExp(`^${def.rivalName} mage, ${def.rival.life} life`) })).toBeTruthy();
+    for (const action of def.solution.slice(0, -1)) await play(action);
+    fireEvent.click(button('End turn'));
+    await settle();
+    expect(screen.getByRole('status').textContent).toMatch(/Solved!/);
+    expect(screen.getByText(/Solved 1\/3/)).toBeTruthy();
+    cleanup();
+    render(<App />);
+    fireEvent.click(button('Puzzles'));
+    expect(screen.getByText(/Solved 1\/3/)).toBeTruthy();
+  });
+});
+
 describe('duel screen', () => {
+  it('shows lane terrain and the boss telegraph, marking the threatened lane', () => {
+    const setup = { ...ladderSetup(pip, activeDeck(loadDeckStore([])).cards, 9), terrain: [null, 'ley', 'ruins', null, 'bog', null] as const };
+    const state = createDuel({ ...setup, terrain: [...setup.terrain], rival: { ...setup.rival, boss: 'morrow' } });
+    state.phase = 'main';
+    state.boss!.intent = { spell: 'tidalCrash', lane: 4 };
+    render(<DuelScreen initial={state} onComplete={() => {}} onLeave={() => {}} muted onToggleMute={() => {}} />);
+    expect(button(/^You lane 2 \(Ley Line\)/)).toBeTruthy();
+    expect(button(new RegExp(`^${pip.short} lane 3 \\(Ruins\\)`))).toBeTruthy();
+    expect(button(/^You lane 5 \(Bog\) \(threatened\)/)).toBeTruthy();
+    expect(screen.getByRole('note', { name: 'Boss telegraph' }).textContent).toMatch(/Next turn.*Tidal Crash: 3 damage.*lane 5/);
+  });
+
   it('aims a Volley unit by clicking it and then an enemy unit, and shows school charge', async () => {
     const setup = ladderSetup(pip, {}, 5);
     setup.player = { name: 'You', deck: ['ho1', 'ho1', 'e1', 'e1', 'e1', 'e1'], school: 'holy', modifiers: { startingUnits: [{ slot: 0, card: 'el1' }] } };

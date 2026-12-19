@@ -275,9 +275,9 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — launch 5 done (Cycle 5) | 🔨 |
 | 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — done in Cycle 4; Gale and Frost tuning open | ✅ |
 | 17 | Relics | §3 — inventory, 2 slots, 6 relics (Cycle 6) | 🔨 |
-| 18 | Puzzle duels | §3 | ⬜ |
-| 19 | Slot terrain | §2.1 | ⬜ |
-| 20 | Telegraphed boss spells and boss phases | §2.7 | ⬜ |
+| 18 | Puzzle duels | §3 — 3 puzzles, win-this-turn objective, solver-verified (Cycle 8) | 🔨 |
+| 19 | Slot terrain | §2.1 — Ley Line, Ruins, Bog (Cycle 8) | 🔨 |
+| 20 | Telegraphed boss spells and boss phases | §2.7 — Morrow boss script (Cycle 8) | 🔨 |
 
 **Suggested iteration order:**
 1. **Foundation**: #8 6 slots, #1 shared mana, #3 deck rules, #2 Attune, #27 duel setup and result, #21 element play styles. This reworks the core loop.

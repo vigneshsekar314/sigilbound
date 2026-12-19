@@ -1,3 +1,4 @@
+import type { Terrain } from '../engine/types';
 // Campaign content for the first progression slice: perks, relics, portraits, the first region's
 // encounters and shop. Pure data; the rules live in mage.ts and rewards.ts.
 import type { CardId, SideModifiers } from '../engine/types';
@@ -55,6 +56,12 @@ export interface EncounterDef {
   title: string;
   tier: number;             // 1 regular, 2 boss
   boss?: boolean;
+  /** The engine boss script (phases and telegraphed spells), for bosses. */
+  bossScript?: string;
+  /** The rival's life in this encounter, if not the rival catalog's (a boss trades life for its script). */
+  rivalLife?: number;
+  /** Slot terrain for this encounter's duel (one entry per slot). */
+  terrain?: (Terrain | null)[];
   /** Granted once, the first time it is won (scrolls teach the cards). */
   firstWin: EncounterReward;
   /** Encounter that must be cleared first. */
@@ -64,9 +71,10 @@ export interface EncounterDef {
 /** Region 1, the Kindling Vale: a stand-in route until the overworld (Cycle 7). */
 export const ENCOUNTERS: EncounterDef[] = [
   { id: 'vale-pip', rivalId: 'pip', title: 'The apprentice at the bridge', tier: 1, firstWin: { xp: 0, gold: 0, cards: ['x_kindle', 'e8'] } },
-  { id: 'vale-marrow', rivalId: 'marrow', title: 'The hermit of the cairn', tier: 1, requires: 'vale-pip', firstWin: { xp: 0, gold: 0, cards: ['x_shell', 's8'] } },
+  { id: 'vale-marrow', rivalId: 'marrow', title: 'The hermit of the cairn', tier: 1, requires: 'vale-pip',
+    terrain: [null, 'ley', 'ruins', 'ruins', 'bog', null], firstWin: { xp: 0, gold: 0, cards: ['x_shell', 's8'] } },
   { id: 'vale-sable', rivalId: 'sable', title: 'The duelist on the ridge', tier: 1, requires: 'vale-marrow', firstWin: { xp: 0, gold: 0, cards: ['x_skyblade', 'g8'], relics: ['swiftBoots'] } },
-  { id: 'vale-morrow', rivalId: 'morrow', title: 'Boss: the Abbess of the Still Tide', tier: 2, boss: true, requires: 'vale-sable', firstWin: { xp: 40, gold: 60, cards: ['x_stillwaters'], relics: ['heartstone'] } },
+  { id: 'vale-morrow', rivalId: 'morrow', title: 'Boss: the Abbess of the Still Tide', tier: 2, boss: true, bossScript: 'morrow', rivalLife: 28, requires: 'vale-sable', firstWin: { xp: 40, gold: 60, cards: ['x_stillwaters'], relics: ['heartstone'] } },
 ];
 
 /** XP and gold for a duel result (before perks); a repeat win pays half. */

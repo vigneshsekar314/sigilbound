@@ -9,6 +9,8 @@ import { isFlow } from './state';
 import { costKind as kindOf } from './school';
 import { armourOf, attackBonus, warbandBonuses } from './species';
 import { strikeTargetOf } from './combat';
+import { terrainAt as terrainOf } from './terrain';
+import { bossDef, telegraphText as telegraph } from './boss';
 import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target, Unit } from './types';
 
 export * from './types';
@@ -100,4 +102,23 @@ export function cardText(cardId: CardId, state?: DuelState, side?: SideId): stri
   if (!card.scale) return card.text;
   const power = state && side ? elementPower(state, side, card.el) : 0;
   return card.text.replace('{dmg}', String(card.scale.base + power));
+}
+
+// ---------- Cycle 8: terrain, bosses, puzzles ----------
+export { TERRAIN_NAME, TERRAIN_TEXT } from './terrain';
+export { telegraphText, SPELL_NAME } from './boss';
+export { createPuzzle, puzzleStatus, solvePuzzle, type PuzzleDef, type PuzzleStatus } from './puzzle';
+
+/** The terrain of a lane, if any. */
+export function laneTerrain(state: DuelState, slot: number): import('./types').Terrain | null { return terrainOf(state, slot); }
+
+/** The boss's announced spell: what it does in full, and the lane it threatens (on the player's side). */
+export function bossIntent(state: DuelState): { text: string; lane: number | null; spell: import('./types').BossSpell } | null {
+  const intent = state.boss?.intent;
+  return intent ? { text: telegraph(intent), lane: intent.lane, spell: intent.spell } : null;
+}
+
+/** The boss's phase, counted from 1, and how many it has. */
+export function bossPhase(state: DuelState): { phase: number; of: number } | null {
+  return state.boss ? { phase: state.boss.phase + 1, of: bossDef(state.boss.id).phases.length } : null;
 }

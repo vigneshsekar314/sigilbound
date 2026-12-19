@@ -4,6 +4,7 @@
 import { cardCost } from './cost';
 import { canPay } from './school';
 import { getCard } from '../data/catalog';
+import { castIntent } from './boss';
 import { strikePhase } from './combat';
 import { effectOf } from './effects';
 import { attuneCard, cardTargets, playCard } from './play';
@@ -46,11 +47,13 @@ function scoreState(s: DuelState, me: SideId, w: Weights): number {
     + 0.25 * (a.charge - b.charge) + (shieldCount(a) - shieldCount(b)) * 0.8;
 }
 
-/** Scores a position as it will stand after my strikes and then the reply strikes. */
+/** Scores a position as it will stand after my strikes, a boss's telegraphed spell, and then the reply strikes. */
 export function evaluate(state: DuelState, me: SideId, w: Weights): number {
   const ctx = simCtx(cloneState(state)), o = foe(me);
   strikePhase(ctx, me);
   if (ctx.s[o].life <= 0) return ctx.s[me].life <= 0 ? 0 : WIN;
+  castIntent(ctx, o);   // a boss's announced spell lands before its units strike
+  if (ctx.s[me].life <= 0) return -WIN;
   for (const u of ctx.s[o].slots) if (u) u.sick = false;
   strikePhase(ctx, o);
   return scoreState(ctx.s, me, w);

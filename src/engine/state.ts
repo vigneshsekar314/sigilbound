@@ -86,6 +86,7 @@ export function cloneState(s: DuelState): DuelState {
     },
     mulligan: { ...s.mulligan },
     log: [...s.log],
+    ...(s.boss ? { boss: { ...s.boss, intent: s.boss.intent && { ...s.boss.intent } } } : {}),
   };
 }
 

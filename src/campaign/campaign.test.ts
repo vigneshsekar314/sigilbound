@@ -173,3 +173,12 @@ describe('saving', () => {
     expect(m.decks.slots[0]).not.toBeNull();
   });
 });
+
+describe('Cycle 8 encounters', () => {
+  it('Marrow fights on terrain and Morrow is a boss with phases', () => {
+    const m = { ...fresh(), cleared: ['vale-pip', 'vale-marrow', 'vale-sable'] };
+    expect(campaignSetup(m, 'vale-marrow', 1).terrain).toEqual([null, 'ley', 'ruins', 'ruins', 'bog', null]);
+    expect(campaignSetup(m, 'vale-morrow', 1).rival.boss).toBe('morrow');
+    expect(campaignSetup(m, 'vale-pip', 1).terrain).toBeUndefined();
+  });
+});

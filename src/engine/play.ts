@@ -4,6 +4,7 @@ import { ELEMENT_NAME } from '../data/elements';
 import { cardCost } from './cost';
 import { effectOf, resolveDeaths } from './effects';
 import { gainMana } from './primitives';
+import { canLeave } from './terrain';
 import { costKind, unitEntered } from './school';
 import { emit, foe, logLine, verb, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target, Unit } from './types';
@@ -39,7 +40,7 @@ export function cardTargets(s: DuelState, side: SideId, id: CardId): (Target | n
       break;
     case 'move':
       me.forEach((u, from) => {
-        if (u) me.forEach((v, slot) => { if (!v) out.push({ kind: 'move', side, from, slot }); });
+        if (u && canLeave(s, from)) me.forEach((v, slot) => { if (!v) out.push({ kind: 'move', side, from, slot }); });
       });
       break;
     case 'none':

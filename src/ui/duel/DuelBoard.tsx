@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME, KEYWORDS } from '../../data/elements';
-import { CHARGE_MAX, SCHOOL_NAME, cardText, elementPower, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
+import { CHARGE_MAX, SCHOOL_NAME, TERRAIN_NAME, TERRAIN_TEXT, bossIntent, cardText, elementPower, laneTerrain, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
 import { ElementIcon } from '../shared/icons';
 import styles from './DuelScreen.module.css';
 
@@ -101,6 +101,10 @@ function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [],
           if (unit?.sick && !unit.frozen && !unit.kw.includes('swift')) conditions.push('Summoning');
           if (view && view.armour > 0) conditions.push(`Armour ${view.armour}`);
           if (unit?.shield) conditions.push('Shielded');
+          const terrain = laneTerrain(state, slot);
+          if (unit && terrain === 'ruins' && !unit.kw.includes('ward')) conditions.push('Ward (Ruins)');
+          const intent = side === 'p' ? bossIntent(state) : null;
+          const threatened = intent !== null && intent.lane === slot;
           const status = conditions.length ? conditions.join(', ') : null;
           const description = unit
             ? [...unit.kw.map(keyword => KEYWORDS[keyword].text), cardText(unit.id, state, side)].filter(Boolean).join(' ')
@@ -110,8 +114,10 @@ function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [],
             ? event.amount : null;
           return (
             <button key={slot} type="button" className={`${styles.slot} ${unit ? `el-${unit.el}` : ''}`}
-              aria-label={`${name} lane ${slot + 1}, ${unit && card ? `${card.name}, ${view?.atk ?? unit.atk} attack, ${Math.max(0, unit.hp)} life${status ? `, ${status}` : ''}` : 'empty'}`}
-              title={description} disabled={!targetable && !source}
+              aria-label={`${name} lane ${slot + 1}${terrain ? ` (${TERRAIN_NAME[terrain]})` : ''}${threatened ? ' (threatened)' : ''}, ${unit && card ? `${card.name}, ${view?.atk ?? unit.atk} attack, ${Math.max(0, unit.hp)} life${status ? `, ${status}` : ''}` : 'empty'}`}
+              title={[description, terrain && `${TERRAIN_NAME[terrain]}: ${TERRAIN_TEXT[terrain]}`, threatened && intent.text].filter(Boolean).join('\n') || undefined}
+              data-terrain={terrain ?? undefined} data-threat={threatened || undefined}
+              disabled={!targetable && !source}
               data-target={targetable || undefined} data-source={source || undefined} data-effect={effect ?? undefined}
               onClick={() => onSlot(side, slot)}>
               {unit && card ? (
@@ -121,6 +127,11 @@ function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [],
                   <span className={styles.unitStats}><span title={view && view.atk !== unit.atk ? `${unit.atk} base, ${view.atk - unit.atk > 0 ? '+' : ''}${view.atk - unit.atk} from species and card bonuses` : undefined}>{view?.atk ?? unit.atk}{view && view.atk !== unit.atk ? '*' : ''} <small>atk</small></span><span>{Math.max(0, unit.hp)} <small>hp</small></span></span>
                 </>
               ) : <span className={styles.laneNumber}>{slot + 1}</span>}
+              {(terrain || threatened) && (
+                <span className={styles.terrain} aria-hidden="true">
+                  {threatened && <span className={styles.threat}>⚠ </span>}{terrain ? TERRAIN_NAME[terrain] : ''}
+                </span>
+              )}
               {amount !== null && <span className={styles.amount} data-effect={effect ?? undefined}>{effect === 'gain' ? '+' : '−'}{amount}</span>}
             </button>
           );

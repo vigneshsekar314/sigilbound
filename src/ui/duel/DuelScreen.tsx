@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { aimTargets, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
+import { aimTargets, bossIntent, bossPhase, canAttune, canPlay, costKind, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type DuelState, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -9,7 +9,13 @@ import styles from './DuelScreen.module.css';
 import { useDuelPlayback } from './useDuelPlayback';
 
 interface Props {
-  setup: DuelSetup;
+  /** A duel to create, or (a puzzle) a ready-made starting state. */
+  setup?: DuelSetup;
+  initial?: DuelState;
+  /** Heading (default: the rival's name). */
+  title?: string;
+  /** A puzzle's objective, shown above the board. */
+  goal?: string;
   onComplete: (result: DuelResult) => void;
   onLeave: () => void;
   muted: boolean;
@@ -17,8 +23,9 @@ interface Props {
   greeting?: string;
 }
 
-export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, greeting }: Props) {
-  const { state, event, busy, submit } = useDuelPlayback(setup);
+export function DuelScreen({ setup, initial, title, goal, onComplete, onLeave, muted, onToggleMute, greeting }: Props) {
+  const { state, event, busy, submit } = useDuelPlayback(setup, initial);
+  const intent = bossIntent(state), phase = bossPhase(state);
   const [handIndex, setHandIndex] = useState<number | null>(null);
   const [moveFrom, setMoveFrom] = useState<number | null>(null);
   const [aimFrom, setAimFrom] = useState<number | null>(null);
@@ -120,17 +127,19 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
     }}>
       <header className={styles.header}>
         <div>
-          <h1>{setup.rival.name}</h1>
+          <h1>{title ?? setup?.rival.name ?? state.names.e}{phase && phase.phase > 1 ? ` · phase ${phase.phase}` : ''}</h1>
           <p className={styles.turn} role="status">{status}</p>
         </div>
         <div className={styles.actions}>
           <button type="button" className={styles.button} onClick={onToggleMute}>{muted ? 'Sound off' : 'Sound on'}</button>
           <button type="button" className={styles.button} onClick={() => {
-            if (window.confirm('Leave this duel? Its progress will be lost.')) onLeave();
+            if (goal || window.confirm('Leave this duel? Its progress will be lost.')) onLeave();
           }}>Leave duel</button>
         </div>
       </header>
 
+      {goal && <p className={styles.goal}><strong>Goal:</strong> {goal}</p>}
+      {intent && <p className={styles.banner} role="note" aria-label="Boss telegraph"><strong>⚠ Next turn</strong> {intent.text}</p>}
       <div ref={board}><DuelBoard state={state} event={event} targets={boardTargets}
         moveFrom={moveFrom} aiming={aiming} aimable={aimable} onSlot={pickSlot} onMage={pickMage} /></div>
       <p className={styles.legend}>Element stats show Attunement / power.</p>

@@ -20,6 +20,10 @@ import { applyDuelResult, type GrantReport } from '../campaign/rewards';
 import { loadMage, saveMage } from '../campaign/store';
 import type { PerkId } from '../campaign/data';
 import { OverworldScreen } from '../ui/world/OverworldScreen';
+import { PuzzleScreen } from '../ui/puzzles/PuzzleScreen';
+import { loadSolved, markSolved } from '../modes/puzzles';
+import { getPuzzle } from '../data/puzzles';
+import { createPuzzle } from '../engine';
 import { afterDuel, newWorld, type WorldState } from '../world/world';
 
 type Screen =
@@ -32,7 +36,9 @@ type Screen =
   | { view: 'campaign' }
   | { view: 'campaignBuilder' }
   | { view: 'campaignDuel'; setup: DuelSetup; encounterId: string; from: 'campaign' | 'world' }
-  | { view: 'world' };
+  | { view: 'world' }
+  | { view: 'puzzles' }
+  | { view: 'puzzleDuel'; id: string; attempt: number };
 
 export function App() {
   const [beaten, setBeaten] = useState(loadLadderProgress);
@@ -46,6 +52,9 @@ export function App() {
   const [screen, setScreen] = useState<Screen>({ view: 'ladder' });
   const [muted, setMuted] = useState(isMuted);
   const [mage, setMage] = useState<Mage | null>(loadMage);
+  const [solvedPuzzles, setSolvedPuzzles] = useState(loadSolved);
+  const [lastPuzzle, setLastPuzzle] = useState<{ id: string; solved: boolean } | null>(null);
+  const [puzzleAttempts, setPuzzleAttempts] = useState(0);
   const [campaignReport, setCampaignReport] = useState<{ title: string; report: GrantReport } | null>(null);
   const [soundReady, setSoundReady] = useState(false);
   const collection = playerCollection(beaten);
@@ -162,6 +171,22 @@ export function App() {
         onExplore={() => setScreen({ view: 'world' })}
         onRetire={() => { if (window.confirm(`Retire ${mage.name}? This mage's progress will be deleted.`)) changeMage(null); }}
         onClose={goToLadder} />;
+    case 'puzzles':
+      return <PuzzleScreen solved={solvedPuzzles} last={lastPuzzle} onClose={goToLadder}
+        onStart={id => { prepareSound(); setPuzzleAttempts(n => n + 1); setScreen({ view: 'puzzleDuel', id, attempt: puzzleAttempts + 1 }); }} />;
+    case 'puzzleDuel': {
+      const def = getPuzzle(screen.id);
+      if (!def) return null;
+      // keyed by attempt: every start rebuilds the exact starting position
+      return <DuelScreen key={screen.attempt} initial={createPuzzle(def)} title={def.title} goal={def.goal}
+        muted={muted} onToggleMute={changeMute} onLeave={() => setScreen({ view: 'puzzles' })}
+        onComplete={result => {
+          const solved = result.winner === 'player';
+          if (solved) setSolvedPuzzles(list => markSolved(list, def.id));
+          setLastPuzzle({ id: def.id, solved });
+          setScreen({ view: 'puzzles' });
+        }} />;
+    }
     case 'world':
       if (!mage) return null;
       return <OverworldScreen mage={mage} blocked={duelBlocked} onChange={changeMage}
@@ -213,6 +238,7 @@ export function App() {
         onBuildDeck={() => { prepareSound(); setScreen({ view: 'builder', back: 'ladder' }); }} onStart={startDuel}
         onTournament={() => setScreen({ view: 'tournament' })}
         onCampaign={() => setScreen({ view: mage ? 'world' : 'campaign' })}
+        onPuzzles={() => { setLastPuzzle(null); setScreen({ view: 'puzzles' }); }}
         muted={muted} onToggleMute={changeMute} />;
   }
 }
