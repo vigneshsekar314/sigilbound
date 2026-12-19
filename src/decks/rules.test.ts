@@ -164,7 +164,7 @@ describe('rivalDeck', () => {
   it('trims two-element decks to 40 and gives the Archon one of every core card', () => {
     const pip = rivalDeck(RIVALS.find(r => r.id === 'pip')!);
     expect(pip.length).toBe(40);
-    for (const c of CARD_LIST) if (['ember', 'gale'].includes(c.el) && c.rarity !== 'rare') expect(pip).toContain(c.id);
+    for (const c of CARD_LIST) if (['ember', 'gale'].includes(c.el) && c.rarity === 'core') expect(pip).toContain(c.id);
     const archon = rivalDeck(RIVALS.find(r => r.id === 'archon')!);
     expect(archon.length).toBe(CARD_LIST.filter(c => c.rarity === 'core').length + 2);
   });

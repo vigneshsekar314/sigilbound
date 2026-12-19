@@ -272,7 +272,7 @@ Refine one at a time, then implement in iterations. ✅ done · 🔨 in progress
 | 25 | Quests | §3b, long-term | ⬜ |
 | 26 | Story and region progression | §3b, long-term | ⬜ |
 | 27 | Duel as a self-contained screen (setup in, result out) | §3b; do during block 1 | ⬜ |
-| 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — decided | 📝 |
+| 22 | Creature species: 5 at launch, more unlocked through the campaign | §2.4b — launch 5 done (Cycle 5) | 🔨 |
 | 21 | Rework the 4 existing elements to their chosen styles; add Frost and Storm | §2.4 — done in Cycle 4; Gale and Frost tuning open | ✅ |
 | 17 | Relics | §3 | ⬜ |
 | 18 | Puzzle duels | §3 | ⬜ |

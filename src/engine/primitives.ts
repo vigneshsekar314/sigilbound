@@ -1,6 +1,7 @@
 // Rules primitives: damage, heal, freeze, withdraw, draw. Every visible change emits one event.
 import { getCard } from '../data/catalog';
 import { ELEMENTS, ELEMENT_NAME } from '../data/elements';
+import { armourOf } from './species';
 import { emit, logLine, random, whose, who, withSource, type Ctx } from './state';
 import type { Element, SideId, Target } from './types';
 
@@ -14,6 +15,15 @@ export const inBoard = (ctx: Ctx, slot: number): boolean => slot >= 0 && slot < 
 export function damageUnit(ctx: Ctx, side: SideId, slot: number, n: number): number {
   const u = ctx.s[side].slots[slot];
   if (!u || n <= 0) return 0;
+  if (ctx.source) {                       // armour cuts hits from strikes and cards, not Poison, Scorch or Reflect
+    const armour = armourOf(ctx.s, side, slot);
+    if (armour > 0) {
+      const cut = Math.min(n, armour);
+      n -= cut;
+      logLine(ctx, `${getCard(u.id).name}'s Shieldwall blocks ${cut}.`);
+      if (n <= 0) return 0;
+    }
+  }
   const excess = Math.max(0, n - u.hp);
   u.hp -= n;
   emit(ctx, { type: 'damage', side, slot, amount: n });

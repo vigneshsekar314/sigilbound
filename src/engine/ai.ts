@@ -3,7 +3,7 @@
 // Simulations run in a context without snapshots or log (the fast path).
 import { cardCost } from './cost';
 import { getCard } from '../data/catalog';
-import { attackSlot } from './combat';
+import { strikePhase } from './combat';
 import { effectOf } from './effects';
 import { attuneCard, cardTargets, playCard } from './play';
 import { cloneState, foe, rngStep, simCtx } from './state';
@@ -44,11 +44,11 @@ function scoreState(s: DuelState, me: SideId, w: Weights): number {
 
 /** Scores a position as it will stand after my strikes and then the reply strikes. */
 export function evaluate(state: DuelState, me: SideId, w: Weights): number {
-  const ctx = simCtx(cloneState(state)), n = state.rules.slots, o = foe(me);
-  for (let i = 0; i < n; i++) attackSlot(ctx, me, i);
+  const ctx = simCtx(cloneState(state)), o = foe(me);
+  strikePhase(ctx, me);
   if (ctx.s[o].life <= 0) return ctx.s[me].life <= 0 ? 0 : WIN;
   for (const u of ctx.s[o].slots) if (u) u.sick = false;
-  for (let i = 0; i < n; i++) attackSlot(ctx, o, i);
+  strikePhase(ctx, o);
   return scoreState(ctx.s, me, w);
 }
 
@@ -130,6 +130,25 @@ function coin(state: DuelState): number {
   return rngStep((state.rngState ^ mix) >>> 0).value;
 }
 
+/** A better aim for one of the side's Volley units, if any (judged by the position after strikes). */
+export function aimChoice(state: DuelState): Action | null {
+  const side = state.turn, w = state.ai.weights, o = foe(side);
+  const base = evaluate(state, side, w);
+  let best: { slot: number; target: number; sc: number } | null = null;
+  state[side].slots.forEach((u, slot) => {
+    if (!u?.kw.includes('volley')) return;
+    state[o].slots.forEach((v, target) => {
+      if (!v || u.aim === target) return;
+      const trial = cloneState(state);
+      trial[side].slots[slot]!.aim = target;
+      const sc = evaluate(trial, side, w);
+      if (sc > base + 0.05 && (!best || sc > best.sc)) best = { slot, target, sc };
+    });
+  });
+  const b = best as { slot: number; target: number; sc: number } | null;
+  return b ? { type: 'aim', slot: b.slot, target: b.target } : null;
+}
+
 export function chooseAiAction(state: DuelState): Action {
   if (state.phase === 'mulligan') return { type: 'mulligan', redraw: wantsRedraw(state.p.hand) };
   if (state.phase === 'over') throw new Error('The duel is over');
@@ -137,7 +156,7 @@ export function chooseAiAction(state: DuelState): Action {
   const attune = attuneChoice(state, moves);
   if (attune !== null) return { type: 'attune', handIndex: attune };
   const first = moves[0];
-  if (!first) return { type: 'endTurn' };
+  if (!first) return aimChoice(state) ?? { type: 'endTurn' };
   const m = moves.length > 1 && coin(state) > state.ai.skill ? moves[1]! : first;
   return { type: 'play', handIndex: m.handIndex, target: m.target };
 }

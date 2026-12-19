@@ -6,6 +6,8 @@ import { chooseAiAction as aiChoose } from './ai';
 import { cardCost } from './cost';
 import { elementPowerOf } from './power';
 import { isFlow } from './state';
+import { armourOf, attackBonus, warbandBonuses } from './species';
+import { strikeTargetOf } from './combat';
 import type { Action, ActionResult, CardId, DuelResult, DuelSetup, DuelState, Element, SideId, Target, Unit } from './types';
 
 export * from './types';
@@ -52,7 +54,24 @@ export function unitConditions(unit: Unit): string[] {
   if (unit.slow) out.push(`Slow ${unit.slow}`);
   if (unit.scorch) out.push(`Scorch ${unit.scorch}`);
   if (unit.poison) out.push(`Poison ${unit.poison}`);
+  if (unit.aim !== undefined && unit.kw.includes('volley')) out.push(`Aim ${unit.aim + 1}`);
   return out;
+}
+
+/**
+ * A unit's numbers as they stand: attack with Pack, card bonuses and the Warband it would get if
+ * its side struck now; Shieldwall armour; and the enemy slot it will strike (-1 for the mage).
+ */
+export function unitView(state: DuelState, side: SideId, slot: number): { atk: number; armour: number; strikes: number } | null {
+  const u = state[side].slots[slot];
+  if (!u) return null;
+  const warband = warbandBonuses(state, side, false)[slot] ?? 0;
+  return { atk: u.atk + attackBonus(state, side, slot) + warband, armour: armourOf(state, side, slot), strikes: strikeTargetOf(state, side, slot) };
+}
+
+/** Enemy slots the Volley unit in `slot` can be aimed at now ([] if it can't aim). */
+export function aimTargets(state: DuelState, side: SideId, slot: number): number[] {
+  return actions.aimActions(state, side).flatMap(a => (a.type === 'aim' && a.slot === slot ? [a.target] : []));
 }
 
 /** The AI's chosen action for the side to act (rival profile in state.ai). Deterministic given the state. */

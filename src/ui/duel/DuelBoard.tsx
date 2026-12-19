@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import { getCard } from '../../data/catalog';
 import { ELEMENTS, ELEMENT_NAME, KEYWORDS } from '../../data/elements';
-import { cardText, elementPower, unitConditions, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
+import { cardText, elementPower, unitConditions, unitView, type DuelEvent, type DuelState, type SideId, type Target } from '../../engine';
 import { ElementIcon } from '../shared/icons';
 import styles from './DuelScreen.module.css';
 
@@ -10,6 +10,10 @@ interface Props {
   event: DuelEvent | null;
   targets: Target[];
   moveFrom: number | null;
+  /** Your Volley unit being aimed, and the enemy slots it can aim at. */
+  aiming?: { slot: number; targets: number[] } | null;
+  /** Your units that can be clicked to aim (Volley, your turn, nothing selected). */
+  aimable?: number[];
   onSlot: (side: SideId, slot: number) => void;
   onMage: (side: SideId) => void;
 }
@@ -28,7 +32,7 @@ function slotEffect(event: DuelEvent | null, side: SideId, slot: number) {
   }
 }
 
-function DuelSide({ side, state, event, targets, moveFrom, onSlot, onMage }: Props & { side: SideId }) {
+function DuelSide({ side, state, event, targets, moveFrom, aiming, aimable = [], onSlot, onMage }: Props & { side: SideId }) {
   const duelist = state[side];
   const name = state.names[side];
   const mageTarget = targets.some(target => target.kind === 'mage' && target.side === side);
@@ -75,16 +79,19 @@ function DuelSide({ side, state, event, targets, moveFrom, onSlot, onMage }: Pro
       <div className={styles.slots} role="group" aria-label={`${name} lanes`}
         style={{ '--slots': state.rules.slots } as CSSProperties}>
         {duelist.slots.map((unit, slot) => {
-          const targetable = targets.some(target => {
+          const aimTarget = side === 'e' && !!aiming?.targets.includes(slot);
+          const targetable = aimTarget || (side === 'p' && aimable.includes(slot) && targets.length === 0) || targets.some(target => {
             if (target.side !== side || target.kind === 'mage') return false;
             if (target.kind === 'slot') return target.slot === slot;
             return moveFrom === null ? target.from === slot : target.from === moveFrom && target.slot === slot;
           });
-          const source = side === 'p' && moveFrom === slot;
+          const source = side === 'p' && (moveFrom === slot || aiming?.slot === slot);
+          const view = unitView(state, side, slot);
           const card = unit ? getCard(unit.id) : null;
           const keywords = unit?.kw.map(keyword => KEYWORDS[keyword].name) ?? [];
           const conditions = unit ? unitConditions(unit) : [];
           if (unit?.sick && !unit.frozen && !unit.kw.includes('swift')) conditions.push('Summoning');
+          if (view && view.armour > 0) conditions.push(`Armour ${view.armour}`);
           const status = conditions.length ? conditions.join(', ') : null;
           const description = unit
             ? [...unit.kw.map(keyword => KEYWORDS[keyword].text), cardText(unit.id, state, side)].filter(Boolean).join(' ')
@@ -94,7 +101,7 @@ function DuelSide({ side, state, event, targets, moveFrom, onSlot, onMage }: Pro
             ? event.amount : null;
           return (
             <button key={slot} type="button" className={`${styles.slot} ${unit ? `el-${unit.el}` : ''}`}
-              aria-label={`${name} lane ${slot + 1}, ${unit && card ? `${card.name}, ${unit.atk} attack, ${Math.max(0, unit.hp)} life${status ? `, ${status}` : ''}` : 'empty'}`}
+              aria-label={`${name} lane ${slot + 1}, ${unit && card ? `${card.name}, ${view?.atk ?? unit.atk} attack, ${Math.max(0, unit.hp)} life${status ? `, ${status}` : ''}` : 'empty'}`}
               title={description} disabled={!targetable && !source}
               data-target={targetable || undefined} data-source={source || undefined} data-effect={effect ?? undefined}
               onClick={() => onSlot(side, slot)}>
@@ -102,7 +109,7 @@ function DuelSide({ side, state, event, targets, moveFrom, onSlot, onMage }: Pro
                 <>
                   <strong className={styles.unitName}><ElementIcon el={unit.el} /> {card.name}</strong>
                   <span className={styles.status}>{[status, ...keywords].filter(Boolean).join(' · ')}</span>
-                  <span className={styles.unitStats}><span>{unit.atk} <small>atk</small></span><span>{Math.max(0, unit.hp)} <small>hp</small></span></span>
+                  <span className={styles.unitStats}><span title={view && view.atk !== unit.atk ? `${unit.atk} base, ${view.atk - unit.atk > 0 ? '+' : ''}${view.atk - unit.atk} from species and card bonuses` : undefined}>{view?.atk ?? unit.atk}{view && view.atk !== unit.atk ? '*' : ''} <small>atk</small></span><span>{Math.max(0, unit.hp)} <small>hp</small></span></span>
                 </>
               ) : <span className={styles.laneNumber}>{slot + 1}</span>}
               {amount !== null && <span className={styles.amount} data-effect={effect ?? undefined}>{effect === 'gain' ? '+' : '−'}{amount}</span>}

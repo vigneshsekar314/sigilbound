@@ -96,4 +96,18 @@ export function attuneCard(ctx: Ctx, side: SideId, handIndex: number): void {
   me.attunedThisTurn = true;
   logLine(ctx, `${verb(s, side, 'attune')} ${d.name}: +1 mana, +1 ${ELEMENT_NAME[d.el]} power.`);
   emit(ctx, { type: 'attune', side, cardId: id, element: d.el });
+  for (let slot = 0; slot < s.rules.slots; slot++) {
+    const u = me.slots[slot];
+    const fx = u && effectOf(u.id).attune;
+    if (fx) withSource(ctx, { side, slot }, () => fx(ctx, side, slot));
+  }
+  resolveDeaths(ctx);
+}
+
+/** Points a Volley unit at an enemy slot. */
+export function aimUnit(ctx: Ctx, side: SideId, slot: number, target: number): void {
+  const u = ctx.s[side].slots[slot];
+  if (!u) throw new Error('No unit to aim');
+  u.aim = target;
+  logLine(ctx, `${verb(ctx.s, side, 'aim')} ${getCard(u.id).name} at lane ${target + 1}.`);
 }

@@ -72,7 +72,7 @@ const RIVAL_DECK_CORE = 38;
 
 /**
  * The rival's duel deck: core ×2 and extras ×1 of each of its elements, trimmed to 38 cards by
- * dropping the second copy of the priciest core cards first, plus its rare ×2 (40 cards). A rival
+ * dropping the second copy of the priciest core cards first, then the priciest extras, plus its rare ×2 (40 cards). A rival
  * with more than two elements (the Hollow Archon, all six) takes one of every core card instead, plus
  * its rare ×2. Rivals are not bound by the player's limits.
  */
@@ -90,6 +90,13 @@ export function rivalCards(rival: RivalDef): DeckCards {
     for (const id of doubles) {
       if (deckSize(cards) <= RIVAL_DECK_CORE) break;
       cards[id] = 1;
+    }
+    // Still too big: drop the priciest extras (every core card stays).
+    const extras = Object.keys(cards).filter(id => CARDS[id]?.rarity === 'extra')
+      .sort((a, b) => cardPoints(b) - cardPoints(a) || compareCards(a, b));
+    for (const id of extras) {
+      if (deckSize(cards) <= RIVAL_DECK_CORE) break;
+      delete cards[id];
     }
   }
   if (CARDS[rival.rare]) cards[rival.rare] = 2;

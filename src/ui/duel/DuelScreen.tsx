@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { getCard } from '../../data/catalog';
 import { KEYWORDS } from '../../data/elements';
-import { canAttune, canPlay, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
+import { aimTargets, canAttune, canPlay, duelResult, effectiveCost, targetsFor, tidePhase, type Action, type DuelResult, type DuelSetup, type SideId, type Target } from '../../engine';
 import { noise, sound } from '../../platform/sound';
 import { CardFace } from '../shared/CardFace';
 import { DuelBoard } from './DuelBoard';
@@ -21,6 +21,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
   const { state, event, busy, submit } = useDuelPlayback(setup);
   const [handIndex, setHandIndex] = useState<number | null>(null);
   const [moveFrom, setMoveFrom] = useState<number | null>(null);
+  const [aimFrom, setAimFrom] = useState<number | null>(null);
   const resultReported = useRef(false);
   const board = useRef<HTMLDivElement>(null);
   const choosingOpening = state.phase === 'mulligan';
@@ -31,6 +32,10 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
   const targets = playable ? targetsFor(state, 'p', handIndex) : [];
   const boardTargets = targets.filter(target => target !== null);
   const canSacrifice = yourTurn && canAttune(state, 'p');
+  const aimable = yourTurn && handIndex === null
+    ? state.p.slots.flatMap((_, slot) => (aimTargets(state, 'p', slot).length > 0 ? [slot] : []))
+    : [];
+  const aiming = yourTurn && aimFrom !== null ? { slot: aimFrom, targets: aimTargets(state, 'p', aimFrom) } : null;
 
   useEffect(() => {
     if (busy || resultReported.current) return;
@@ -51,6 +56,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
   function clearSelection() {
     setHandIndex(null);
     setMoveFrom(null);
+    setAimFrom(null);
   }
 
   function act(action: Action) {
@@ -63,6 +69,15 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
   }
 
   function pickSlot(side: SideId, slot: number) {
+    if (aiming) {
+      if (side === 'e' && aiming.targets.includes(slot)) act({ type: 'aim', slot: aiming.slot, target: slot });
+      else setAimFrom(null);
+      return;
+    }
+    if (side === 'p' && handIndex === null && aimable.includes(slot)) {
+      setAimFrom(slot);
+      return;
+    }
     if (side === 'p' && moveFrom === slot) {
       setMoveFrom(null);
       return;
@@ -92,7 +107,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
 
   return (
     <main className={styles.screen} onKeyDown={key => {
-      if (key.key === 'Escape' && selected) clearSelection();
+      if (key.key === 'Escape' && (selected || aimFrom !== null)) clearSelection();
     }}>
       <header className={styles.header}>
         <div>
@@ -108,7 +123,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
       </header>
 
       <div ref={board}><DuelBoard state={state} event={event} targets={boardTargets}
-        moveFrom={moveFrom} onSlot={pickSlot} onMage={pickMage} /></div>
+        moveFrom={moveFrom} aiming={aiming} aimable={aimable} onSlot={pickSlot} onMage={pickMage} /></div>
       <p className={styles.legend}>Element stats show Attunement / power.</p>
 
       <section className={styles.playerControls} aria-label="Play your turn">
@@ -143,7 +158,8 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
                         onClick={() => act({ type: 'attune', handIndex })}>Attune</button>
                     )}
                   </>
-                ) : <span>{yourTurn ? 'Select a card to play or Attune.' : 'Waiting for resolution.'}</span>}
+                ) : aiming ? <span>Choose an enemy unit for {getCard(state.p.slots[aiming.slot]!.id).name} to Volley. Esc cancels.</span>
+                  : <span>{yourTurn ? `Select a card to play or Attune.${aimable.length ? ' Click a Volley unit to aim it.' : ''}` : 'Waiting for resolution.'}</span>}
               </div>
               <button type="button" className={`${styles.button} ${styles.primary}`} disabled={!yourTurn}
                 onClick={() => act({ type: 'endTurn' })}>End turn</button>
@@ -159,6 +175,7 @@ export function DuelScreen({ setup, onComplete, onLeave, muted, onToggleMute, gr
               onClick={() => {
                 setHandIndex(handIndex === index ? null : index);
                 setMoveFrom(null);
+                setAimFrom(null);
               }}>
               <CardFace cardId={id} state={state} side="p" />
             </button>

@@ -8,7 +8,12 @@
 // - All randomness inside a duel comes from DuelState.rngState, so a duel replays exactly.
 
 export type Element = 'ember' | 'tide' | 'gale' | 'stone' | 'frost' | 'storm';
-export type Keyword = 'swift' | 'soar' | 'ward' | 'regen' | 'pierce' | 'reflect';
+export type Keyword =
+  | 'swift' | 'soar' | 'ward' | 'regen' | 'pierce' | 'reflect'
+  // species signatures (one per species)
+  | 'shieldwall' | 'volley' | 'warband' | 'pack' | 'current';
+/** Creature species (ROADMAP §2.4b). Units without one are unaligned and fit any deck. */
+export type Species = 'dwarf' | 'elf' | 'orc' | 'beast' | 'tidefolk';
 export type CardType = 'unit' | 'spell';
 export type Rarity = 'core' | 'extra' | 'rare';
 export type CardId = string;
@@ -41,6 +46,7 @@ export interface CardDef {
   text: string;
   scale?: { base: number };
   rarity: Rarity;
+  species?: Species;       // units only
 }
 
 export interface Unit {
@@ -56,6 +62,7 @@ export interface Unit {
   slow?: number;           // > 0: its next strike deals this much less (then clears)
   poison?: number;         // > 0: takes this much damage at the start of its owner's turn (Tide; stacks, max 5)
   scorch?: number;         // > 0: takes this much at the start of its owner's turn, then it rises by 1 (Ember; max 5)
+  aim?: number;            // Volley: the enemy slot it strikes (kept until changed; falls back to straight across)
 }
 
 export type Target =
@@ -159,6 +166,7 @@ export type Action =
   | { type: 'mulligan'; redraw: boolean }                     // phase 'mulligan' only, player side
   | { type: 'play'; handIndex: number; target: Target | null }
   | { type: 'attune'; handIndex: number }
+  | { type: 'aim'; slot: number; target: number }               // point an own Volley unit at an enemy slot (free)
   | { type: 'endTurn' };
 
 /** One visible thing that happened, for animation, sound and log. */

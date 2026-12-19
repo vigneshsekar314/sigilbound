@@ -106,6 +106,36 @@ export const CARD_LIST: CardDef[] = [
   { id: "w9", el: "storm", name: "Lightning Rod", cost: 2, type: "unit", target: "slot", kw: ["ward"], atk: 0, hp: 4, text: "Death: deal 2 damage to a random enemy unit.", rarity: "extra" },
   { id: "w10", el: "storm", name: "Stormfront", cost: 6, type: "spell", target: "none", kw: [], text: "Deal 2 damage to every enemy unit and the enemy mage. Overload 2.", rarity: "extra" },
   { id: "w11", el: "storm", name: "Thunderlord", cost: 7, type: "unit", target: "slot", kw: ["pierce"], atk: 6, hp: 5, text: "Summon: deal 3 damage to a random enemy unit. Overload 1.", rarity: "extra" },
+  // ---------- species (Cycle 5): extra rarity, any deck of their elements ----------
+  // Dwarfs: Stone + Ember, Shieldwall
+  { id: "dw1", el: "stone", name: "Dwarf Shieldbearer", cost: 2, type: "unit", target: "slot", kw: ["shieldwall", "ward"], atk: 1, hp: 4, text: "", rarity: "extra", species: "dwarf" },
+  { id: "dw2", el: "ember", name: "Forge Guard", cost: 3, type: "unit", target: "slot", kw: ["shieldwall"], atk: 3, hp: 3, text: "", rarity: "extra", species: "dwarf" },
+  { id: "dw3", el: "stone", name: "Runesmith", cost: 3, type: "unit", target: "slot", kw: ["shieldwall"], atk: 2, hp: 4, text: "When you Attune: gains +1 attack and +1 life.", rarity: "extra", species: "dwarf" },
+  { id: "dw4", el: "ember", name: "Hearth Thane", cost: 5, type: "unit", target: "slot", kw: ["shieldwall"], atk: 4, hp: 5, text: "Summon: your other Dwarfs gain +1 attack.", rarity: "extra", species: "dwarf" },
+  // Elves: Gale + Tide, Volley
+  { id: "el1", el: "gale", name: "Elf Archer", cost: 2, type: "unit", target: "slot", kw: ["volley"], atk: 2, hp: 2, text: "", rarity: "extra", species: "elf" },
+  { id: "el2", el: "tide", name: "Glade Warden", cost: 3, type: "unit", target: "slot", kw: ["volley"], atk: 2, hp: 4, text: "", rarity: "extra", species: "elf" },
+  { id: "el3", el: "gale", name: "Sylvan Marksman", cost: 4, type: "unit", target: "slot", kw: ["volley"], atk: 2, hp: 3, text: "+1 attack for every 2 cards in your hand (max +2).", rarity: "extra", species: "elf" },
+  { id: "el4", el: "tide", name: "Mistweaver", cost: 3, type: "unit", target: "slot", kw: ["volley"], atk: 1, hp: 3, text: "Summon: draw a card for each other Elf you have (max 2). (Draws once a turn.)", rarity: "extra", species: "elf" },
+  // Orcs: Ember + Storm, Warband
+  { id: "or1", el: "ember", name: "Orc Raider", cost: 1, type: "unit", target: "slot", kw: ["warband"], atk: 2, hp: 1, text: "", rarity: "extra", species: "orc" },
+  { id: "or2", el: "storm", name: "Storm Reaver", cost: 3, type: "unit", target: "slot", kw: ["warband", "swift"], atk: 2, hp: 3, text: "", rarity: "extra", species: "orc" },
+  { id: "or3", el: "ember", name: "Bloodrage Brute", cost: 4, type: "unit", target: "slot", kw: ["warband"], atk: 3, hp: 5, text: "+2 attack while your mage has 20 life or less.", rarity: "extra", species: "orc" },
+  { id: "or4", el: "storm", name: "Warchief Grol", cost: 6, type: "unit", target: "slot", kw: ["warband"], atk: 5, hp: 5, text: "Summon: your other Orcs can strike this turn.", rarity: "extra", species: "orc" },
+  // Beasts: Gale + Stone + Frost, Pack
+  { id: "bs1", el: "stone", name: "Timber Wolf", cost: 2, type: "unit", target: "slot", kw: ["pack"], atk: 2, hp: 3, text: "", rarity: "extra", species: "beast" },
+  { id: "bs2", el: "frost", name: "Frost Lynx", cost: 3, type: "unit", target: "slot", kw: ["pack", "swift"], atk: 3, hp: 2, text: "", rarity: "extra", species: "beast" },
+  { id: "bs3", el: "gale", name: "Hunting Hawk", cost: 2, type: "unit", target: "slot", kw: ["pack", "soar"], atk: 2, hp: 1, text: "", rarity: "extra", species: "beast" },
+  { id: "bs4", el: "stone", name: "Cave Bear", cost: 5, type: "unit", target: "slot", kw: ["pack"], atk: 4, hp: 6, text: "Summon: Beasts beside it gain +1 attack and +1 life.", rarity: "extra", species: "beast" },
+  { id: "bs5", el: "frost", name: "Snow Stalker", cost: 4, type: "unit", target: "slot", kw: ["pack"], atk: 3, hp: 4, text: "Summon: Slow the enemy unit across.", rarity: "extra", species: "beast" },
+  // Tidefolk: Tide + Frost + Storm, Current
+  { id: "tf1", el: "tide", name: "Reef Skirmisher", cost: 2, type: "unit", target: "slot", kw: ["current"], atk: 2, hp: 2, text: "Summon: Flow: Poison 1 the unit across. Ebb: gains +2 life.", rarity: "extra", species: "tidefolk" },
+  { id: "tf2", el: "frost", name: "Rime Siren", cost: 3, type: "unit", target: "slot", kw: ["current"], atk: 2, hp: 3, text: "Summon: Flow: Freeze the unit across. Ebb: draw a card. (Draws once a turn.)", rarity: "extra", species: "tidefolk" },
+  { id: "tf3", el: "storm", name: "Surge Trident", cost: 4, type: "unit", target: "slot", kw: ["current"], atk: 3, hp: 3, text: "End of your turn: Flow: 2 damage to a random enemy unit. Ebb: Poison 1 a random enemy unit.", rarity: "extra", species: "tidefolk" },
+  { id: "tf4", el: "tide", name: "Deepcurrent Oracle", cost: 5, type: "unit", target: "slot", kw: ["current"], atk: 3, hp: 5, text: "Start of your turn: Flow: heal your mage 2. Ebb: gain 1 mana this turn.", rarity: "extra", species: "tidefolk" },
+  // Counters to species stacking
+  { id: "w12", el: "storm", name: "Fracture", cost: 3, type: "spell", target: "none", kw: [], text: "Deal 2 damage to each enemy unit that shares a species with another enemy unit.", rarity: "extra" },
+  { id: "e19", el: "ember", name: "Infighting", cost: 2, type: "spell", target: "none", kw: [], text: "Deal 3 damage to each enemy unit beside a unit of its own species.", rarity: "extra" },
 ];
 
 export const CARDS: Readonly<Record<string, CardDef>> = Object.fromEntries(CARD_LIST.map(c => [c.id, c]));

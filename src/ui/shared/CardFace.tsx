@@ -1,7 +1,7 @@
 // A card as it appears in hand, previews and the deck builder. Shared by the duel UI and the deck
 // builder; styling via CardFace.module.css. Pass className for state (selected, dull...).
 import { getCard } from '../../data/catalog';
-import { ELEMENT_NAME, KEYWORDS, TERMS } from '../../data/elements';
+import { ELEMENT_NAME, KEYWORDS, SPECIES_NAME, TERMS } from '../../data/elements';
 import { cardText, effectiveCost, type DuelState, type SideId } from '../../engine';
 import { ElementIcon } from './icons';
 import styles from './CardFace.module.css';
@@ -30,7 +30,7 @@ export function CardFace({ cardId, state, side, className = '' }: CardFaceProps)
         <ElementIcon el={card.el} />
       </div>
       <div className={styles.name}>{card.name}</div>
-      <div className={styles.type}>{ELEMENT_NAME[card.el]} {card.type}{card.rarity === 'rare' ? ' · rare' : ''}</div>
+      <div className={styles.type}>{ELEMENT_NAME[card.el]} {card.type}{card.species ? ` · ${SPECIES_NAME[card.species]}` : ''}{card.rarity === 'rare' ? ' · rare' : ''}</div>
       {card.kw.length > 0 && <div className={styles.kw}>{card.kw.map(k => KEYWORDS[k].name).join(' · ')}</div>}
       <div className={styles.text}>{text}</div>
       {card.type === 'unit' && (

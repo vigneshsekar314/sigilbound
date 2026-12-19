@@ -2,12 +2,13 @@
 // Static data (cost, stats, text) lives in src/data/catalog.ts. Cards without an entry here are
 // plain units.
 import { elementPowerOf } from './power';
-import { attackSlot } from './combat';
+import { strikePhase } from './combat';
 import { getCard } from '../data/catalog';
 import {
   addDiscount, cleanse, damageMage, drawCards, overload, randomBolt, randomEnemySlot, slowUnit, damageUnit, drawFrom, freeze, gainAttune,
   gainMana, growUnit, healMage, hit, inBoard, kill, loseAttune, poisonUnit, pushUnit, scorchUnit, unitSlots, withdraw,
 } from './primitives';
+import { ELF_HAND_CAP, speciesOf, stackedSlots } from './species';
 import { emit, foe, isFlow, logLine, random, shuffleInPlace, withSource, type Ctx } from './state';
 import type { CardId, DuelState, SideId, Target } from './types';
 
@@ -22,6 +23,8 @@ export interface CardEffect {
   turnStart?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** End of its owner's turn, after all strikes. */
   turnEnd?: (ctx: Ctx, side: SideId, slot: number) => void;
+  /** Its owner Attuned (a unit on the board; runs after the Attune). */
+  attune?: (ctx: Ctx, side: SideId, slot: number) => void;
   /** Gives mana this turn: the AI looks one play further ahead before choosing it. */
   ramp?: boolean;
   /** An extra condition to play the card (e.g. Ashfall needs attunement). Folded into its targets. */
@@ -180,7 +183,7 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   },
   g5: {
     // Strike right now: even sick units strike; frozen ones stay frozen.
-    cast: (ctx, s) => { for (let i = 0; i < ctx.s.rules.slots; i++) { attackSlot(ctx, s, i, true); resolveDeaths(ctx); } },
+    cast: (ctx, s) => strikePhase(ctx, s, true, () => resolveDeaths(ctx)),
   },
   x_oblivion: { cast: (ctx, _s, t) => { const { side, slot } = slotOf(t); kill(ctx, side, slot); } },
   g9: {
@@ -307,7 +310,40 @@ export const EFFECTS: Readonly<Record<CardId, CardEffect>> = {
   },
 };
 
-export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? {};
+/** Species cards (Cycle 5). */
+const SPECIES_EFFECTS: Record<CardId, CardEffect> = {
+  dw3: { attune: (ctx, s, l) => growUnit(ctx, s, l, 1, 1) },
+  dw4: { summon: (ctx, s, l) => { for (const i of unitSlots(ctx, s)) if (i !== l && speciesOf(ctx.s[s].slots[i]) === 'dwarf') growUnit(ctx, s, i, 1, 0); } },
+  el3: {},
+  el4: {
+    summon: (ctx, s, l) => {
+      const elves = unitSlots(ctx, s).filter(i => i !== l && speciesOf(ctx.s[s].slots[i]) === 'elf').length;
+      if (elves > 0) drawFrom(ctx, s, 'el4', Math.min(ELF_HAND_CAP, elves));
+    },
+  },
+  or3: {},
+  or4: { summon: (ctx, s, l) => { for (const i of unitSlots(ctx, s)) { const u = ctx.s[s].slots[i]!; if (i !== l && speciesOf(u) === 'orc') u.sick = false; } } },
+  bs4: { summon: (ctx, s, l) => { for (const i of [l - 1, l + 1]) if (inBoard(ctx, i) && speciesOf(ctx.s[s].slots[i]) === 'beast') growUnit(ctx, s, i, 1, 1); } },
+  bs5: { summon: (ctx, s, l) => slowUnit(ctx, foe(s), l) },
+  tf1: { summon: (ctx, s, l) => { if (isFlow(ctx.s)) poisonUnit(ctx, foe(s), l, 1); else growUnit(ctx, s, l, 0, 2); } },
+  tf2: { summon: (ctx, s, l) => { if (isFlow(ctx.s)) freeze(ctx, foe(s), l); else drawFrom(ctx, s, 'tf2', 1); } },
+  tf3: {
+    turnEnd: (ctx, s) => {
+      const slot = randomEnemySlot(ctx, s);
+      if (slot === null) return;
+      if (isFlow(ctx.s)) damageUnit(ctx, foe(s), slot, 2);
+      else poisonUnit(ctx, foe(s), slot, 1);
+    },
+  },
+  tf4: { turnStart: (ctx, s) => { if (isFlow(ctx.s)) healMage(ctx, s, 2); else gainMana(ctx, s, 1); } },
+  w12: { cast: (ctx, s) => { for (const l of stackedSlots(ctx.s, foe(s))) damageUnit(ctx, foe(s), l, 2); } },
+  e19: { cast: (ctx, s) => { for (const l of stackedSlots(ctx.s, foe(s), true)) damageUnit(ctx, foe(s), l, 3); } },
+};
+
+export const effectOf = (id: CardId): CardEffect => EFFECTS[id] ?? SPECIES_EFFECTS[id] ?? {};
+
+/** Every card id with behaviour (for checks). */
+export const EFFECT_IDS: readonly CardId[] = [...Object.keys(EFFECTS), ...Object.keys(SPECIES_EFFECTS)];
 
 /**
  * Runs queued Death effects in the order the units died (a spell hitting several units queues them

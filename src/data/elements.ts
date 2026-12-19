@@ -1,5 +1,5 @@
 // Elements and keywords: names, the element cycle, play-style blurbs, keyword reminder text.
-import type { Element, Keyword } from '../engine/types';
+import type { Element, Keyword, Species } from '../engine/types';
 
 export const ELEMENTS: Element[] = ['ember', 'tide', 'gale', 'stone', 'frost', 'storm'];
 
@@ -11,6 +11,16 @@ export const ELEMENT_NAME: Record<Element, string> = { ember: 'Ember', tide: 'Ti
  */
 export const BEATS: Record<Element, Element> = {
   tide: 'ember', ember: 'gale', gale: 'stone', stone: 'frost', frost: 'storm', storm: 'tide',
+};
+
+export const SPECIES_NAME: Record<Species, string> = { dwarf: 'Dwarf', elf: 'Elf', orc: 'Orc', beast: 'Beast', tidefolk: 'Tidefolk' };
+
+export const SPECIES_STYLE: Record<Species, string> = {
+  dwarf: 'Stone + Ember. Slow and tough: Shieldwall armour, and Dwarfs grow when you Attune.',
+  elf: 'Gale + Tide. Precision: Volley picks its target; stronger with a full hand.',
+  orc: 'Ember + Storm. Swarm: Warband attack for each Orc striking together; stronger when hurt.',
+  beast: 'Gale + Stone + Frost. Midrange: Pack attack beside another Beast.',
+  tidefolk: 'Tide + Frost + Storm. Tricky: Current effects that switch between Flow and Ebb.',
 };
 
 export const ELEMENT_STYLE: Record<Element, string> = {
@@ -28,6 +38,11 @@ export const KEYWORDS: Record<Keyword, { name: string; text: string }> = {
   ward: { name: 'Ward', text: 'Also guards the empty slots beside it: enemy strikes there hit this instead.' },
   regen: { name: 'Regen', text: 'Heals 2 at the start of your turn.' },
   pierce: { name: 'Pierce', text: "Damage beyond a blocker's life carries through to the mage." },
+  shieldwall: { name: 'Shieldwall', text: 'Dwarf: +1 armour for each Dwarf beside it. Armour cuts each hit from a strike or card by that much.' },
+  volley: { name: 'Volley', text: 'Elf: strikes the enemy unit it is aimed at, wherever it stands. Click it on your turn to aim. With nothing at its aim it strikes straight across.' },
+  warband: { name: 'Warband', text: 'Orc: +1 attack for each other Orc striking this turn (max +3).' },
+  pack: { name: 'Pack', text: 'Beast: +1 attack while beside another Beast.' },
+  current: { name: 'Current', text: 'Tidefolk: its effect changes between Flow (odd rounds) and Ebb (even rounds).' },
   reflect: { name: 'Reflect', text: 'Enemy damage to it bounces back by half (rounded up) to the unit or mage that dealt it.' },
 };
 

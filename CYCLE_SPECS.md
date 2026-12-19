@@ -127,8 +127,22 @@ Roadmap items #22 and #11. Depends on the six elements and their supporting card
 
 **Acceptance criteria**
 
-- [ ] A representative duel exercises each species signature. Adjacency bonuses update after movement or removal, count bonuses respect their cap, and Volley has a legal resolution for each board state.
+- [x] A representative duel exercises each species signature. Adjacency bonuses update after movement or removal, count bonuses respect their cap, and Volley has a legal resolution for each board state.
 - [ ] Each first-set school can build a valid deck and play its cards. Its resource gains and spending are visible and enforced. Summoning and Holy effects terminate even when they generate charge during resolution.
+
+### Cycle 5 decisions: species (implemented)
+
+- **Data.** `CardDef.species` marks a unit's species. Each species' signature is a keyword on its cards (Shieldwall, Volley, Warband, Pack, Current), so it reads like any other keyword. Unaligned units have no species and stay valid in any deck. There are 22 species cards, all `extra` rarity: Dwarfs (4, Stone/Ember), Elves (4, Gale/Tide), Orcs (4, Ember/Storm), Beasts (5, Gale/Stone/Frost), Tidefolk (4, Tide/Frost/Storm). They enter the starter collection and rival decks like other extras.
+- **Board bonuses are computed, never stored** (`engine/species.ts`), so they update the moment a unit moves, dies or arrives. The duel board shows effective attack (marked `*`) and armour.
+  - *Shieldwall*: +1 armour per Dwarf beside it. Armour cuts each hit from a strike or a card effect. Poison, Scorch and Reflect ignore it.
+  - *Pack*: +1 attack while beside another Beast.
+  - *Warband*: +1 attack per other Orc striking in the same strike phase, capped at +3. The Orcs that will strike (not frozen, not sick unless Swift or forced by Tailwind, attack above 0) are counted once when the phase starts.
+  - *Count bonuses are capped*: Warband +3, Sylvan Marksman +2 (one per 2 cards in hand), Mistweaver draws at most 2.
+- **Volley timing and fallback.** A Volley unit has an *aim*, an enemy slot. During your main phase you may set it at any time with the free `aim` action, as often as you like. In the UI you click your Volley unit and then an enemy unit. At strike time, if an enemy unit stands at the aim, the Volley strikes it regardless of Soar and Ward. Otherwise it strikes straight across like any unit: the unit across, an adjacent Ward, or the mage. The aim persists, so a unit that later moves into that slot gets hit. Every board state therefore has a legal resolution, and with no enemy units there is nothing to aim at. The AI sets aims at the end of its turn, choosing the best position after strikes.
+- **Dwarfs gain power when you Attune** through a new `attune` unit trigger (Runesmith). **Orcs are stronger when hurt** (Bloodrage Brute). **Tidefolk** use Flow and Ebb.
+- **Stacking counters:** Fracture (Storm) deals 2 to each enemy unit that shares a species with another enemy unit. Infighting (Ember) deals 3 to each enemy unit beside a unit of its own species.
+- **Rival decks** now also trim their priciest extras to stay at 40 cards. Every core card is kept.
+- **Playtest (AI vs AI, 32-card species decks vs a Dwarf deck, 40 seeds):** Elves 83%, Orcs 53%, Dwarf mirror 60%, Beasts 55%, Tidefolk 65%. All average 12–13 rounds and every duel finished. Elves look strongest, helped by the AI's exact aiming. Watch them in human play.
 
 ## Cycle 6 · Mage Progression and Rewards
 

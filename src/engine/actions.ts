@@ -2,7 +2,7 @@
 import { getCard } from '../data/catalog';
 import { cardCost } from './cost';
 import { DEFAULT_RULES } from './config';
-import { cardTargets, attuneCard, makeUnit, playCard, sameTarget } from './play';
+import { aimUnit, cardTargets, attuneCard, makeUnit, playCard, sameTarget } from './play';
 import { cloneState, emptyAttune, liveCtx, logLine, shuffleInPlace, type Ctx } from './state';
 import { checkEnd, endTurn, mulligan, startTurn, wantsRedraw } from './turn';
 import { drawCards } from './primitives';
@@ -89,6 +89,17 @@ export function canAttune(s: DuelState, side: SideId): boolean {
   return inMain(s, side) && s.rules.attunesPerTurn > 0 && !s[side].attunedThisTurn && s[side].hand.length > 0;
 }
 
+/** Aims open to the side: each own Volley unit at each enemy unit it is not already aimed at. */
+export function aimActions(s: DuelState, side: SideId): Action[] {
+  if (!inMain(s, side)) return [];
+  const out: Action[] = [];
+  s[side].slots.forEach((u, slot) => {
+    if (!u?.kw.includes('volley')) return;
+    s[side === 'p' ? 'e' : 'p'].slots.forEach((v, target) => { if (v && u.aim !== target) out.push({ type: 'aim', slot, target }); });
+  });
+  return out;
+}
+
 export function legalActions(s: DuelState): Action[] {
   if (s.phase === 'over') return [];
   if (s.phase === 'mulligan') return [{ type: 'mulligan', redraw: false }, { type: 'mulligan', redraw: true }];
@@ -97,6 +108,7 @@ export function legalActions(s: DuelState): Action[] {
     if (canPlay(s, side, i)) for (const target of targetsFor(s, side, i)) out.push({ type: 'play', handIndex: i, target });
   });
   if (canAttune(s, side)) s[side].hand.forEach((_, i) => out.push({ type: 'attune', handIndex: i }));
+  out.push(...aimActions(s, side));
   out.push({ type: 'endTurn' });
   return out;
 }
@@ -116,6 +128,10 @@ function validate(s: DuelState, a: Action): void {
     if (!targetsFor(s, side, a.handIndex).some(t => sameTarget(t, a.target))) fail('invalid target');
   } else if (a.type === 'attune') {
     if (!canAttune(s, side) || s[side].hand[a.handIndex] === undefined) fail('cannot attune');
+  } else if (a.type === 'aim') {
+    const u = s[side].slots[a.slot];
+    if (!u?.kw.includes('volley')) fail('not a Volley unit');
+    if (!s[side === 'p' ? 'e' : 'p'].slots[a.target]) fail('no enemy unit there');
   }
 }
 
@@ -135,6 +151,10 @@ export function runAction(ctx: Ctx, a: Action): void {
       break;
     case 'attune':
       attuneCard(ctx, s.turn, a.handIndex);
+      checkEnd(ctx);
+      break;
+    case 'aim':
+      aimUnit(ctx, s.turn, a.slot, a.target);
       break;
     case 'endTurn':
       endTurn(ctx, s.turn);

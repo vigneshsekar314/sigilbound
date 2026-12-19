@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CARD_LIST } from '../data/catalog';
-import { EFFECTS } from './effects';
+import { EFFECT_IDS, effectOf } from './effects';
 import { applyAction, effectiveCost, targetsFor } from './index';
 import { act, clean, place, started } from './test-helpers';
 
@@ -29,8 +29,9 @@ describe('every card', () => {
 describe('card effects', () => {
   it('every effect belongs to a card, and every card with rules text has an effect', () => {
     const ids = new Set(CARD_LIST.map(c => c.id));
-    for (const id of Object.keys(EFFECTS)) expect(ids.has(id), id).toBe(true);
-    for (const c of CARD_LIST) if (c.text) expect(EFFECTS[c.id], c.id).toBeDefined();
+    for (const id of EFFECT_IDS) expect(ids.has(id), id).toBe(true);
+    for (const c of CARD_LIST) if (c.text) expect(EFFECT_IDS.includes(c.id), c.id).toBe(true);
+    expect(effectOf('nope')).toEqual({});
   });
 
   it('Fireball scales with Ember power; Rockslide with Stone power', () => {

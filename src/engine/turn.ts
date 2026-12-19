@@ -1,6 +1,6 @@
 // Turn flow: start of turn, end of turn (strikes, then the other side), mulligan, end of duel.
 import { getCard } from '../data/catalog';
-import { attackSlot, someoneDead } from './combat';
+import { someoneDead, strikePhase } from './combat';
 import { effectOf, resolveDeaths } from './effects';
 import { drawCards, healMage, healUnit, tickStatuses } from './primitives';
 import { emit, foe, logLine, shuffleInPlace, verb, who, withSource, type Ctx } from './state';
@@ -52,11 +52,7 @@ export function checkEnd(ctx: Ctx): boolean {
 
 /** End of turn: the side's units strike, lose summoning sickness, then the other side starts. */
 export function endTurn(ctx: Ctx, side: SideId): void {
-  for (let i = 0; i < ctx.s.rules.slots; i++) {   // strikes run left to right; Death effects resolve after each
-    attackSlot(ctx, side, i);
-    resolveDeaths(ctx);
-    if (someoneDead(ctx)) break;
-  }
+  strikePhase(ctx, side, false, () => resolveDeaths(ctx));   // left to right; Death effects resolve after each
   if (!someoneDead(ctx)) runUnitTriggers(ctx, side, 'turnEnd');
   if (checkEnd(ctx)) return;
   for (const u of ctx.s[side].slots) if (u) u.sick = false;
