@@ -179,14 +179,27 @@ export function CampaignHub({ mage, validation, report, onChange, onChoosePerk, 
 }
 
 /** The market: buys go through the campaign's purchase rules; failures leave the mage unchanged. */
-export function MarketPanel({ mage, onChange, title = 'Market', shop: items }: { mage: Mage; onChange: (mage: Mage) => void; title?: string; shop?: ShopItem[] }) {
+interface MarketProps {
+  mage: Mage;
+  onChange: (mage: Mage) => void;
+  title?: string;
+  shop?: ShopItem[];
+  /** Shown as a dialog (the overworld): a Leave button in the header, and the list fills the dialog. */
+  onClose?: () => void;
+}
+
+export function MarketPanel({ mage, onChange, title = 'Market', shop: items, onClose }: MarketProps) {
   const [shopNote, setShopNote] = useState<string | null>(null);
   const shop = shopFor(mage, items).filter(item => !item.card || !mage.learned.includes(item.card));
   return (
-    <section className={ladder.deck} aria-labelledby="shop-title">
-            <div className={ladder.sectionHead}><h2 id="shop-title">{title}</h2><span className={styles.gold}>{mage.gold} gold</span></div>
+    <section className={`${ladder.deck} ${onClose ? styles.marketDialog : ''}`} aria-labelledby="shop-title">
+            <div className={ladder.sectionHead}>
+              <h2 id="shop-title">{title}</h2>
+              <span className={styles.gold}>{mage.gold} gold</span>
+              {onClose && <button type="button" className={ladder.button} onClick={onClose} autoFocus>Leave (Esc)</button>}
+            </div>
             {shopNote && <p role="alert">{shopNote}</p>}
-            <ul className={`${styles.list} ${styles.shop}`}>
+            <ul className={`${styles.list} ${onClose ? styles.shopFill : styles.shop}`}>
               {shop.map(item => {
                 const label = item.card ? getCard(item.card).name : relicDef(item.relic!)?.name ?? '';
                 const sub = item.card ? `${getCard(item.card).school ? SCHOOL_NAME[getCard(item.card).school!] : ELEMENT_NAME[getCard(item.card).el]} ${getCard(item.card).type}` : relicDef(item.relic!)?.text;

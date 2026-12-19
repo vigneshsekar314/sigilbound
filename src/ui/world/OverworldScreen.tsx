@@ -82,6 +82,11 @@ export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onShe
     show(r.event);
   }
 
+  function leaveShop() {
+    setShop(null);
+    stage.current?.focus();
+  }
+
   function onKey(e: KeyboardEvent) {
     const dir = KEYS[e.key];
     if (dir) { e.preventDefault(); move(dir); }
@@ -140,9 +145,12 @@ export function OverworldScreen({ mage, blocked, report, onChange, onDuel, onShe
         </div>
       </div>
       {shop && (
-        <div>
-          <MarketPanel mage={mage} shop={SHOPS[shop.id]()} onChange={m => onChange({ ...m, world })} title={`${shop.name}'s stall`} />
-          <button type="button" className={ladder.button} onClick={() => { setShop(null); stage.current?.focus(); }}>Leave the stall</button>
+        // A modal over the map: always fits the window, only the item list scrolls, Esc or Leave closes it.
+        <div className={styles.overlay} role="dialog" aria-modal="true" aria-label={`${shop.name}'s stall`}
+          onKeyDown={e => { if (e.key === 'Escape') { e.preventDefault(); leaveShop(); } }}
+          onClick={e => { if (e.target === e.currentTarget) leaveShop(); }}>
+          <MarketPanel mage={mage} shop={SHOPS[shop.id]()} onChange={m => onChange({ ...m, world })}
+            title={`${shop.name}'s stall`} onClose={leaveShop} />
         </div>
       )}
     </main>

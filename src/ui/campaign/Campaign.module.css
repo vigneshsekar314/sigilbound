@@ -20,3 +20,7 @@
 .shop { max-height: 320px; overflow: auto; }
 .gold { color: var(--accent); }
 .region { font-family: Georgia, serif; font-size: 1rem; margin: 12px 0 0; }
+/* The market as a dialog: header and notice stay put, the list scrolls inside the window. */
+.marketDialog { width: min(600px, 94vw); max-height: 86vh; display: flex; flex-direction: column; margin: 0; background: var(--background); }
+.marketDialog > div:first-child { gap: 10px; }
+.shopFill { flex: 1; min-height: 0; overflow: auto; }

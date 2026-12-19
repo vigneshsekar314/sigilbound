@@ -251,6 +251,15 @@ describe('campaign', () => {
     fireEvent.click(screen.getByRole('button', { name: /^Buy Spark Wisp for 25 gold/ }));
     expect(screen.getByRole('alert').textContent).toBe('Bought Spark Wisp.');
     expect(screen.getByText(/level 1 · 25 gold/)).toBeTruthy();
+    // Esc from inside the stall (focus is on the Buy button) closes it, and the journey goes on
+    fireEvent.keyDown(screen.getAllByRole('button', { name: /^Buy / })[0]!, { key: 'Escape' });
+    expect(screen.queryByRole('dialog', { name: "Tamsin the trader's stall" })).toBeNull();
+    fireEvent.keyDown(stage, { key: 'e' });
+    fireEvent.keyDown(stage, { key: 'e' });
+    fireEvent.click(button('Leave (Esc)'));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    fireEvent.keyDown(stage, { key: 'ArrowDown' });
+    expect(screen.getByRole('heading', { name: 'Emberford' })).toBeTruthy();
   });
 });
 

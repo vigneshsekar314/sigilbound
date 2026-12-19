@@ -14,3 +14,4 @@
 .quest { font-size: .85rem; color: var(--dim); }
 .quest b { color: var(--foreground); font-weight: normal; }
 .report { border: 1px solid var(--accent); border-radius: 6px; padding: 6px 10px; margin: 0; font-size: .88rem; }
+.overlay { position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 3vh 3vw; background: rgba(8, 6, 12, .7); }
